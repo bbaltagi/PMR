@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>PMR Paris — Trouver une place de stationnement CMI (GIG/GIC) sur OpenStreetMap</title>
+    <meta
+      name="description"
+      content="Localisez instantanément les places de stationnement PMR (GIG/GIC) les plus proches à Paris pour les détenteurs de la carte CMI Stationnement, affichées sur OpenStreetMap avec itinéraire Waze et Google Maps."
+    />
+    <meta name="theme-color" content="#0C54B8" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.webmanifest" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Leaflet OpenStreetMap Library -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+      defer
+    ></script>
+
+    <!-- App Styles & Logic -->
+    <link rel="stylesheet" href="css/styles.css" />
+    <script type="module" src="js/app.js"></script>
+  </head>
+  <body>
+    <div id="app-shell" class="app-shell" data-mobile-view="map">
+      <!-- Sidebar: Controls & Closest PMR Spots List -->
+      <aside class="sidebar" aria-label="Recherche et liste des places PMR">
+        <header class="sidebar-header">
+          <div class="brand-row">
+            <div class="brand">
+              <div class="brand-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                  <circle cx="12.5" cy="4.5" r="2.2" />
+                  <path
+                    d="M11 8.5h3.8a1.1 1.1 0 0 1 0 2.2h-2.3l.5 2.5h4.2a1.3 1.3 0 0 1 1.2.8l1.4 3.4a1.15 1.15 0 1 1-2.1.9l-1.1-2.7h-4.7a1.3 1.3 0 0 1-1.25-1.02L9.7 9.9a1.25 1.25 0 0 1 1.3-1.4Z"
+                  />
+                  <path
+                    d="M9.1 11.9a5.4 5.4 0 1 0 6.7 6.8 1.15 1.15 0 1 0-2.16-.78 3.1 3.1 0 1 1-3.85-3.85 1.15 1.15 0 1 0-.69-2.17Z"
+                  />
+                </svg>
+              </div>
+              <div class="brand-text">
+                <h1>PMR Paris</h1>
+                <p>Places CMI Stationnement (GIG/GIC)</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              id="btn-open-info"
+              class="icon-btn"
+              aria-label="Informations sur les données et la carte CMI"
+              title="À propos et source des données"
+            >
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.1"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 16v-4" />
+                <path d="M12 8h.01" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="locate-row">
+            <button type="button" id="btn-locate" class="btn-locate">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="2" x2="5" y1="12" y2="12" />
+                <line x1="19" x2="22" y1="12" y2="12" />
+                <line x1="12" x2="12" y1="2" y2="5" />
+                <line x1="12" x2="12" y1="19" y2="22" />
+                <circle cx="12" cy="12" r="7" />
+                <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+              </svg>
+              <span id="locate-label">Me localiser</span>
+            </button>
+          </div>
+
+          <div class="search-wrapper">
+            <label for="search-input" class="sr-only">
+              Rechercher une adresse ou un lieu à Paris
+            </label>
+            <div class="search-input-box">
+              <span class="search-icon" aria-hidden="true">
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              </span>
+              <input
+                type="search"
+                id="search-input"
+                class="search-input"
+                placeholder="Adresse, hôpital, gare, lieu à Paris…"
+                autocomplete="off"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="autocomplete-list"
+              />
+              <button
+                type="button"
+                id="search-clear-btn"
+                class="search-clear-btn"
+                aria-label="Effacer la recherche"
+                hidden
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+              </button>
+            </div>
+            <ul
+              id="autocomplete-list"
+              class="autocomplete-list"
+              role="listbox"
+              aria-label="Suggestions d’adresses à Paris"
+              hidden
+            ></ul>
+          </div>
+        </header>
+
+        <!-- Radius & Filters -->
+        <section class="controls-section" aria-label="Rayon et filtres">
+          <div class="control-group">
+            <span class="control-label">Rayon</span>
+            <div class="radius-segmented" role="group" aria-label="Rayon de recherche">
+              <button type="button" class="radius-btn" data-radius="250" aria-pressed="false">
+                250 m
+              </button>
+              <button
+                type="button"
+                class="radius-btn is-active"
+                data-radius="500"
+                aria-pressed="true"
+              >
+                500 m
+              </button>
+              <button type="button" class="radius-btn" data-radius="1000" aria-pressed="false">
+                1 km
+              </button>
+              <button type="button" class="radius-btn" data-radius="2000" aria-pressed="false">
+                2 km
+              </button>
+            </div>
+          </div>
+
+          <div class="filter-chips" role="group" aria-label="Filtrer les places PMR">
+            <button
+              type="button"
+              class="filter-chip is-active"
+              data-filter="all"
+              aria-pressed="true"
+            >
+              Toutes
+            </button>
+            <button
+              type="button"
+              class="filter-chip chip-wide"
+              data-filter="wide"
+              aria-pressed="false"
+            >
+              Élargies
+            </button>
+            <button type="button" class="filter-chip" data-filter="multi" aria-pressed="false">
+              2+ places
+            </button>
+            <button type="button" class="filter-chip" data-filter="compliant" aria-pressed="false">
+              Conformes
+            </button>
+          </div>
+        </section>
+
+        <!-- Contextual Status Banner -->
+        <div id="status-banner" class="status-banner" role="status" hidden></div>
+
+        <!-- Results Summary Bar -->
+        <div class="results-bar">
+          <span id="results-count" class="results-count">Chargement…</span>
+          <span id="search-origin-pill" class="search-origin-pill"></span>
+        </div>
+
+        <!-- Scrollable List of Closest PMR Spots -->
+        <div class="spots-list-container">
+          <ul id="spots-list" class="spots-list" aria-label="Places PMR les plus proches"></ul>
+          <div id="load-more-wrap" class="load-more-wrap" hidden>
+            <button type="button" id="btn-load-more" class="btn-secondary">
+              Charger plus d’emplacements
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Interactive OpenStreetMap Stage -->
+      <main class="map-stage" aria-label="Carte OpenStreetMap des places PMR à Paris">
+        <div id="map"></div>
+
+        <div class="map-floating-top">
+          <div class="map-floating-center">
+            <button type="button" id="btn-search-area" class="btn-search-area" hidden>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                <path d="M16 16h5v5" />
+              </svg>
+              Rechercher dans cette zone
+            </button>
+          </div>
+
+          <div class="map-toolbar">
+            <div class="tile-switcher" role="group" aria-label="Fond de carte">
+              <button
+                type="button"
+                class="tile-btn is-active"
+                data-tile-style="osm"
+                aria-pressed="true"
+              >
+                OpenStreetMap
+              </button>
+              <button
+                type="button"
+                class="tile-btn"
+                data-tile-style="ign"
+                aria-pressed="false"
+              >
+                Plan IGN
+              </button>
+            </div>
+
+            <div class="map-legend" aria-label="Légende des marqueurs">
+              <span class="legend-item">
+                <span class="legend-dot legend-dot--standard"></span> Standard
+              </span>
+              <span class="legend-item">
+                <span class="legend-dot legend-dot--wide"></span> Élargie
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="map-hint" aria-hidden="true">
+          Clic droit sur la carte pour chercher à un endroit précis
+        </div>
+      </main>
+    </div>
+
+    <!-- Mobile View Toggle (Carte / Liste) -->
+    <nav class="mobile-view-toggle" aria-label="Changer de vue">
+      <button
+        type="button"
+        class="mobile-toggle-btn is-active"
+        data-mobile-view-btn="map"
+        aria-pressed="true"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+          <line x1="9" x2="9" y1="3" y2="18" />
+          <line x1="15" x2="15" y1="6" y2="21" />
+        </svg>
+        Carte
+      </button>
+      <button
+        type="button"
+        class="mobile-toggle-btn"
+        data-mobile-view-btn="list"
+        aria-pressed="false"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="8" x2="21" y1="6" y2="6" />
+          <line x1="8" x2="21" y1="12" y2="12" />
+          <line x1="8" x2="21" y1="18" y2="18" />
+          <line x1="3" x2="3.01" y1="6" y2="6" />
+          <line x1="3" x2="3.01" y1="12" y2="12" />
+          <line x1="3" x2="3.01" y1="18" y2="18" />
+        </svg>
+        Liste (<span id="mobile-list-count">0</span>)
+      </button>
+    </nav>
+
+    <!-- Info Modal -->
+    <div
+      id="info-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="info-modal-title"
+      hidden
+    >
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="info-modal-title">À propos de PMR Paris</h2>
+          <button
+            type="button"
+            id="btn-close-info"
+            class="icon-btn"
+            aria-label="Fermer la fenêtre d’informations"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <p>
+            <strong>PMR Paris</strong> permet aux détenteurs de la
+            <strong>Carte Mobilité Inclusion (CMI) — mention Stationnement</strong> de repérer
+            rapidement les emplacements réservés <strong>GIG/GIC</strong> les plus proches autour
+            d’eux ou autour d’une destination à Paris.
+          </p>
+
+          <h3>Source des données (en direct)</h3>
+          <p>
+            Les emplacements sont interrogés en temps réel depuis le jeu de données officiel de la
+            Ville de Paris :
+            <a
+              href="https://opendata.paris.fr/explore/assets/stationnement-sur-voie-publique-emprises/"
+              target="_blank"
+              rel="noopener"
+            >
+              Stationnement sur voie publique — Emprises (Open Data Paris) </a
+            >, filtré sur le régime <code>GIG/GIC</code> (4 666 emprises recensées à Paris).
+          </p>
+
+          <h3>Fonctionnalités pratiques</h3>
+          <ul>
+            <li>
+              <strong>Localisation GPS</strong> et recherche par adresse ou lieu parisien (hôpitaux,
+              gares, musées…) via l’API officielle IGN Géoplateforme.
+            </li>
+            <li>
+              <strong>Emprise exacte sur OpenStreetMap</strong> : zoomez ou sélectionnez une place
+              pour visualiser son tracé exact sur la chaussée.
+            </li>
+            <li>
+              <strong>Navigation en 1 clic</strong> vers Waze, Google Maps, Apple Plans ou
+              OpenStreetMap aux coordonnées précises de l’emplacement.
+            </li>
+            <li>
+              <strong>Places élargies</strong> distinguées en vert turquoise pour repérer plus
+              facilement les emplacements offrant un dégagement latéral élargi.
+            </li>
+          </ul>
+
+          <div class="modal-note">
+            <strong>Bon à savoir :</strong> la Ville de Paris ne publie pas la disponibilité en
+            temps réel (place libre ou occupée). Avec une CMI Stationnement, le stationnement est
+            également gratuit (jusqu’à 24 h consécutives, avec ticket gratuit « Handi » /
+            enregistrement) sur l’ensemble des places payantes sur voirie à Paris.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen-reader live announcements & Toast -->
+    <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
