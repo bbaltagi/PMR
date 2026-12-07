@@ -1,0 +1,18 @@
+{
+  "name": "PMR Paris — Places de stationnement CMI",
+  "short_name": "PMR Paris",
+  "description": "Trouvez rapidement les places de stationnement PMR (GIG/GIC) les plus proches à Paris avec votre carte CMI Stationnement.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F5F7FA",
+  "theme_color": "#0C54B8",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
