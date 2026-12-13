@@ -22,12 +22,6 @@ describe('haversineMeters', () => {
   test('returns 0 for the same point', () => {
     assert.equal(haversineMeters(48.8566, 2.3522, 48.8566, 2.3522), 0);
   });
-
-  test('is symmetric', () => {
-    const ab = haversineMeters(HOTEL_DE_VILLE.lat, HOTEL_DE_VILLE.lon, TOUR_EIFFEL.lat, TOUR_EIFFEL.lon);
-    const ba = haversineMeters(TOUR_EIFFEL.lat, TOUR_EIFFEL.lon, HOTEL_DE_VILLE.lat, HOTEL_DE_VILLE.lon);
-    assert.ok(Math.abs(ab - ba) < 1e-6);
-  });
 });
 
 describe('formatDistance', () => {

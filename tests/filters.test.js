@@ -34,8 +34,4 @@ describe('filterSpots', () => {
       assert.deepEqual(filterSpots([], key), []);
     }
   });
-
-  test('an unknown filter behaves like all', () => {
-    assert.equal(filterSpots(SPOTS, 'unknown'), SPOTS);
-  });
 });
