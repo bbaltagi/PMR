@@ -31,6 +31,16 @@ python3 -m http.server 8080
 
 Puis ouvrez `http://localhost:8080` dans votre navigateur.
 
+## Tests
+
+Les tests unitaires se trouvent dans le dossier `tests/` et utilisent le lanceur intégré de Node (`node:test`, `node:assert`) : rien à installer. Depuis la racine du dépôt, avec Node 20 ou plus récent :
+
+```bash
+npm test
+```
+
+La commande (équivalente à `node --test`) rend un code de retour non nul si un test échoue. Les réponses d’Open Data Paris et de l’IGN sont simulées : les tests ne font aucun appel réseau. Ils sont lancés à chaque pull request par le workflow GitHub Actions `.github/workflows/test.yml`.
+
 ## Déploiement sur GitHub Pages
 
 Le projet est 100 % statique (HTML / CSS / JS natifs) et prêt pour **GitHub Pages** :

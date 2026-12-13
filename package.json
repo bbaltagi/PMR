@@ -1,0 +1,8 @@
+{
+  "name": "pmr-paris",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

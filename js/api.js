@@ -207,7 +207,7 @@ function formatArrondissement(arrond) {
 /**
  * Normalizes a raw Open Data Paris record into an ergonomic PMR spot object.
  */
-function normalizeSpot(record, originLat, originLon, index) {
+export function normalizeSpot(record, originLat, originLon, index) {
   const lat = record.geo_point_2d?.lat;
   const lon = record.geo_point_2d?.lon;
   if (typeof lat !== 'number' || typeof lon !== 'number') return null;
