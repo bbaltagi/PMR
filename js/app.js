@@ -12,6 +12,7 @@ import {
   isWithinParis,
   searchParisPlaces,
 } from './api.js';
+import { filterSpots } from './filters.js';
 import { PmrMapController } from './map.js';
 import {
   renderAutocomplete,
@@ -89,16 +90,7 @@ function announce(text) {
 }
 
 function getFilteredSpots() {
-  switch (state.filter) {
-    case 'wide':
-      return state.allSpots.filter((s) => s.isWide);
-    case 'multi':
-      return state.allSpots.filter((s) => s.places >= 2);
-    case 'compliant':
-      return state.allSpots.filter((s) => s.isCompliant);
-    default:
-      return state.allSpots;
-  }
+  return filterSpots(state.allSpots, state.filter);
 }
 
 function updateUrlParams() {
