@@ -1,0 +1,4 @@
+# Réglages du pack Archon Software Factory pour ce dépôt.
+# La preuve d'un changement est la commande ci-dessous, lancée sur l'arbre qui serait fusionné.
+settings:
+  validate_command: "./scripts/validate.sh"
