@@ -3,8 +3,9 @@
 # Chaque module JavaScript doit se compiler (syntaxe valide, imports résolus),
 # et la suite de tests doit passer quand le dépôt en contient une.
 # Commande unique : lancée par la factory avant de fusionner, en intégration continue, et à la main.
+# Se lance depuis la racine du dépôt avec : sh scripts/validate.sh
 set -eu
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 for f in js/*.js; do bun build "$f" --target browser --outdir "$out" >/dev/null; done
