@@ -28,7 +28,24 @@ const noNetwork = {
 };
 
 // A module may import the ones before it, never the ones after it.
-const LAYERS = ['format', 'filters', 'api', 'map', 'ui', 'app'];
+const LAYERS = [
+  'format',
+  'filters',
+  'geo',
+  'spots',
+  'results',
+  'templates',
+  'api',
+  'map',
+  'ui',
+  'geolocation',
+  'autocomplete',
+  'search',
+  'app',
+];
+
+// Modules allowed to use the page. The others are pure, and can be tested without a browser.
+const PAGE_MODULES = LAYERS.slice(LAYERS.indexOf('map')).map((name) => `js/${name}.js`);
 
 const importsGoDown = LAYERS.slice(0, -1).map((name, index) => ({
   files: [`js/${name}.js`],
@@ -52,7 +69,21 @@ export default [
     files: ['js/**/*.js'],
     // globalThis would bypass every check below.
     languageOptions: { globals: { ...globals.es2025, globalThis: 'off' } },
-    rules: { 'no-duplicate-imports': 'error', eqeqeq: 'error' },
+    rules: {
+      eqeqeq: 'error',
+      'no-duplicate-imports': 'error',
+      'no-else-return': 'error',
+      'no-nested-ternary': 'error',
+      'no-shadow': 'error',
+      'no-var': 'error',
+      'prefer-const': 'error',
+      // Limits recommended by ESLint: beyond them, split the function or the file.
+      complexity: 'error',
+      'max-depth': 'error',
+      'max-lines': ['error', { skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { skipBlankLines: true, skipComments: true }],
+      'max-params': 'error',
+    },
   },
   ...importsGoDown,
   {
@@ -69,7 +100,7 @@ export default [
     },
   },
   {
-    files: ['js/app.js', 'js/map.js', 'js/ui.js'],
+    files: PAGE_MODULES,
     languageOptions: { globals: globals.browser },
     rules: noNetwork,
   },

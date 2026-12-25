@@ -1,0 +1,165 @@
+/**
+ * HTML of the spots: list cards, map popups, empty state. Pure strings, no DOM.
+ * Every value coming from a service or the user goes through escapeHtml.
+ */
+
+import {
+  escapeHtml,
+  formatCoordinate,
+  formatDateFr,
+  formatDimensions,
+  formatDistance,
+  formatPlaces,
+  formatWalkTime,
+} from './format.js';
+
+/**
+ * Lists the navigation services, with the link that opens each of them at the spot.
+ */
+function navigationLinks(spot) {
+  const lat = formatCoordinate(spot.lat);
+  const lon = formatCoordinate(spot.lon);
+  return {
+    waze: `https://waze.com/ul?ll=${lat},${lon}&navigate=yes`,
+    gmaps: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=driving`,
+    apple: `https://maps.apple.com/?daddr=${lat},${lon}&dirflg=d`,
+    osm: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`,
+  };
+}
+
+function navigationLinksHtml(spot, labels) {
+  const links = navigationLinks(spot);
+  const link = (service, modifier = '') =>
+    `<a class="nav-btn${modifier}" href="${links[service]}" target="_blank" rel="noopener">${escapeHtml(labels[service])}</a>`;
+  return [
+    link('waze', ' nav-btn--waze'),
+    link('gmaps', ' nav-btn--gmaps'),
+    link('apple'),
+    link('osm'),
+  ].join('\n');
+}
+
+function badgeHtml(modifier, label) {
+  return `<span class="badge badge--${modifier}">${escapeHtml(label)}</span>`;
+}
+
+function placesBadge(spot) {
+  return badgeHtml('places', formatPlaces(spot.places));
+}
+
+function widthBadge(spot, wideLabel) {
+  return spot.isWide ? badgeHtml('wide', wideLabel) : badgeHtml('standard', 'Standard');
+}
+
+function signageBadge(spot, compliantLabel) {
+  return spot.isCompliant ? badgeHtml('ok', compliantLabel) : badgeHtml('warn', spot.confsign);
+}
+
+function specHtml(label, value) {
+  return `
+    <div class="spot-spec-item">
+      <span class="spot-spec-label">${escapeHtml(label)}</span>
+      <span class="spot-spec-value">${escapeHtml(value)}</span>
+    </div>`;
+}
+
+function spotDetailsHtml(spot) {
+  const signage = [spot.signhor, spot.signvert].filter(Boolean).join(' · ');
+  const address = escapeHtml(spot.fullAddress);
+  return `
+    <div class="spot-card-details">
+      <div class="spot-specs-grid">
+        ${specHtml('Implantation', spot.locsta)}
+        ${specHtml('Dimensions', formatDimensions(spot) ?? 'Non renseignées')}
+        ${specHtml('Marquage / Panneau', signage || '—')}
+        ${specHtml('Dernier relevé', formatDateFr(spot.datereleve))}
+      </div>
+
+      <span class="nav-actions-label">Itinéraire vers cette place</span>
+      <div class="nav-actions">
+        ${navigationLinksHtml(spot, {
+          waze: 'Ouvrir Waze',
+          gmaps: 'Google Maps',
+          apple: 'Apple Plans',
+          osm: 'OpenStreetMap',
+        })}
+        <button type="button" class="nav-btn nav-btn--copy" data-copy-address="${address}">
+          Copier l’adresse (${address})
+        </button>
+      </div>
+    </div>`;
+}
+
+export function spotCardHtml(spot, isSelected) {
+  return `
+    <li
+      class="spot-card ${isSelected ? 'is-selected' : ''}"
+      data-spot-id="${escapeHtml(spot.id)}"
+      tabindex="0"
+      role="button"
+      aria-pressed="${isSelected}"
+    >
+      <div class="spot-card-top">
+        <div class="spot-address-block">
+          <h2 class="spot-address">${escapeHtml(spot.addressLine)}</h2>
+          <p class="spot-subaddress">${escapeHtml(spot.arrondissementLabel)}</p>
+        </div>
+        <div class="spot-distance-col">
+          <span class="spot-distance">${escapeHtml(formatDistance(spot.distanceMeters))}</span>
+          <span class="spot-walk-time">${escapeHtml(formatWalkTime(spot.distanceMeters))}</span>
+        </div>
+      </div>
+
+      <div class="spot-badges">
+        ${placesBadge(spot)}
+        ${widthBadge(spot, 'Place élargie')}
+        ${badgeHtml('meta', spot.typsta)}
+        ${signageBadge(spot, 'Conforme')}
+      </div>
+      ${spotDetailsHtml(spot)}
+    </li>`;
+}
+
+export function spotPopupHtml(spot) {
+  const meta = [spot.typsta, spot.locsta, formatDimensions(spot)].filter(Boolean).join(' · ');
+  const distance = escapeHtml(formatDistance(spot.distanceMeters));
+  const walkTime = escapeHtml(formatWalkTime(spot.distanceMeters));
+  return `
+    <div class="popup-card">
+      <div class="popup-header">
+        <h3 class="popup-title">${escapeHtml(spot.addressLine)}</h3>
+        <p class="popup-subtitle">${escapeHtml(spot.arrondissementLabel)} · <strong>${distance}</strong> (${walkTime})</p>
+      </div>
+      <div class="popup-badges">
+        ${placesBadge(spot)}
+        ${widthBadge(spot, 'Élargie')}
+        ${signageBadge(spot, 'Signalisation conforme')}
+      </div>
+      <p class="popup-meta">${escapeHtml(meta)}</p>
+      <div class="popup-actions">
+        ${navigationLinksHtml(spot, {
+          waze: 'Waze',
+          gmaps: 'Google Maps',
+          apple: 'Plans',
+          osm: 'OpenStreetMap',
+        })}
+      </div>
+    </div>`;
+}
+
+export function emptyStateHtml({ title, message, actionLabel }) {
+  const action = actionLabel
+    ? `<button type="button" class="btn-secondary" id="empty-state-action">${escapeHtml(actionLabel)}</button>`
+    : '';
+  return `
+    <li class="empty-state">
+      <div class="empty-state-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+      </div>
+      <h2>${escapeHtml(title)}</h2>
+      <p>${escapeHtml(message)}</p>
+      ${action}
+    </li>`;
+}

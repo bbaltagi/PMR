@@ -1,6 +1,6 @@
 # Règles du dépôt
 
-Pour toute contribution, humaine ou faite par un agent. Seule source des règles : ne pas créer de `CLAUDE.md` ni de `GEMINI.md`.
+Pour toute contribution, humaine ou faite par un agent. Seule source des règles : ne pas créer de `CLAUDE.md` ni de `GEMINI.md`. L'origine de chaque règle est dans `docs/sources-des-regles.md` : une nouvelle règle y ajoute la sienne.
 
 ## Commandes
 
@@ -28,12 +28,20 @@ Si un contrôle échoue, corriger le code : ne pas relever un seuil, ajouter une
 - boutons à bascule : `setPressedButtons` (`js/ui.js`) ;
 - distance, temps à pied, rayon, dimensions, nombre de places, date : `js/format.js`.
 
-## Organisation
+## Code
 
 - Site statique, sans étape de build ni bibliothèque npm dans l'application. Demander avant d'ajouter une dépendance, même de développement.
-- Une décision qui se calcule sans la page va dans un module sans DOM ni réseau, pas dans `app.js`, pour être testable.
+- Séparer ce qui décide de ce qui affiche : un calcul, un texte ou un choix va dans un module sans DOM ni réseau, pas dans le code de la page.
+- Une fonction ou un fichier qui dépasse une limite d'ESLint fait trop de choses : le découper selon ses rôles, pas couper au hasard.
 - ESLint vérifie l'accès au réseau et au DOM, et le sens des imports. Un nouveau module s'ajoute à `LAYERS` dans `eslint.config.js`.
-- Une annulation (`AbortError`) est ignorée. Toute autre erreur est signalée à l'utilisateur ou traitée explicitement.
+- Un nombre dont le sens n'est pas évident a un nom (`TOAST_DURATION_MS`).
+- Une annulation (`AbortError`) est ignorée. Toute autre erreur est signalée à l'utilisateur. Un `catch` qui ne fait rien explique pourquoi en commentaire.
+- Du texte s'insère avec `textContent`. `innerHTML` ne sert qu'aux gabarits de `js/templates.js` et `js/ui.js`, où toute donnée passe par `escapeHtml`.
+
+## Accessibilité
+
+- Utiliser l'élément HTML natif (`button`, `a`, `dialog`) avant un `role`. Ne jamais mettre un lien ou un bouton dans un élément qui a le rôle `button`.
+- Tout ce qui se fait à la souris se fait au clavier. Une fenêtre modale garde le focus, se ferme avec Échap et rend le focus au bouton d'origine.
 - Un changement visible est aussi exposé aux lecteurs d'écran (`aria-*`, `#sr-live`).
 
 ## Tests
@@ -41,7 +49,7 @@ Si un contrôle échoue, corriger le code : ne pas relever un seuil, ajouter une
 - `npm test` doit fonctionner sans rien installer, sans réseau ni attente réelle : simuler `fetch`, et l'horloge avec `t.mock.timers`.
 - Une correction de bug commence par un test qui échoue sans elle. Un nouveau comportement arrive avec ses tests, cas limites compris.
 - Tester le résultat observable, pas les détails internes, avec des données réalistes. Le nom du test dit le cas et le résultat attendu.
-- `app.js`, `ui.js` et `map.js` n'ont pas encore de test automatique : écrire dans la pull request ce qui a été vérifié, et comment.
+- Les modules qui utilisent la page (`PAGE_MODULES` dans `eslint.config.js`) n'ont pas encore de test automatique : écrire dans la pull request ce qui a été vérifié, et comment.
 
 ## Livraison
 

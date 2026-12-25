@@ -1,0 +1,30 @@
+# Sources des règles
+
+D'où vient chaque règle d'`AGENTS.md`. Sources consultées en décembre 2026.
+
+| Règle | Source |
+|---|---|
+| Un fichier court, avec les commandes et ce que le code ne dit pas, sans description des fichiers | [Anthropic, Best practices](https://code.claude.com/docs/en/best-practices.md) ; [étude arXiv 2602.11988](https://arxiv.org/abs/2602.11988) |
+| Un seul `AGENTS.md` pour tous les agents | [Claude Code, Memory](https://code.claude.com/docs/en/memory.md) ; [Antigravity, Rules](https://antigravity.google/docs/rules) |
+| Contrôler par une machine ce qui peut l'être | [Anthropic, Best practices](https://code.claude.com/docs/en/best-practices.md) |
+| Dire quand demander l'accord, ne pas supprimer un test en échec | [GitHub, analyse de plus de 2 500 fichiers](https://github.blog/ai-and-ml/github-copilot/how-to-write-a-great-agents-md-lessons-from-over-2500-repositories/) |
+| Pas de logique en double | [Martin Fowler, Beck Design Rules](https://martinfowler.com/bliki/BeckDesignRules.html) |
+| Partager une règle, pas une ressemblance | [Sandi Metz, The Wrong Abstraction](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction) |
+| Séparer ce qui décide de ce qui affiche | [Martin Fowler, Presentation Domain Separation](https://martinfowler.com/bliki/PresentationDomainSeparation.html) |
+| Limites : 300 lignes par fichier, 50 par fonction, 3 paramètres, 4 niveaux, complexité 20 | valeurs par défaut d'ESLint : [max-lines](https://eslint.org/docs/latest/rules/max-lines), [max-lines-per-function](https://eslint.org/docs/latest/rules/max-lines-per-function), [max-params](https://eslint.org/docs/latest/rules/max-params), [max-depth](https://eslint.org/docs/latest/rules/max-depth), [complexity](https://eslint.org/docs/latest/rules/complexity) |
+| Pas de cycle entre modules, `const` et `let`, `catch` vide justifié | [Google JavaScript Style Guide](https://google.github.io/styleguide/jsguide.html) |
+| `textContent` plutôt que `innerHTML`, données échappées | [OWASP, DOM based XSS Prevention](https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html) |
+| Élément natif avant un `role` | [W3C, Using ARIA](https://www.w3.org/TR/using-aria/) |
+| Rien d'interactif dans un `role="button"` | [WAI-ARIA 1.2, contenu présentationnel](https://www.w3.org/TR/wai-aria-1.2/#childrenArePresentational) |
+| Focus d'une fenêtre modale | [W3C, Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) |
+| Annoncer les changements | [WCAG 2.2, Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) |
+| Tester le résultat observable, données réalistes, nom du test explicite, réseau simulé | [JavaScript Testing Best Practices](https://github.com/goldbergyoni/javascript-testing-best-practices) |
+| Un test échoue quand le code est cassé, commentaires sur le pourquoi | [Google, What to look for in a code review](https://google.github.io/eng-practices/review/reviewer/looking-for.html) |
+| Un sujet par pull request, réorganisation séparée des corrections, tests dans la même pull request | [Google, Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html) |
+
+## Choix propres au projet
+
+- **Partager dès la deuxième utilisation.** L'usage courant ([règle de trois](https://en.wikipedia.org/wiki/Rule_of_three_%28computer_programming%29)) attend la troisième. Ici, aucune copie n'est acceptée.
+- **Pas de bibliothèque dans l'application, `npm test` sans installation.** Choix d'origine du projet, voir le README.
+- **Code en anglais, textes et échanges en français.** Usage déjà en place dans le dépôt.
+- **Nommer les nombres, annulation ignorée.** Conventions du dépôt.

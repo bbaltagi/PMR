@@ -76,3 +76,17 @@ export function formatDateFr(isoDate) {
   if (parts.length !== 3) return isoDate;
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
+
+/**
+ * Formats a latitude or longitude for a URL or a query: 6 decimals, about 10 cm.
+ */
+export function formatCoordinate(degrees) {
+  return Number(degrees).toFixed(6);
+}
+
+/**
+ * Uppercases the first letter and keeps the rest as is.
+ */
+export function capitalize(text) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

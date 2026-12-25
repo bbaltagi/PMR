@@ -1,124 +1,263 @@
-import { describe, test } from 'node:test';
+import { afterEach, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-  PARIS_CENTER,
-  haversineMeters,
-  isWithinParis,
-  normalizeSpot,
-} from '../js/api.js';
+import { fetchClosestPmrSpot, fetchNearbyPmrSpots, searchParisPlaces } from '../js/api.js';
 
-const HOTEL_DE_VILLE = { lat: 48.8566, lon: 2.3522 };
-const TOUR_EIFFEL = { lat: 48.8584, lon: 2.2945 };
+const PARIS_RECORDS_URL =
+  'https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/stationnement-sur-voie-publique-emprises/records';
+const IGN_COMPLETION_URL = 'https://data.geopf.fr/geocodage/completion/';
+const POINT = "geom'POINT(2.352200 48.856600)'";
 
-describe('haversineMeters', () => {
-  test('returns about 4.2 km between Hôtel de Ville and Tour Eiffel', () => {
-    const d = haversineMeters(HOTEL_DE_VILLE.lat, HOTEL_DE_VILLE.lon, TOUR_EIFFEL.lat, TOUR_EIFFEL.lon);
-    assert.ok(Math.abs(d - 4226) < 20, `got ${d}`);
-  });
+// Every test answers with a simulated response: no request reaches the network.
+let originalFetch;
+let calls;
+let respond;
 
-  test('returns 0 for the same point', () => {
-    assert.equal(haversineMeters(48.8566, 2.3522, 48.8566, 2.3522), 0);
-  });
-});
-
-describe('isWithinParis', () => {
-  test('accepts the centre of Paris', () => {
-    assert.equal(isWithinParis(PARIS_CENTER.lat, PARIS_CENTER.lon), true);
-  });
-
-  test('accepts the exact bounds', () => {
-    assert.equal(isWithinParis(48.805, 2.215), true);
-    assert.equal(isWithinParis(48.912, 2.478), true);
-  });
-
-  test('rejects points outside the bounds', () => {
-    assert.equal(isWithinParis(48.8, 2.13), false); // Versailles
-    assert.equal(isWithinParis(48.913, 2.35), false);
-    assert.equal(isWithinParis(48.85, 2.479), false);
-  });
-});
-
-describe('normalizeSpot', () => {
-  const SPOT = { lat: 48.87, lon: 2.32 };
-  const fullRecord = {
-    geo_point_2d: SPOT,
-    typevoie: "RUE D'",
-    nomvoie: 'ANJOU',
-    numvoie: 12,
-    compnumvoie: 'B',
-    arrond: 8,
-    plarel: 2,
-    regpar: 'GIG/GIC Elargi',
-    confsign: 'Conforme',
-    lon: '5',
-    lar: '3.3',
-    id_old: 'X1',
+beforeEach(() => {
+  originalFetch = globalThis.fetch;
+  calls = [];
+  respond = () => ({ ok: true, status: 200, body: { results: [] } });
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: new URL(url), init });
+    const { ok, status, body } = await respond(url, init);
+    return { ok, status, json: async () => body };
   };
+});
 
-  test('maps a complete Open Data Paris record into a spot', () => {
-    const spot = normalizeSpot(fullRecord, HOTEL_DE_VILLE.lat, HOTEL_DE_VILLE.lon, 0);
-    assert.equal(spot.id, 'X1');
-    assert.equal(spot.lat, SPOT.lat);
-    assert.equal(spot.lon, SPOT.lon);
-    assert.equal(spot.addressLine, "12 b Rue d'Anjou");
-    assert.equal(spot.fullAddress, "12 b Rue d'Anjou, 75008 Paris");
-    assert.equal(spot.arrondissementLabel, '75008 Paris (8e)');
-    assert.equal(spot.arrondissement, 8);
-    assert.equal(spot.places, 2);
-    assert.equal(spot.regpar, 'GIG/GIC Elargi');
-    assert.equal(spot.isWide, true);
-    assert.equal(spot.confsign, 'Conforme');
-    assert.equal(spot.isCompliant, true);
-    assert.equal(spot.lengthM, 5);
-    assert.equal(spot.widthM, 3.3);
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+});
+
+const record = (lat, lon, extra = {}) => ({ geo_point_2d: { lat, lon }, ...extra });
+
+describe('fetchNearbyPmrSpots', () => {
+  test('queries Open Data Paris for GIG/GIC spots within the radius, nearest first', async () => {
+    await fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522, radiusMeters: 500, limit: 100, offset: 200 });
+
+    assert.equal(calls.length, 1);
+    const { url, init } = calls[0];
+    assert.equal(`${url.origin}${url.pathname}`, PARIS_RECORDS_URL);
     assert.equal(
-      spot.distanceMeters,
-      haversineMeters(HOTEL_DE_VILLE.lat, HOTEL_DE_VILLE.lon, SPOT.lat, SPOT.lon),
+      url.searchParams.get('where'),
+      `regpri="GIG/GIC" AND within_distance(geo_point_2d, ${POINT}, 500m)`,
     );
+    assert.equal(url.searchParams.get('order_by'), `distance(geo_point_2d, ${POINT})`);
+    assert.equal(url.searchParams.get('limit'), '100');
+    assert.equal(url.searchParams.get('offset'), '200');
+    assert.ok(url.searchParams.get('select').split(',').includes('geo_point_2d'));
+    assert.equal(init.headers.Accept, 'application/json');
   });
 
-  test('returns null without numeric coordinates', () => {
-    assert.equal(normalizeSpot({ nomvoie: 'ANJOU' }, 48.8566, 2.3522, 0), null);
-    assert.equal(normalizeSpot({ geo_point_2d: { lat: '48.87', lon: 2.32 } }, 48.8566, 2.3522, 0), null);
+  test('clamps the radius between 100 m and 5000 m and rounds it', async () => {
+    const radiusOf = async (radiusMeters) => {
+      await fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522, radiusMeters });
+      return calls.at(-1).url.searchParams.get('where').match(/, (\d+m)\)$/)[1];
+    };
+    assert.equal(await radiusOf(50), '100m');
+    assert.equal(await radiusOf(9000), '5000m');
+    assert.equal(await radiusOf(249.6), '250m');
   });
 
-  test('describes a spot facing a street number', () => {
-    const spot = normalizeSpot(
-      { geo_point_2d: SPOT, typevoie: 'AV', nomvoie: 'DES CHAMPS-ELYSEES', numvoie: 3, locnum: 'vis-à-vis', arrond: 1 },
-      48.8566,
-      2.3522,
-      0,
+  test('uses default radius, limit and offset', async () => {
+    await fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522 });
+    const { searchParams } = calls[0].url;
+    assert.match(searchParams.get('where'), /, 500m\)$/);
+    assert.equal(searchParams.get('limit'), '100');
+    assert.equal(searchParams.get('offset'), '0');
+  });
+
+  test('normalizes records in order and drops those without coordinates', async () => {
+    respond = () => ({
+      ok: true,
+      status: 200,
+      body: {
+        total_count: 42,
+        results: [
+          record(48.857, 2.353, { id_old: 'first' }),
+          { id_old: 'no-coordinates' },
+          record(48.858, 2.354),
+        ],
+      },
+    });
+
+    const { totalCount, spots } = await fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522, offset: 10 });
+
+    assert.equal(totalCount, 42);
+    assert.deepEqual(
+      spots.map((s) => s.id),
+      ['first', 'pmr-48.858000-2.354000-12'],
     );
-    assert.equal(spot.addressLine, 'Face au 3 Avenue des Champs-Elysees');
-    assert.equal(spot.arrondissementLabel, '75001 Paris (1er)');
-    assert.equal(spot.fullAddress, 'Face au 3 Avenue des Champs-Elysees, 75001 Paris');
+    assert.equal(spots[0].distanceMeters > 0, true);
   });
 
-  test('falls back to defaults for a minimal record', () => {
-    const spot = normalizeSpot({ geo_point_2d: SPOT }, 48.8566, 2.3522, 3);
-    assert.equal(spot.id, 'pmr-48.870000-2.320000-3');
-    assert.equal(spot.addressLine, 'Voie publique');
-    assert.equal(spot.arrondissementLabel, 'Paris');
-    assert.equal(spot.fullAddress, 'Voie publique, 75000 Paris');
-    assert.equal(spot.places, 1);
-    assert.equal(spot.regpar, 'GIG/GIC Standard');
-    assert.equal(spot.isWide, false);
-    assert.equal(spot.confsign, 'Non renseignée');
-    assert.equal(spot.isCompliant, false);
-    assert.equal(spot.lengthM, null);
-    assert.equal(spot.widthM, null);
+  test('falls back to the number of spots when total_count is missing', async () => {
+    respond = () => ({ ok: true, status: 200, body: { results: [record(48.857, 2.353)] } });
+    const result = await fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522 });
+    assert.equal(result.totalCount, 1);
   });
 
-  test('counts at least one place and falls back to placal', () => {
-    const base = { geo_point_2d: SPOT };
-    assert.equal(normalizeSpot({ ...base, plarel: 0 }, 48.8566, 2.3522, 0).places, 1);
-    assert.equal(normalizeSpot({ ...base, plarel: 0, placal: 3 }, 48.8566, 2.3522, 0).places, 3);
+  test('returns no spots when results are missing', async () => {
+    respond = () => ({ ok: true, status: 200, body: {} });
+    assert.deepEqual(await fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522 }), { totalCount: 0, spots: [] });
   });
 
-  test('treats an out-of-range arrondissement as Paris', () => {
-    const spot = normalizeSpot({ geo_point_2d: SPOT, arrond: 21 }, 48.8566, 2.3522, 0);
-    assert.equal(spot.arrondissementLabel, 'Paris');
-    assert.equal(spot.fullAddress, 'Voie publique, 75000 Paris');
+  test('rejects with the HTTP status when the service fails', async () => {
+    respond = () => ({ ok: false, status: 503, body: {} });
+    await assert.rejects(fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522 }), /503/);
+  });
+
+  test('aborts the request when the caller aborts', async () => {
+    const parent = new AbortController();
+    let seenAborted;
+    respond = (url, init) => {
+      parent.abort();
+      seenAborted = init.signal.aborted;
+      return { ok: true, status: 200, body: { results: [] } };
+    };
+    await fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522, signal: parent.signal });
+    assert.equal(seenAborted, true);
+  });
+
+  describe('interruptions', () => {
+    // Like the real fetch: rejects with an AbortError as soon as the signal is aborted.
+    const untilAborted = (signal) =>
+      new Promise((_, reject) => {
+        const fail = () => reject(new DOMException('This operation was aborted', 'AbortError'));
+        if (signal.aborted) fail();
+        else signal.addEventListener('abort', fail, { once: true });
+      });
+    const silentService = (url, { signal }) => untilAborted(signal);
+    const stalledBody = async (url, { signal }) => ({ ok: true, status: 200, json: () => untilAborted(signal) });
+    const search = (signal) => fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522, signal });
+    // Lets the pending promise callbacks run, so that the body is being read.
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+    for (const [name, service] of [
+      ['the service never answers', silentService],
+      ['the body never finishes', stalledBody],
+    ]) {
+      test(`rejects with a TimeoutError after 12 s when ${name}`, async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        globalThis.fetch = service;
+        let error;
+        const pending = search(new AbortController().signal).catch((err) => {
+          error = err;
+        });
+        await settle();
+
+        t.mock.timers.tick(11999);
+        await settle();
+        assert.equal(error, undefined);
+
+        t.mock.timers.tick(1);
+        await settle();
+        assert.equal(error?.name, 'TimeoutError');
+        await pending;
+      });
+
+      test(`rejects with an AbortError when the caller aborts while ${name}`, async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        globalThis.fetch = service;
+        const parent = new AbortController();
+        let error;
+        search(parent.signal).catch((err) => {
+          error = err;
+        });
+        await settle();
+
+        parent.abort();
+        await settle();
+        assert.equal(error?.name, 'AbortError');
+      });
+    }
+
+    test('hands fetch an aborted signal when the caller aborted beforehand', async () => {
+      let abortedAtCall;
+      globalThis.fetch = (url, { signal }) => {
+        abortedAtCall = signal.aborted;
+        return signal.aborted ? untilAborted(signal) : Promise.resolve({ ok: true, json: async () => ({}) });
+      };
+      await assert.rejects(search(AbortSignal.abort()), { name: 'AbortError' });
+      assert.equal(abortedAtCall, true);
+    });
+  });
+});
+
+describe('fetchClosestPmrSpot', () => {
+  test('asks for the single nearest GIG/GIC spot without a radius', async () => {
+    respond = () => ({ ok: true, status: 200, body: { results: [record(48.9, 2.4, { id_old: 'closest' })] } });
+
+    const spot = await fetchClosestPmrSpot(48.8566, 2.3522);
+
+    const { url, init } = calls[0];
+    assert.equal(`${url.origin}${url.pathname}`, PARIS_RECORDS_URL);
+    assert.equal(url.searchParams.get('where'), 'regpri="GIG/GIC"');
+    assert.equal(url.searchParams.get('order_by'), `distance(geo_point_2d, ${POINT})`);
+    assert.equal(url.searchParams.get('limit'), '1');
+    assert.equal(init.headers.Accept, 'application/json');
+    assert.equal(spot.id, 'closest');
+    assert.ok(Number.isFinite(spot.distanceMeters));
+  });
+
+  test('returns null when there is no result', async () => {
+    respond = () => ({ ok: true, status: 200, body: { results: [] } });
+    assert.equal(await fetchClosestPmrSpot(48.8566, 2.3522), null);
+  });
+
+  test('returns null instead of throwing when the service fails', async () => {
+    respond = () => ({ ok: false, status: 500, body: {} });
+    assert.equal(await fetchClosestPmrSpot(48.8566, 2.3522), null);
+  });
+});
+
+describe('searchParisPlaces', () => {
+  test('queries the IGN completion service restricted to Paris', async () => {
+    await searchParisPlaces('  10 rue de Rivoli  ');
+
+    assert.equal(calls.length, 1);
+    const { url, init } = calls[0];
+    assert.equal(`${url.origin}${url.pathname}`, IGN_COMPLETION_URL);
+    assert.equal(url.searchParams.get('text'), '10 rue de Rivoli');
+    assert.equal(url.searchParams.get('terr'), '75');
+    assert.equal(url.searchParams.get('maximumResponses'), '6');
+    assert.equal(init.headers.Accept, 'application/json');
+  });
+
+  test('does not call the service for fewer than 3 characters', async () => {
+    assert.deepEqual(await searchParisPlaces('  ab '), []);
+    assert.equal(calls.length, 0);
+  });
+
+  test('maps results to places and drops those without coordinates', async () => {
+    respond = () => ({
+      ok: true,
+      status: 200,
+      body: {
+        results: [
+          { fulltext: '10 Rue de Rivoli, 75004 Paris', kind: 'housenumber', x: 2.36, y: 48.855 },
+          { street: 'Rue de Rivoli', kind: 'street', x: 2.34, y: 48.86 },
+          { x: 2.35, y: 48.85 },
+          { fulltext: 'Hôpital', kind: 'poi', x: 2.3, y: 48.84 },
+          { fulltext: 'Sans coordonnées', kind: 'street', x: '2.3', y: 48.84 },
+        ],
+      },
+    });
+
+    assert.deepEqual(await searchParisPlaces('rivoli'), [
+      { label: '10 Rue de Rivoli, 75004 Paris', kind: 'Adresse', lat: 48.855, lon: 2.36 },
+      { label: 'Rue de Rivoli', kind: 'Voie', lat: 48.86, lon: 2.34 },
+      { label: 'rivoli', kind: 'Lieu à Paris', lat: 48.85, lon: 2.35 },
+      { label: 'Hôpital', kind: 'Poi', lat: 48.84, lon: 2.3 },
+    ]);
+  });
+
+  test('returns no places when results is not a list', async () => {
+    respond = () => ({ ok: true, status: 200, body: { results: null } });
+    assert.deepEqual(await searchParisPlaces('rivoli'), []);
+  });
+
+  test('rejects with the HTTP status when the service fails', async () => {
+    respond = () => ({ ok: false, status: 502, body: {} });
+    await assert.rejects(searchParisPlaces('rivoli'), /502/);
   });
 });

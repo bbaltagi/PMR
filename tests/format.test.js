@@ -2,7 +2,9 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  capitalize,
   escapeHtml,
+  formatCoordinate,
   formatDateFr,
   formatDimensions,
   formatDistance,
@@ -98,5 +100,20 @@ describe('formatDateFr', () => {
   test('handles a missing date and keeps an unexpected format as is', () => {
     assert.equal(formatDateFr(null), 'Non renseignée');
     assert.equal(formatDateFr('2024'), '2024');
+  });
+});
+
+describe('formatCoordinate', () => {
+  test('keeps 6 decimals and accepts text', () => {
+    assert.equal(formatCoordinate(48.85661234), '48.856612');
+    assert.equal(formatCoordinate('2.35'), '2.350000');
+  });
+});
+
+describe('capitalize', () => {
+  test('changes the first letter only', () => {
+    assert.equal(capitalize('élysées'), 'Élysées');
+    assert.equal(capitalize('poi'), 'Poi');
+    assert.equal(capitalize(''), '');
   });
 });

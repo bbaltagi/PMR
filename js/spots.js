@@ -1,0 +1,187 @@
+/**
+ * Turns raw Open Data Paris records into the spot objects used by the app. No DOM, no network.
+ */
+
+import { capitalize, formatCoordinate } from './format.js';
+import { haversineMeters } from './geo.js';
+
+const STREET_TYPE_EXPANSIONS = {
+  AV: 'Avenue',
+  BD: 'Boulevard',
+  PL: 'Place',
+  SQ: 'Square',
+  IMP: 'Impasse',
+  ALL: 'Allée',
+  CRS: 'Cours',
+  PASS: 'Passage',
+  VLA: 'Villa',
+  RTE: 'Route',
+  CHE: 'Chemin',
+  QUAI: 'Quai',
+  RUE: 'Rue',
+  CITE: 'Cité',
+  COUR: 'Cour',
+  PORT: 'Port',
+  PONT: 'Pont',
+  CAR: 'Carrefour',
+  ESP: 'Esplanade',
+  PARV: 'Parvis',
+  PROM: 'Promenade',
+  SENT: 'Sentier',
+  GAL: 'Galerie',
+  VOIE: 'Voie',
+  RPT: 'Rond-Point',
+};
+
+const LOWERCASE_PARTICLES = new Set([
+  'de',
+  'du',
+  'des',
+  'la',
+  'le',
+  'les',
+  'et',
+  'en',
+  'sur',
+  'sous',
+  'aux',
+  'au',
+  'à',
+  'd',
+  'l',
+]);
+
+/**
+ * Removes the space left after an apostrophe, as in "Rue d' Anjou".
+ */
+function joinApostrophes(text) {
+  return text.replace(/(['’])\s+/g, '$1');
+}
+
+/**
+ * Title-cases one word, including compound ones such as "champs-elysées" or "d'anjou".
+ */
+function formatWord(word, isFirstWord) {
+  return word
+    .split(/(['’-])/)
+    .map((part, index) => {
+      const startsName = isFirstWord && index === 0;
+      return LOWERCASE_PARTICLES.has(part) && !startsName ? part : capitalize(part);
+    })
+    .join('');
+}
+
+/**
+ * Title-cases a French street name. `startsAddress` is true when no street type precedes it.
+ */
+function formatStreetName(raw, startsAddress) {
+  if (!raw) return '';
+  return raw
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .map((word, index) => {
+      const isFirstWord = startsAddress && index === 0;
+      const streetType = isFirstWord && STREET_TYPE_EXPANSIONS[word.toUpperCase()];
+      return streetType || formatWord(word, isFirstWord);
+    })
+    .join(' ');
+}
+
+function formatStreetType(typevoie) {
+  if (!typevoie) return '';
+  const parts = typevoie.trim().split(/\s+/);
+  const formatted = parts
+    .map((part, idx) => {
+      const upper = part.toUpperCase();
+      if (idx === 0 && STREET_TYPE_EXPANSIONS[upper]) {
+        return STREET_TYPE_EXPANSIONS[upper];
+      }
+      const lower = part.toLowerCase();
+      if (idx > 0 && LOWERCASE_PARTICLES.has(lower)) {
+        return lower;
+      }
+      // Handle e.g. "DE L'" or "D'"
+      if (/^[a-z]['’]$/i.test(lower)) {
+        return lower;
+      }
+      return capitalize(lower);
+    })
+    .join(' ')
+    .replace(/\s+(['’])/g, '$1');
+  return joinApostrophes(formatted);
+}
+
+/**
+ * Returns the arrondissement number (1 to 20), or null when it is missing or out of range.
+ */
+function parseArrondissement(arrond) {
+  const num = Number(arrond);
+  return Number.isInteger(num) && num >= 1 && num <= 20 ? num : null;
+}
+
+function formatPostalCode(num) {
+  return num ? `750${String(num).padStart(2, '0')}` : '75000';
+}
+
+function formatArrondissement(num) {
+  if (!num) return 'Paris';
+  return `${formatPostalCode(num)} Paris (${num === 1 ? '1er' : `${num}e`})`;
+}
+
+/**
+ * Builds the street line of an address, e.g. "12 b Rue d'Anjou" or "Face au 3 Rue de Rivoli".
+ */
+function formatAddressLine({ typevoie, nomvoie, numvoie, compnumvoie, locnum }) {
+  const streetType = formatStreetType(typevoie);
+  const streetName = formatStreetName(nomvoie, !streetType);
+  // The apostrophe may end the type ("RUE D'") and the name follow it ("ANJOU").
+  const street = joinApostrophes([streetType, streetName].filter(Boolean).join(' '));
+  if (!numvoie) return street || 'Voie publique';
+
+  const number = compnumvoie ? `${numvoie} ${compnumvoie.toLowerCase()}` : numvoie;
+  const isFacing = locnum?.toLowerCase().includes('vis'); // "vis-à-vis"
+  return `${isFacing ? 'Face au ' : ''}${number} ${street}`.trim();
+}
+
+function toNumberOrNull(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+/**
+ * Normalizes a raw record, or returns null when it has no usable coordinates.
+ * `index` makes the id unique when the record has none.
+ */
+export function normalizeSpot(record, origin, index) {
+  const { lat, lon } = record.geo_point_2d ?? {};
+  if (typeof lat !== 'number' || typeof lon !== 'number') return null;
+
+  const arrondissement = parseArrondissement(record.arrond);
+  const addressLine = formatAddressLine(record);
+
+  return {
+    id: record.id_old || `pmr-${formatCoordinate(lat)}-${formatCoordinate(lon)}-${index}`,
+    lat,
+    lon,
+    distanceMeters: haversineMeters(origin, { lat, lon }),
+    addressLine,
+    arrondissementLabel: formatArrondissement(arrondissement),
+    arrondissement: record.arrond,
+    fullAddress: `${addressLine}, ${formatPostalCode(arrondissement)} Paris`,
+    places: Math.max(1, Number(record.plarel) || Number(record.placal) || 1),
+    regpar: record.regpar || 'GIG/GIC Standard',
+    isWide: Boolean(record.regpar?.toLowerCase().includes('elarg')),
+    typsta: record.typsta || 'Non précisé',
+    locsta: record.locsta || 'Voie publique',
+    locnum: record.locnum || null,
+    lengthM: toNumberOrNull(record.lon),
+    widthM: toNumberOrNull(record.lar),
+    confsign: record.confsign || 'Non renseignée',
+    isCompliant: record.confsign === 'Conforme',
+    signhor: record.signhor || null,
+    signvert: record.signvert || null,
+    datereleve: record.datereleve || null,
+    geoShape: record.geo_shape || null,
+  };
+}
