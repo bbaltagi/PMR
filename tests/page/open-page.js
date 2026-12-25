@@ -48,7 +48,7 @@ function createNetwork() {
     new Promise((resolve, reject) => {
       const abort = () => reject(new DOMException('This operation was aborted', 'AbortError'));
       if (signal.aborted) abort();
-      signal.addEventListener('abort', abort, { once: true });
+      else signal.addEventListener('abort', abort, { once: true });
       requests.push({
         params: new URL(url).searchParams,
         isAborted: () => signal.aborted,
@@ -104,6 +104,7 @@ export async function openPage(t, { search = '', gpsPermission = 'prompt' } = {}
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { window } = new JSDOM(HTML, { url: `https://pmr.test/${search}` });
   const { document } = window;
+  t.after(() => window.close());
   const network = createNetwork();
   const gps = createGps();
   const leaflet = createLeaflet();
@@ -150,6 +151,10 @@ export async function openPage(t, { search = '', gpsPermission = 'prompt' } = {}
       const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
       find(selector).dispatchEvent(event);
       await settle();
+    },
+    leaveAddressField: () => {
+      find('#search-input').focus();
+      find('#search-input').blur();
     },
     type: (text) => {
       const input = find('#search-input');

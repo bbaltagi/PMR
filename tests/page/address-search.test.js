@@ -10,6 +10,7 @@ const PLACES = {
   ],
 };
 const TYPING_PAUSE_MS = 220;
+const BLUR_DELAY_MS = 160;
 
 async function openWithSuggestions(t) {
   const page = await openPage(t);
@@ -73,6 +74,15 @@ describe('address search', () => {
     assert.equal(isOpen(page), false);
     assert.equal(page.find('#autocomplete-list').hidden, true);
     assert.equal(page.find('#search-input').value, 'gare');
+  });
+
+  test('leaving the field closes the suggestions, after the time to click on one', async (t) => {
+    const page = await openWithSuggestions(t);
+    page.leaveAddressField();
+    await page.wait(BLUR_DELAY_MS - 1);
+    assert.equal(isOpen(page), true);
+    await page.wait(1);
+    assert.equal(isOpen(page), false);
   });
 
   test('the clear button empties the field and gives it the focus', async (t) => {

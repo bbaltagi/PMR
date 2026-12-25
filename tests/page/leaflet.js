@@ -1,5 +1,5 @@
 /**
- * Stand-in for the Leaflet map: remembers the markers and lets a test act on the map.
+ * Stand-in for the Leaflet map: remembers what it shows and lets a test act on it.
  */
 export function createLeaflet() {
   const layerGroups = [];
@@ -25,16 +25,22 @@ export function createLeaflet() {
   };
 
   const map = {
+    children: [],
+    resizeCount: 0,
     on: (event, handler) => {
       mapHandlers[event] = handler;
     },
     getCenter: () => view,
     getZoom: () => 15,
     distance: () => 500, // always far enough to offer a search in the visible area
-    removeLayer: () => {},
+    removeLayer: (removed) => {
+      map.children = map.children.filter((child) => child !== removed);
+    },
     fitBounds: () => {},
     flyTo: () => {},
-    invalidateSize: () => {},
+    invalidateSize: () => {
+      map.resizeCount += 1;
+    },
   };
 
   const createMarker = (position, options) => {
@@ -63,7 +69,7 @@ export function createLeaflet() {
     L: {
       map: () => map,
       control: { zoom: () => layer() },
-      tileLayer: () => layer(),
+      tileLayer: (url) => layer({ tileHost: new URL(url).hostname }),
       circle: () => layer(),
       geoJSON: () => layer(),
       divIcon: (options) => options,
@@ -75,6 +81,8 @@ export function createLeaflet() {
       layerGroups
         .flatMap((group) => group.children)
         .filter((child) => child.icon?.className === 'pmr-pin-wrapper'),
+    tileHosts: () => map.children.filter((child) => child.tileHost).map((child) => child.tileHost),
+    resizeCount: () => map.resizeCount,
     move: () => {
       mapHandlers.moveend(); // the first move comes from the app itself, which centres the map
       mapHandlers.moveend();

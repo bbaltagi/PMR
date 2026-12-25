@@ -5,6 +5,8 @@ import { openPage, record } from './open-page.js';
 
 const WIDE = record('A', { regpar: 'GIG/GIC Elargi', plarel: 2 });
 const STANDARD = record('B');
+const ANSWER_LIMIT_MS = 12000;
+const TOAST_DURATION_MS = 2400;
 
 const idsOf = (page) => page.findAll('.spot-card').map((card) => card.dataset.spotId);
 const placeOf = (request) => request.params.get('where').match(/POINT\((\S+) (\S+)\)/).slice(1);
@@ -70,7 +72,7 @@ describe('showing the results', () => {
 
   test('reports a service that does not answer within 12 seconds', async (t) => {
     const page = await openPage(t);
-    await page.wait(12000);
+    await page.wait(ANSWER_LIMIT_MS);
     assert.match(page.text('#status-banner'), /Impossible de contacter Open Data Paris/);
   });
 });
@@ -85,6 +87,14 @@ describe('an area without a spot', () => {
     await page.click('#empty-state-action');
     assert.match(page.lastRequest().params.get('where'), /, 1000m\)$/);
     assert.equal(page.find('[data-radius="1000"]').getAttribute('aria-pressed'), 'true');
+  });
+
+  test('the closest spot can become the new search point', async (t) => {
+    const page = await openWithSpots(t, []);
+    await page.replyWith([record('C', { geo_point_2d: { lat: 48.88, lon: 2.31 } })]);
+    await page.click('[data-banner-action="0"]');
+    assert.deepEqual(placeOf(page.lastRequest()), ['2.310000', '48.880000']);
+    assert.equal(page.text('#search-origin-pill'), 'Rue de Rivoli C');
   });
 
   test('stays usable when the closest spot cannot be found', async (t) => {
@@ -167,6 +177,17 @@ describe('selecting a spot', () => {
     assert.equal(isSelected(page, 'B'), false);
   });
 
+  test('selecting another spot deselects the first one, in the list and on the map', async (t) => {
+    const page = await openWithSpots(t);
+    await page.click('[data-spot-id="A"]');
+    await page.click('[data-spot-id="B"]');
+    assert.equal(isSelected(page, 'A'), false);
+    assert.equal(isSelected(page, 'B'), true);
+    const [first, second] = page.map.spotMarkers();
+    assert.doesNotMatch(first.icon.html, /pmr-pin--selected/);
+    assert.match(second.icon.html, /pmr-pin--selected/);
+  });
+
   test('Enter and Space work like a click', async (t) => {
     const page = await openWithSpots(t);
     await page.press('[data-spot-id="A"]', 'Enter');
@@ -187,6 +208,15 @@ describe('selecting a spot', () => {
     assert.deepEqual(page.copied, ['Rue de Rivoli B, 75004 Paris']);
     assert.equal(page.text('#toast'), 'Adresse copiée dans le presse-papiers');
     assert.equal(isSelected(page, 'B'), false);
+  });
+
+  test('the confirmation of a copy disappears by itself', async (t) => {
+    const page = await openWithSpots(t);
+    await page.click('[data-spot-id="B"] [data-copy-address]');
+    const isVisible = () => page.find('#toast').classList.contains('is-visible');
+    assert.equal(isVisible(), true);
+    await page.wait(TOAST_DURATION_MS);
+    assert.equal(isVisible(), false);
   });
 
   test('a filter that hides the selected spot deselects it', async (t) => {

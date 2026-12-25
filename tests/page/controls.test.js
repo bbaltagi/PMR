@@ -5,6 +5,7 @@ import { openPage, record } from './open-page.js';
 
 const PARIS = [48.87, 2.33];
 const LYON = [45.76, 4.84];
+const LAYOUT_DELAY_MS = 60;
 
 describe('GPS', () => {
   test('searches around the user and empties the address field', async (t) => {
@@ -18,6 +19,7 @@ describe('GPS', () => {
     assert.equal(page.text('#btn-locate'), 'Me localiser');
     assert.equal(page.find('#btn-locate').disabled, false);
     assert.equal(page.text('#search-origin-pill'), 'Ma position GPS');
+    assert.match(page.lastRequest().params.get('where'), /POINT\(2.330000 48.870000\)/);
     assert.equal(page.find('#search-input').value, '');
   });
 
@@ -93,9 +95,22 @@ describe('view buttons', () => {
     assert.equal(page.find('[data-mobile-view-btn="map"]').getAttribute('aria-pressed'), 'false');
   });
 
-  test('the background buttons show which map is used', async (t) => {
+  test('the map takes its new size when it comes back on mobile', async (t) => {
     const page = await openPage(t);
+    await page.click('[data-mobile-view-btn="list"]');
+    await page.wait(LAYOUT_DELAY_MS);
+    assert.equal(page.map.resizeCount(), 0);
+    await page.click('[data-mobile-view-btn="map"]');
+    await page.wait(LAYOUT_DELAY_MS);
+    assert.equal(page.find('#app-shell').dataset.mobileView, 'map');
+    assert.equal(page.map.resizeCount(), 1);
+  });
+
+  test('the background buttons replace the map tiles and show which are used', async (t) => {
+    const page = await openPage(t);
+    assert.deepEqual(page.map.tileHosts(), ['tile.openstreetmap.org']);
     await page.click('[data-tile-style="ign"]');
+    assert.deepEqual(page.map.tileHosts(), ['data.geopf.fr']);
     assert.equal(page.find('[data-tile-style="ign"]').getAttribute('aria-pressed'), 'true');
     assert.equal(page.find('[data-tile-style="osm"]').getAttribute('aria-pressed'), 'false');
   });
