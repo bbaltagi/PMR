@@ -15,7 +15,7 @@ Si un contrôle échoue, corriger le code : ne pas relever un seuil, ajouter une
 ## Une règle, une implémentation
 
 - Avant d'écrire une fonction, chercher l'existant par le nom **et** par le comportement (`grep` sur `toFixed`, `AbortController`, `aria-pressed`…), puis l'importer.
-- Dès la deuxième utilisation, déplacer le code dans un module partagé et remplacer tous les exemplaires dans la même pull request.
+- Dès la deuxième utilisation d'une même règle, déplacer le code dans un module partagé et remplacer tous les exemplaires d'un coup. Si une correction en a besoin, faire d'abord ce regroupement dans sa propre pull request.
 - Partager une règle, pas une ressemblance. Deux codes qui doivent toujours changer ensemble n'en font qu'un. Deux codes qui se ressemblent mais changent pour des raisons différentes restent séparés, plutôt que réunis par une fonction pleine de paramètres et de `if`.
 - Quand un défaut est corrigé, chercher le même ailleurs : le corriger aussi, ou ouvrir une issue.
 
@@ -23,10 +23,10 @@ Si un contrôle échoue, corriger le code : ne pas relever un seuil, ajouter une
 
 À utiliser, jamais à réécrire :
 
-- requête réseau : `fetchJson` (`js/api.js`), avec `timeoutMs` et `signal` pour toute nouvelle requête ;
-- donnée insérée dans du HTML : `escapeHtml` ;
-- boutons à bascule : `setPressedButtons` ;
-- distance, rayon, dimensions, nombre de places, date : `js/format.js`.
+- requête réseau : une fonction de `js/api.js` qui appelle `fetchJson`, avec `timeoutMs` et `signal` pour toute nouvelle requête ;
+- donnée insérée dans du HTML : `escapeHtml` (`js/format.js`) ;
+- boutons à bascule : `setPressedButtons` (`js/ui.js`) ;
+- distance, temps à pied, rayon, dimensions, nombre de places, date : `js/format.js`.
 
 ## Organisation
 
@@ -47,5 +47,5 @@ Si un contrôle échoue, corriger le code : ne pas relever un seuil, ajouter une
 
 - Code, commentaires et noms de tests en anglais. Interface, documentation, commits, issues et pull requests en français.
 - Un commentaire explique une raison que le code ne montre pas.
-- Une pull request par sujet, avec `Closes #…`. Une réorganisation ne se mélange pas à une correction. Un défaut hors sujet devient une issue.
+- Une pull request par sujet, avec `Closes #…` si une issue existe. Une réorganisation ne se mélange pas à une correction. Un défaut hors sujet devient une issue.
 - Faire relire par un autre agent ou une autre personne avant la fusion.
