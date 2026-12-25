@@ -14,6 +14,11 @@ D'où vient chaque règle d'`AGENTS.md`. Sources consultées en décembre 2026.
 | Limites : 300 lignes par fichier, 50 par fonction, 3 paramètres, 4 niveaux, complexité 20 | valeurs par défaut d'ESLint : [max-lines](https://eslint.org/docs/latest/rules/max-lines), [max-lines-per-function](https://eslint.org/docs/latest/rules/max-lines-per-function), [max-params](https://eslint.org/docs/latest/rules/max-params), [max-depth](https://eslint.org/docs/latest/rules/max-depth), [complexity](https://eslint.org/docs/latest/rules/complexity) |
 | Pas de cycle entre modules, `const` et `let`, `catch` vide justifié | [Google JavaScript Style Guide](https://google.github.io/styleguide/jsguide.html) |
 | `textContent` plutôt que `innerHTML`, données échappées | [OWASP, DOM based XSS Prevention](https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html) |
+| Couleurs définies une seule fois | [MDN, Using CSS custom properties](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties) |
+| Ni `!important` ni identifiant, classes avec tirets, sections commentées | [Google HTML/CSS Style Guide](https://google.github.io/styleguide/htmlcssguide.html) |
+| Garder un focus visible | [MDN, outline](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/outline) ; [WCAG 2.2, Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) |
+| Tailles de texte en `rem` | [MDN, font-size](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/font-size) |
+| Notation et propriétés CSS | [stylelint-config-standard](https://github.com/stylelint/stylelint-config-standard) |
 | Élément natif avant un `role` | [W3C, Using ARIA](https://www.w3.org/TR/using-aria/) |
 | Rien d'interactif dans un `role="button"` | [WAI-ARIA 1.2, contenu présentationnel](https://www.w3.org/TR/wai-aria-1.2/#childrenArePresentational) |
 | Focus d'une fenêtre modale | [W3C, Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) |
@@ -28,4 +33,5 @@ D'où vient chaque règle d'`AGENTS.md`. Sources consultées en décembre 2026.
 - **Partager dès la deuxième utilisation.** L'usage courant ([règle de trois](https://en.wikipedia.org/wiki/Rule_of_three_%28computer_programming%29)) attend la troisième. Ici, aucune copie n'est acceptée.
 - **Pas de bibliothèque dans l'application, `npm test` sans installation.** Choix d'origine du projet, voir le README.
 - **Code en anglais, textes et échanges en français.** Usage déjà en place dans le dépôt.
+- **Écrire `max-width` et non `width <=` dans les `@media`.** La nouvelle notation n'est pas comprise par [Safari avant 16.4](https://caniuse.com/css-media-range-syntax), donc par d'anciens iPhone.
 - **Nommer les nombres, annulation ignorée.** Conventions du dépôt.

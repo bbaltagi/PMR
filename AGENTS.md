@@ -6,7 +6,7 @@ Pour toute contribution, humaine ou faite par un agent. Seule source des règles
 
 ```bash
 npm ci                              # une seule fois : outils de contrôle
-npm run check                       # ESLint, code recopié, tests : doit réussir avant de livrer
+npm run check                       # ESLint, Stylelint, code recopié, tests : doit réussir avant de livrer
 node --test tests/format.test.js    # un seul fichier de tests
 ```
 
@@ -37,6 +37,15 @@ Si un contrôle échoue, corriger le code : ne pas relever un seuil, ajouter une
 - Un nombre dont le sens n'est pas évident a un nom (`TOAST_DURATION_MS`).
 - Une annulation (`AbortError`) est ignorée. Toute autre erreur est signalée à l'utilisateur. Un `catch` qui ne fait rien explique pourquoi en commentaire.
 - Du texte s'insère avec `textContent`. `innerHTML` est réservé à `js/ui.js`, avec les gabarits de `js/templates.js` où toute donnée passe par `escapeHtml`.
+
+## Feuille de style
+
+- Couleurs, ombres et ordre d'empilement (`--z-*`) sont définis une seule fois, dans `:root`, et utilisés avec `var()`. `js/map.js` lit ses couleurs avec `readColor`.
+- Avant d'ajouter une variable, chercher celle qui a déjà ce rôle.
+- Cibler des classes en minuscules avec tirets (`.badge--wide`), jamais un identifiant ni avec `!important`.
+- Ne pas retirer `outline` : le focus reste visible partout.
+- Tailles de texte en `rem`, jamais en `px`.
+- Placer une règle dans la section commentée de son composant, et supprimer celles qui ne servent plus.
 
 ## Accessibilité
 

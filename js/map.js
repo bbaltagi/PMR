@@ -8,17 +8,13 @@ import { formatPlaces } from './format.js';
 import { PARIS_CENTER } from './geo.js';
 import { spotPopupHtml } from './templates.js';
 
-const GPS_COLOR = '#0C54B8';
-const MANUAL_ORIGIN_COLOR = '#ea580c';
-const STANDARD_SPOT_COLOR = '#0C54B8';
-const WIDE_SPOT_COLOR = '#117E71';
-
 // Stacking order of the markers, from bottom to top.
 const STACKING = { standard: 100, wide: 250, selected: 700, origin: 800 };
 const FIT_PADDING_PX = 36; // keeps the radius away from the edges of the map
 const PAN_DURATION_S = 0.45;
 const STREET_ZOOM = 17; // close enough to see the outline of a spot on the road
 const MOVED_AWAY_METERS = 160; // farther than this, offer to search the visible area
+const POPUP_WIDTH_PX = 290;
 const LAYOUT_DELAY_MS = 60; // lets the map become visible before measuring it
 
 const WHEELCHAIR_SVG = `
@@ -49,6 +45,13 @@ const TILE_LAYERS = {
     },
   },
 };
+
+/**
+ * Leaflet draws the shapes itself: it needs the colors of the style sheet as plain values.
+ */
+function readColor(name) {
+  return window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
 
 function createPinIcon(spot, isSelected) {
   const wideClass = spot.isWide ? 'pmr-pin--wide' : '';
@@ -114,6 +117,11 @@ export class PmrMapController {
     this.markersLayer = L.layerGroup().addTo(this.map);
     this.originLayer = L.layerGroup().addTo(this.map);
 
+    this.colors = {
+      primary: readColor('--color-primary'),
+      wide: readColor('--color-wide'),
+      manualOrigin: readColor('--color-manual-origin'),
+    };
     this.markersById = new Map();
     this.spotsById = new Map();
     this.selectedSpotId = null;
@@ -172,7 +180,7 @@ export class PmrMapController {
     this.originLayer.clearLayers();
     this.radiusLayer.clearLayers();
 
-    const color = isGps ? GPS_COLOR : MANUAL_ORIGIN_COLOR;
+    const color = isGps ? this.colors.primary : this.colors.manualOrigin;
     L.circle([lat, lon], {
       radius: radiusMeters,
       color,
@@ -218,7 +226,8 @@ export class PmrMapController {
       });
 
       marker.bindPopup(spotPopupHtml(spot), {
-        maxWidth: 310,
+        minWidth: POPUP_WIDTH_PX - 1, // Leaflet adds 1px
+        maxWidth: POPUP_WIDTH_PX - 1,
         autoPanPadding: [24, 24],
       });
 
@@ -265,7 +274,7 @@ export class PmrMapController {
       const isSelected = spot.id === this.selectedSpotId;
       if (!spot.geoShape || (!isSelected && zoom < STREET_ZOOM)) continue;
 
-      const color = spot.isWide ? WIDE_SPOT_COLOR : STANDARD_SPOT_COLOR;
+      const color = spot.isWide ? this.colors.wide : this.colors.primary;
       L.geoJSON(spot.geoShape, {
         style: {
           color,
