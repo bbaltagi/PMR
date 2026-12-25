@@ -41,14 +41,15 @@ function settle() {
 
 /**
  * Stand-in for fetch: keeps each request pending until the test answers it.
+ * `ignoreAborts` lets an answer that was already on its way arrive after the abort.
  */
-function createNetwork() {
+function createNetwork({ ignoreAborts }) {
   const requests = [];
   const fetch = (url, { signal }) =>
     new Promise((resolve, reject) => {
       const abort = () => reject(new DOMException('This operation was aborted', 'AbortError'));
       if (signal.aborted) abort();
-      else signal.addEventListener('abort', abort, { once: true });
+      else if (!ignoreAborts) signal.addEventListener('abort', abort, { once: true });
       requests.push({
         params: new URL(url).searchParams,
         isAborted: () => signal.aborted,
@@ -98,14 +99,17 @@ function setGlobals(t, values) {
 
 /**
  * Opens the page for one test. `search` is the query string, `gpsPermission` the choice
- * the user made before ('granted' | 'prompt' | 'denied').
+ * the user made before ('granted' | 'prompt' | 'denied'). To reload a page, open it again with
+ * its `address()`, as the browser keeps the state of the history.
  */
-export async function openPage(t, { search = '', gpsPermission = 'prompt' } = {}) {
+export async function openPage(t, { search = '', historyState = null, gpsPermission = 'prompt', ignoreAborts = false } = {}) {
+  t.mock.timers.reset(); // left by a previous page of the same test
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { window } = new JSDOM(HTML, { url: `https://pmr.test/${search}` });
   const { document } = window;
   t.after(() => window.close());
-  const network = createNetwork();
+  window.history.replaceState(historyState, '');
+  const network = createNetwork({ ignoreAborts });
   const gps = createGps();
   const leaflet = createLeaflet();
   const copied = [];
@@ -135,6 +139,7 @@ export async function openPage(t, { search = '', gpsPermission = 'prompt' } = {}
     findAll: (selector) => [...document.querySelectorAll(selector)],
     text: (selector) => find(selector).textContent.replace(/\s+/g, ' ').trim(),
     url: () => new URL(window.location.href),
+    address: () => ({ search: window.location.search, historyState: window.history.state }),
     focused: () => document.activeElement,
     copied,
     gps,
@@ -150,6 +155,10 @@ export async function openPage(t, { search = '', gpsPermission = 'prompt' } = {}
     press: async (selector, key) => {
       const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
       find(selector).dispatchEvent(event);
+      await settle();
+    },
+    fire: async (selector, type) => {
+      find(selector).dispatchEvent(new window.Event(type, { bubbles: true }));
       await settle();
     },
     leaveAddressField: () => {

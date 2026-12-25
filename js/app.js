@@ -7,7 +7,7 @@ import { isWithinParis } from './geo.js';
 import { getGpsPosition } from './geolocation.js';
 import { notify, showBanner } from './results-view.js';
 import {
-  hasSpots,
+  hasSearch,
   loadMoreSpots,
   mapController,
   restoreRadius,
@@ -17,7 +17,11 @@ import {
   setFilter,
   setRadius,
 } from './search.js';
+import { pointToOpen } from './startup.js';
 import { setPressedButtons } from './ui.js';
+
+// A click made by a screen reader comes without a pointer, and a dictated text without a key.
+const FIRST_ACTIONS = ['pointerdown', 'wheel', 'click', 'keydown', 'input'];
 
 const appShell = document.getElementById('app-shell');
 const btnLocate = document.getElementById('btn-locate');
@@ -52,12 +56,22 @@ async function locateUser() {
 }
 
 /**
- * Uses the GPS at startup when the user has already allowed it.
+ * Uses the GPS at startup when the user has already allowed it, unless they start using
+ * the page before the position is known.
  */
 async function locateUserIfAllowed() {
+  let hasActed = false;
+  const noteAction = () => {
+    hasActed = true;
+  };
+  FIRST_ACTIONS.forEach((type) => {
+    document.addEventListener(type, noteAction, { capture: true, once: true });
+  });
   try {
     const permission = await navigator.permissions?.query({ name: 'geolocation' });
-    if (permission?.state === 'granted') searchAroundGps(await getGpsPosition());
+    if (permission?.state !== 'granted') return;
+    const position = await getGpsPosition();
+    if (!hasActed) searchAroundGps(position);
   } catch {
     // The user asked for nothing: stay on the default area without a message.
   }
@@ -83,7 +97,7 @@ function showOutsideParis() {
       { label: 'Rechercher une adresse', onClick: () => addressSearch.focus() },
     ],
   });
-  if (!hasSpots()) searchParisCenter({ keepBanner: true });
+  if (!hasSearch()) searchParisCenter({ keepBanner: true });
 }
 
 /* ==========================================================================
@@ -140,11 +154,9 @@ function start() {
   const params = new URLSearchParams(window.location.search);
   restoreRadius(Number(params.get('r')));
 
-  const lat = Number(params.get('lat'));
-  const lon = Number(params.get('lon'));
-  // A missing parameter reads as 0, which is never in Paris.
-  if (Number.isFinite(lat) && Number.isFinite(lon) && lat !== 0 && lon !== 0) {
-    searchAround({ lat, lon, label: 'Position partagée' });
+  const point = pointToOpen(params, window.history.state);
+  if (point) {
+    searchAround(point);
     return;
   }
 

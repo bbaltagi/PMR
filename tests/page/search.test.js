@@ -97,11 +97,129 @@ describe('an area without a spot', () => {
     assert.equal(page.text('#search-origin-pill'), 'Rue de Rivoli C');
   });
 
+  test('says so without waiting for the closest spot', async (t) => {
+    const page = await openWithSpots(t, []);
+    assert.match(page.text('.empty-state'), /Aucune place PMR dans ce rayon/);
+    assert.equal(page.text('#sr-live'), '0 emplacements PMR trouvés autour de Hôtel de Ville, Paris');
+  });
+
   test('stays usable when the closest spot cannot be found', async (t) => {
     const page = await openWithSpots(t, []);
     await page.lastRequest().fail();
     assert.equal(page.find('#status-banner').hidden, true);
     assert.match(page.text('.empty-state'), /Aucune place PMR dans ce rayon/);
+  });
+});
+
+describe('a search replaced by another one', () => {
+  const isLoading = (page) =>
+    page.text('#results-count') === 'Recherche des places PMR…' &&
+    page.findAll('.skeleton-card').length === 5 &&
+    page.map.spotMarkers().length === 0;
+
+  async function replaceWhileLoadingMore(t) {
+    const page = await openPage(t, { ignoreAborts: true });
+    await page.replyWith([WIDE], 2);
+    await page.click('#btn-load-more');
+    const nextPage = page.lastRequest();
+    await page.click('[data-radius="1000"]');
+    return { page, nextPage };
+  }
+
+  test('hides its spots while the new one is loading, even after a change of filter', async (t) => {
+    const page = await openWithSpots(t);
+    await page.click('[data-radius="1000"]');
+    assert.equal(isLoading(page), true);
+    await page.click('[data-filter="wide"]');
+    assert.equal(isLoading(page), true);
+
+    await page.replyWith([STANDARD, record('C', { regpar: 'GIG/GIC Elargi' })]);
+    assert.deepEqual(idsOf(page), ['C']);
+  });
+
+  test('does not show its spots when they arrive late', async (t) => {
+    const page = await openPage(t, { ignoreAborts: true });
+    const [first] = page.requests;
+    await page.click('[data-radius="1000"]');
+    await first.reply({ total_count: 1, results: [WIDE] });
+    assert.equal(isLoading(page), true);
+  });
+
+  test('does not show its closest spot', async (t) => {
+    const page = await openPage(t, { ignoreAborts: true });
+    await page.replyWith([]);
+    const closest = page.lastRequest();
+    await page.click('[data-radius="1000"]');
+    assert.equal(closest.isAborted(), true);
+    await closest.reply({ total_count: 1, results: [STANDARD] });
+    assert.equal(isLoading(page), true);
+    assert.equal(page.find('#status-banner').hidden, true);
+  });
+
+  test('does not report its failure', async (t) => {
+    const page = await openPage(t, { ignoreAborts: true });
+    const [first] = page.requests;
+    await page.click('[data-radius="1000"]');
+    await first.fail();
+    assert.equal(isLoading(page), true);
+    assert.equal(page.find('#status-banner').hidden, true);
+  });
+
+  test('does not report the failure of its next page', async (t) => {
+    const { page, nextPage } = await replaceWhileLoadingMore(t);
+    await nextPage.fail();
+    assert.equal(isLoading(page), true);
+    assert.equal(page.text('#toast'), '');
+  });
+
+  for (const answersFirst of ['the new search', 'the next page']) {
+    test(`does not add its next page when ${answersFirst} answers first`, async (t) => {
+      const { page, nextPage } = await replaceWhileLoadingMore(t);
+      assert.equal(nextPage.isAborted(), true);
+
+      const answers = [
+        () => page.lastRequest().reply({ total_count: 2, results: [STANDARD] }),
+        () => nextPage.reply({ total_count: 2, results: [record('OLD')] }),
+      ];
+      if (answersFirst === 'the next page') answers.reverse();
+      for (const answer of answers) await answer();
+
+      assert.deepEqual(idsOf(page), ['B']);
+      assert.equal(page.map.spotMarkers().length, 1);
+      assert.equal(page.text('#toast'), '');
+      await page.click('#btn-load-more');
+      assert.equal(page.lastRequest().params.get('offset'), '1');
+      await page.replyWith([record('C')], 2);
+      assert.deepEqual(idsOf(page), ['B', 'C']);
+    });
+  }
+});
+
+describe('reloading the page', () => {
+  const reload = (t, page, options) => openPage(t, { ...page.address(), ...options });
+
+  test('starts again from the centre of Paris, and uses the GPS if it is allowed', async (t) => {
+    const page = await reload(t, await openWithSpots(t), { gpsPermission: 'granted' });
+    assert.equal(page.text('#search-origin-pill'), 'Hôtel de Ville, Paris');
+    await page.gps.locate(48.87, 2.33);
+    assert.equal(page.text('#search-origin-pill'), 'Ma position GPS');
+
+    const again = await reload(t, page, { gpsPermission: 'prompt' });
+    assert.equal(again.text('#search-origin-pill'), 'Hôtel de Ville, Paris');
+  });
+
+  test('keeps the point chosen by the user, with its name', async (t) => {
+    const first = await openWithSpots(t);
+    first.map.rightClick(48.85, 2.33);
+    const page = await reload(t, first);
+    assert.equal(page.text('#search-origin-pill'), 'Point sélectionné sur la carte');
+    assert.deepEqual(placeOf(page.lastRequest()), ['2.330000', '48.850000']);
+  });
+
+  test('keeps the point of a shared link', async (t) => {
+    const page = await reload(t, await openPage(t, { search: '?lat=48.87&lon=2.33&r=1000' }));
+    assert.equal(page.text('#search-origin-pill'), 'Position partagée');
+    assert.match(page.lastRequest().params.get('where'), /POINT\(2.330000 48.870000\).*, 1000m\)$/);
   });
 });
 

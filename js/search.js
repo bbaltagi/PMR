@@ -20,6 +20,7 @@ import {
   showSpots,
 } from './results-view.js';
 import { RADIUS_OPTIONS, describeResults } from './results.js';
+import { describeOrigin } from './startup.js';
 import { setPressedButtons } from './ui.js';
 
 const PAGE_SIZE = 100;
@@ -31,6 +32,7 @@ const state = {
   allSpots: [],
   totalCount: 0,
   selectedSpotId: null,
+  isLoading: false, // waiting for the first page: there is nothing to show yet
   searchFailed: false, // the last search ended in an error: its result is unknown
   loadingMore: false,
 };
@@ -48,8 +50,8 @@ export const mapController = new PmrMapController('map', {
   },
 });
 
-export function hasSpots() {
-  return state.allSpots.length > 0;
+export function hasSearch() {
+  return state.isLoading || state.allSpots.length > 0;
 }
 
 /* ==========================================================================
@@ -124,7 +126,7 @@ function updateUrlParams() {
     url.searchParams.set('lat', formatCoordinate(state.origin.lat));
     url.searchParams.set('lon', formatCoordinate(state.origin.lon));
     url.searchParams.set('r', String(state.radiusMeters));
-    window.history.replaceState({}, '', url);
+    window.history.replaceState(describeOrigin(state.origin), '', url);
   } catch {
     // Ignore history API issues on file:// origins
   }
@@ -153,23 +155,28 @@ export async function searchAround(request) {
 
   Object.assign(state, {
     origin: { lat, lon, label, isGps },
+    allSpots: [],
+    totalCount: 0,
     selectedSpotId: null,
+    isLoading: true,
     searchFailed: false,
+    loadingMore: false,
   });
 
   if (!keepBanner) hideBanner();
   updateUrlParams();
   mapController.setOrigin(state.origin, { radiusMeters: state.radiusMeters, fitToRadius });
+  mapController.renderSpots([], null);
   showLoading(label);
 
   try {
     const { totalCount, spots } = await fetchPage(0, signal);
     if (signal.aborted) return;
-    Object.assign(state, { allSpots: spots, totalCount });
-    if (!spots.length && !keepBanner) await suggestClosestSpot(signal);
+    Object.assign(state, { allSpots: spots, totalCount, isLoading: false });
     renderResults();
-  } catch (err) {
-    if (err.name === 'AbortError') return; // replaced by a newer search
+    if (!spots.length && !keepBanner) await suggestClosestSpot(signal);
+  } catch {
+    if (signal.aborted) return; // replaced by a newer search, whatever the error
     showSearchFailure(() => searchAround({ lat, lon, label, isGps, fitToRadius }));
   }
 }
@@ -193,7 +200,7 @@ async function suggestClosestSpot(signal) {
 }
 
 function showSearchFailure(retry) {
-  Object.assign(state, { searchFailed: true, allSpots: [], totalCount: 0 });
+  Object.assign(state, { searchFailed: true, isLoading: false, allSpots: [], totalCount: 0 });
   showBanner({
     type: 'error',
     message:
@@ -219,17 +226,19 @@ export async function loadMoreSpots() {
   if (state.loadingMore || state.allSpots.length >= state.totalCount) return;
   state.loadingMore = true;
   showLoadingMore();
+  const { signal } = currentSearch;
 
   try {
-    const { spots } = await fetchPage(state.allSpots.length);
+    const { spots } = await fetchPage(state.allSpots.length, signal);
+    if (signal.aborted) return;
     const knownIds = new Set(state.allSpots.map((spot) => spot.id));
     state.allSpots.push(...spots.filter((spot) => !knownIds.has(spot.id)));
   } catch {
+    if (signal.aborted) return; // the page belongs to a newer search
     notify('Erreur lors du chargement des emplacements suivants');
-  } finally {
-    state.loadingMore = false;
-    renderResults();
   }
+  state.loadingMore = false;
+  renderResults();
 }
 
 /* ==========================================================================
@@ -256,5 +265,5 @@ export function setRadius(meters) {
 export function setFilter(filterKey) {
   state.filter = filterKey;
   setPressedButtons('.filter-chip', (btn) => btn.dataset.filter === filterKey);
-  renderResults();
+  if (!state.isLoading) renderResults();
 }

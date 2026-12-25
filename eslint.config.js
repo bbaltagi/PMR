@@ -34,6 +34,7 @@ const LAYERS = [
   'format',
   'filters',
   'geo',
+  'startup',
   'spots',
   'messages',
   'results',

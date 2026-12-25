@@ -129,18 +129,20 @@ describe('fetchNearbyPmrSpots', () => {
     const silentService = (url, { signal }) => untilAborted(signal);
     const stalledBody = async (url, { signal }) => ({ ok: true, status: 200, json: () => untilAborted(signal) });
     const search = (signal) => fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522, signal });
+    const searchClosest = (signal) => fetchClosestPmrSpot(48.8566, 2.3522, signal);
     // Lets the pending promise callbacks run, so that the body is being read.
     const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-    for (const [name, service] of [
-      ['the service never answers', silentService],
-      ['the body never finishes', stalledBody],
+    for (const [name, service, request] of [
+      ['the service never answers', silentService, search],
+      ['the body never finishes', stalledBody, search],
+      ['the closest spot never comes', silentService, searchClosest],
     ]) {
       test(`rejects with a TimeoutError after 12 s when ${name}`, async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         globalThis.fetch = service;
         let error;
-        const pending = search(new AbortController().signal).catch((err) => {
+        const pending = request(new AbortController().signal).catch((err) => {
           error = err;
         });
         await settle();
@@ -160,7 +162,7 @@ describe('fetchNearbyPmrSpots', () => {
         globalThis.fetch = service;
         const parent = new AbortController();
         let error;
-        search(parent.signal).catch((err) => {
+        request(parent.signal).catch((err) => {
           error = err;
         });
         await settle();
