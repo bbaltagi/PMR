@@ -1,10 +1,25 @@
 /**
  * Interactive OpenStreetMap (Leaflet) map controller for PMR Paris.
  * Renders user/search center, search radius, custom PMR markers,
- * exact curb polygons (geo_shape), and navigation popups.
+ * exact curb polygons (geo_shape), and spot popups.
  */
 
-import { formatDistance, formatWalkTime } from './api.js';
+import { formatPlaces } from './format.js';
+import { PARIS_CENTER } from './geo.js';
+import { spotPopupHtml } from './templates.js';
+
+const GPS_COLOR = '#0C54B8';
+const MANUAL_ORIGIN_COLOR = '#ea580c';
+const STANDARD_SPOT_COLOR = '#0C54B8';
+const WIDE_SPOT_COLOR = '#117E71';
+
+// Stacking order of the markers, from bottom to top.
+const STACKING = { standard: 100, wide: 250, selected: 700, origin: 800 };
+const FIT_PADDING_PX = 36; // keeps the radius away from the edges of the map
+const PAN_DURATION_S = 0.45;
+const STREET_ZOOM = 17; // close enough to see the outline of a spot on the road
+const MOVED_AWAY_METERS = 160; // farther than this, offer to search the visible area
+const LAYOUT_DELAY_MS = 60; // lets the map become visible before measuring it
 
 const WHEELCHAIR_SVG = `
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -35,31 +50,11 @@ const TILE_LAYERS = {
   },
 };
 
-export function buildNavigationLinks(spot) {
-  const lat = spot.lat.toFixed(6);
-  const lon = spot.lon.toFixed(6);
-  return {
-    waze: `https://waze.com/ul?ll=${lat},${lon}&navigate=yes`,
-    gmaps: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=driving`,
-    apple: `https://maps.apple.com/?daddr=${lat},${lon}&dirflg=d`,
-    osm: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`,
-  };
-}
-
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 function createPinIcon(spot, isSelected) {
   const wideClass = spot.isWide ? 'pmr-pin--wide' : '';
   const selectedClass = isSelected ? 'pmr-pin--selected' : '';
   const countBadge =
-    spot.places > 1 ? `<span class="pmr-pin-count" title="${spot.places} places">${spot.places}</span>` : '';
+    spot.places > 1 ? `<span class="pmr-pin-count" title="${formatPlaces(spot.places)}">${spot.places}</span>` : '';
 
   return L.divIcon({
     className: 'pmr-pin-wrapper',
@@ -70,36 +65,26 @@ function createPinIcon(spot, isSelected) {
   });
 }
 
-function createPopupHtml(spot) {
-  const nav = buildNavigationLinks(spot);
-  const placesLabel = spot.places > 1 ? `${spot.places} places` : '1 place';
-  const dimText =
-    spot.lengthM && spot.widthM
-      ? `${spot.lengthM.toFixed(1).replace('.', ',')} m × ${spot.widthM.toFixed(1).replace('.', ',')} m`
-      : null;
+function createOriginIcon(isGps) {
+  return L.divIcon({
+    className: 'origin-pin-wrapper',
+    html: `<div class="origin-pin ${isGps ? '' : 'origin-pin--manual'}"><span class="origin-pin-pulse"></span><span class="origin-pin-core"></span></div>`,
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
+  });
+}
 
-  const metaParts = [spot.typsta, spot.locsta, dimText].filter(Boolean);
+function stackingOrder(spot, isSelected) {
+  if (isSelected) return STACKING.selected;
+  return spot.isWide ? STACKING.wide : STACKING.standard;
+}
 
-  return `
-    <div class="popup-card">
-      <div class="popup-header">
-        <h3 class="popup-title">${escapeHtml(spot.addressLine)}</h3>
-        <p class="popup-subtitle">${escapeHtml(spot.arrondissementLabel)} · <strong>${escapeHtml(formatDistance(spot.distanceMeters))}</strong> (${escapeHtml(formatWalkTime(spot.distanceMeters))})</p>
-      </div>
-      <div class="popup-badges">
-        <span class="badge badge--places">${escapeHtml(placesLabel)}</span>
-        <span class="badge ${spot.isWide ? 'badge--wide' : 'badge--standard'}">${spot.isWide ? 'Élargie' : 'Standard'}</span>
-        <span class="badge ${spot.isCompliant ? 'badge--ok' : 'badge--warn'}">${spot.isCompliant ? 'Signalisation conforme' : escapeHtml(spot.confsign)}</span>
-      </div>
-      <p class="popup-meta">${escapeHtml(metaParts.join(' · '))}</p>
-      <div class="popup-actions">
-        <a class="nav-btn nav-btn--waze" href="${nav.waze}" target="_blank" rel="noopener">Waze</a>
-        <a class="nav-btn nav-btn--gmaps" href="${nav.gmaps}" target="_blank" rel="noopener">Google Maps</a>
-        <a class="nav-btn" href="${nav.apple}" target="_blank" rel="noopener">Plans</a>
-        <a class="nav-btn" href="${nav.osm}" target="_blank" rel="noopener">OpenStreetMap</a>
-      </div>
-    </div>
-  `;
+/**
+ * Keeps the whole radius visible without zooming in too close on a small one.
+ */
+function maxZoomForRadius(radiusMeters) {
+  if (radiusMeters <= 250) return 17;
+  return radiusMeters <= 500 ? 16 : 15;
 }
 
 export class PmrMapController {
@@ -109,7 +94,7 @@ export class PmrMapController {
     this.onMapClickSearch = onMapClickSearch;
 
     this.map = L.map(containerId, {
-      center: [48.8566, 2.3522],
+      center: [PARIS_CENTER.lat, PARIS_CENTER.lon],
       zoom: 15,
       zoomControl: false,
       preferCanvas: true,
@@ -135,6 +120,10 @@ export class PmrMapController {
     this.lastOrigin = null;
     this.suppressMoveEvent = false;
 
+    this.listenToMap();
+  }
+
+  listenToMap() {
     this.map.on('moveend', () => {
       if (this.suppressMoveEvent) {
         this.suppressMoveEvent = false;
@@ -146,7 +135,7 @@ export class PmrMapController {
         [this.lastOrigin.lat, this.lastOrigin.lon],
         [center.lat, center.lng]
       );
-      if (movedMeters > 160) {
+      if (movedMeters > MOVED_AWAY_METERS) {
         this.onMapMovedAway?.({ lat: center.lat, lon: center.lng });
       }
     });
@@ -175,52 +164,45 @@ export class PmrMapController {
   }
 
   invalidateSize() {
-    setTimeout(() => this.map.invalidateSize(), 60);
+    setTimeout(() => this.map.invalidateSize(), LAYOUT_DELAY_MS);
   }
 
-  setOrigin(lat, lon, radiusMeters, isGps = false, fitToRadius = true) {
-    this.lastOrigin = { lat, lon, radiusMeters, isGps };
+  setOrigin({ lat, lon, isGps }, { radiusMeters, fitToRadius }) {
+    this.lastOrigin = { lat, lon };
     this.originLayer.clearLayers();
     this.radiusLayer.clearLayers();
 
-    const circle = L.circle([lat, lon], {
+    const color = isGps ? GPS_COLOR : MANUAL_ORIGIN_COLOR;
+    L.circle([lat, lon], {
       radius: radiusMeters,
-      color: isGps ? '#0C54B8' : '#ea580c',
+      color,
       weight: 1.5,
       opacity: 0.55,
-      fillColor: isGps ? '#0C54B8' : '#ea580c',
+      fillColor: color,
       fillOpacity: 0.06,
       dashArray: '6 6',
       interactive: false,
-    });
-    circle.addTo(this.radiusLayer);
+    }).addTo(this.radiusLayer);
 
-    const originIcon = L.divIcon({
-      className: 'origin-pin-wrapper',
-      html: `<div class="origin-pin ${isGps ? '' : 'origin-pin--manual'}"><span class="origin-pin-pulse"></span><span class="origin-pin-core"></span></div>`,
-      iconSize: [22, 22],
-      iconAnchor: [11, 11],
-    });
-
-    const originMarker = L.marker([lat, lon], {
-      icon: originIcon,
-      zIndexOffset: 800,
+    L.marker([lat, lon], {
+      icon: createOriginIcon(isGps),
+      zIndexOffset: STACKING.origin,
       title: isGps ? 'Votre position GPS' : 'Point de recherche',
-    });
-    originMarker.addTo(this.originLayer);
+    }).addTo(this.originLayer);
 
-    if (fitToRadius) {
-      this.suppressMoveEvent = true;
-      const bounds = L.latLng(lat, lon).toBounds(radiusMeters * 2);
-      this.map.fitBounds(bounds, {
-        padding: [36, 36],
-        maxZoom: radiusMeters <= 250 ? 17 : radiusMeters <= 500 ? 16 : 15,
-        animate: true,
-      });
-    }
+    if (fitToRadius) this.fitRadius(lat, lon, radiusMeters);
   }
 
-  renderSpots(spots, selectedSpotId = null) {
+  fitRadius(lat, lon, radiusMeters) {
+    this.suppressMoveEvent = true;
+    this.map.fitBounds(L.latLng(lat, lon).toBounds(radiusMeters * 2), {
+      padding: [FIT_PADDING_PX, FIT_PADDING_PX],
+      maxZoom: maxZoomForRadius(radiusMeters),
+      animate: true,
+    });
+  }
+
+  renderSpots(spots, selectedSpotId) {
     this.markersLayer.clearLayers();
     this.markersById.clear();
     this.spotsById.clear();
@@ -231,11 +213,11 @@ export class PmrMapController {
       const isSelected = spot.id === selectedSpotId;
       const marker = L.marker([spot.lat, spot.lon], {
         icon: createPinIcon(spot, isSelected),
-        zIndexOffset: isSelected ? 700 : spot.isWide ? 250 : 100,
-        title: `${spot.addressLine} (${spot.places} place${spot.places > 1 ? 's' : ''})`,
+        zIndexOffset: stackingOrder(spot, isSelected),
+        title: `${spot.addressLine} (${formatPlaces(spot.places)})`,
       });
 
-      marker.bindPopup(createPopupHtml(spot), {
+      marker.bindPopup(spotPopupHtml(spot), {
         maxWidth: 310,
         autoPanPadding: [24, 24],
       });
@@ -251,42 +233,28 @@ export class PmrMapController {
     this.renderVisiblePolygons();
   }
 
-  selectSpot(spotId, { panToSpot = true, openPopup = true } = {}) {
-    const prevId = this.selectedSpotId;
+  selectSpot(spotId, { panToSpot, openPopup }) {
+    this.highlightMarker(this.selectedSpotId, false);
     this.selectedSpotId = spotId;
-
-    if (prevId && this.markersById.has(prevId)) {
-      const prevSpot = this.spotsById.get(prevId);
-      const prevMarker = this.markersById.get(prevId);
-      if (prevSpot && prevMarker) {
-        prevMarker.setIcon(createPinIcon(prevSpot, false));
-        prevMarker.setZIndexOffset(prevSpot.isWide ? 250 : 100);
-      }
-    }
+    this.highlightMarker(spotId, true);
 
     const spot = this.spotsById.get(spotId);
-    const marker = this.markersById.get(spotId);
-    if (!spot || !marker) {
-      this.renderVisiblePolygons();
-      return;
-    }
-
-    marker.setIcon(createPinIcon(spot, true));
-    marker.setZIndexOffset(750);
-
-    if (panToSpot) {
+    if (spot && panToSpot) {
       this.suppressMoveEvent = true;
-      const targetZoom = Math.max(this.map.getZoom(), 17);
-      this.map.flyTo([spot.lat, spot.lon], targetZoom, {
-        duration: 0.45,
-      });
+      const targetZoom = Math.max(this.map.getZoom(), STREET_ZOOM);
+      this.map.flyTo([spot.lat, spot.lon], targetZoom, { duration: PAN_DURATION_S });
     }
-
-    if (openPopup) {
-      marker.openPopup();
-    }
+    if (spot && openPopup) this.markersById.get(spotId).openPopup();
 
     this.renderVisiblePolygons();
+  }
+
+  highlightMarker(spotId, isSelected) {
+    const spot = this.spotsById.get(spotId);
+    if (!spot) return;
+    const marker = this.markersById.get(spotId);
+    marker.setIcon(createPinIcon(spot, isSelected));
+    marker.setZIndexOffset(stackingOrder(spot, isSelected));
   }
 
   renderVisiblePolygons() {
@@ -295,9 +263,9 @@ export class PmrMapController {
 
     for (const spot of this.spotsById.values()) {
       const isSelected = spot.id === this.selectedSpotId;
-      if (!spot.geoShape || (!isSelected && zoom < 17)) continue;
+      if (!spot.geoShape || (!isSelected && zoom < STREET_ZOOM)) continue;
 
-      const color = spot.isWide ? '#117E71' : '#0C54B8';
+      const color = spot.isWide ? WIDE_SPOT_COLOR : STANDARD_SPOT_COLOR;
       L.geoJSON(spot.geoShape, {
         style: {
           color,

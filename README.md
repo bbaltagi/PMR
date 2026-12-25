@@ -39,7 +39,18 @@ Les tests unitaires se trouvent dans le dossier `tests/` et utilisent le lanceur
 npm test
 ```
 
-La commande (équivalente à `node --test`) rend un code de retour non nul si un test échoue. Les réponses d’Open Data Paris et de l’IGN sont simulées : les tests ne font aucun appel réseau. Ils sont lancés à chaque pull request par le workflow GitHub Actions `.github/workflows/test.yml`.
+La commande (équivalente à `node --test`) rend un code de retour non nul si un test échoue. Les réponses d’Open Data Paris et de l’IGN sont simulées : les tests ne font aucun appel réseau. Les tests de la page, dans `tests/page/`, chargent `index.html` dans [jsdom](https://github.com/jsdom/jsdom) : ils demandent `npm ci`, puis `npm run test:page`. Tous sont lancés à chaque pull request par le workflow GitHub Actions `.github/workflows/test.yml`.
+
+## Contribuer
+
+Les règles de code, communes aux personnes et aux agents, sont dans [`AGENTS.md`](AGENTS.md). Avant chaque pull request, avec Node 22 (version utilisée par GitHub Actions) :
+
+```bash
+npm ci          # une seule fois : outils de contrôle, inutiles pour lancer le site
+npm run check   # ESLint, code recopié (jscpd) et tests
+```
+
+GitHub Actions lance les mêmes contrôles à chaque pull request.
 
 ## Déploiement sur GitHub Pages
 

@@ -1,0 +1,86 @@
+/**
+ * Decides what the page says about a search. No DOM, no network.
+ */
+
+import { formatPlaces, formatRadius } from './format.js';
+
+export const RADIUS_OPTIONS = [250, 500, 1000, 2000]; // same values as the .radius-btn buttons
+
+/**
+ * Describes the results on screen: `visible` holds the loaded spots that pass the filter.
+ */
+export function describeResults(search) {
+  const { visible, searchFailed, origin } = search;
+  if (searchFailed) {
+    return {
+      summary: { text: 'Recherche impossible' },
+      listCount: '–',
+      announcement: `La recherche de places PMR autour de ${origin.label} a échoué`,
+      emptyState: describeFailure(),
+    };
+  }
+  return {
+    summary: summarize(search),
+    listCount: String(visible.length),
+    announcement: `${visible.length} emplacements PMR trouvés autour de ${origin.label}`,
+    emptyState: visible.length ? null : describeNoResult(search),
+  };
+}
+
+/**
+ * Splits the summary into the number of spots, shown in bold, and the text after it.
+ */
+function summarize({ visible, loadedCount, totalCount, filter, radiusMeters }) {
+  const spotCount = visible.length;
+  const places = formatPlaces(visible.reduce((sum, spot) => sum + spot.places, 0));
+  const radius = formatRadius(radiusMeters);
+
+  if (filter === 'all' && totalCount > loadedCount) {
+    return { count: spotCount, text: ` sur ${totalCount} emplacements (${places} · ${radius})` };
+  }
+  return {
+    count: spotCount,
+    text: ` emplacement${spotCount > 1 ? 's' : ''} · ${places} (${radius})`,
+  };
+}
+
+/**
+ * Nothing is known about the area after a failure: do not claim that it has no spot.
+ */
+function describeFailure() {
+  return {
+    title: 'Recherche impossible',
+    message: 'Les places PMR autour de ce point n’ont pas pu être chargées.',
+  };
+}
+
+/**
+ * Explains an empty list and suggests the next step: `action` names it, for the caller to run.
+ */
+function describeNoResult({ loadedCount, filter, radiusMeters }) {
+  if (loadedCount > 0 && filter !== 'all') {
+    return {
+      title: 'Aucune place avec ce filtre',
+      message: `${loadedCount} emplacements PMR existent dans ce rayon, mais aucun ne correspond au filtre actif.`,
+      actionLabel: 'Afficher toutes les places',
+      action: { type: 'clear-filter' },
+    };
+  }
+
+  const nextRadius = RADIUS_OPTIONS.find((radius) => radius > radiusMeters);
+  if (nextRadius) {
+    return {
+      title: 'Aucune place PMR dans ce rayon',
+      message: `Aucun emplacement GIG/GIC n’a été trouvé à moins de ${formatRadius(radiusMeters)} de ce point.`,
+      actionLabel: `Élargir à ${formatRadius(nextRadius)}`,
+      action: { type: 'widen', radiusMeters: nextRadius },
+    };
+  }
+
+  return {
+    title: 'Aucune place PMR trouvée',
+    message: 'Ce point semble éloigné des voies couvertes par Open Data Paris (Paris intra-muros).',
+    actionLabel: 'Revenir à Paris Centre',
+    action: { type: 'paris-center' },
+  };
+}

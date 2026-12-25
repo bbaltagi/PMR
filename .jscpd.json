@@ -1,0 +1,9 @@
+{
+  "minTokens": 30,
+  "minLines": 3,
+  "similarity": 0.8,
+  "threshold": 0,
+  "exitCode": 1,
+  "failOnEmpty": true,
+  "reporters": ["ai"]
+}

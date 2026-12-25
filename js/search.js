@@ -1,0 +1,260 @@
+/**
+ * The current search: owns its state, queries the spots, and keeps the list and the map in step.
+ */
+
+import { fetchClosestPmrSpot, fetchNearbyPmrSpots } from './api.js';
+import { filterSpots } from './filters.js';
+import { formatCoordinate } from './format.js';
+import { PARIS_CENTER } from './geo.js';
+import { PmrMapController } from './map.js';
+import { describeClosestSpot } from './messages.js';
+import {
+  hideBanner,
+  notify,
+  offerAreaSearch,
+  scrollToSpot,
+  showBanner,
+  showDescription,
+  showLoading,
+  showLoadingMore,
+  showSpots,
+} from './results-view.js';
+import { RADIUS_OPTIONS, describeResults } from './results.js';
+import { setPressedButtons } from './ui.js';
+
+const PAGE_SIZE = 100;
+
+const state = {
+  origin: { ...PARIS_CENTER, isGps: false },
+  radiusMeters: 500,
+  filter: 'all', // 'all' | 'wide' | 'multi' | 'compliant'
+  allSpots: [],
+  totalCount: 0,
+  selectedSpotId: null,
+  searchFailed: false, // the last search ended in an error: its result is unknown
+  loadingMore: false,
+};
+
+let currentSearch = null; // AbortController of the last search
+
+export const mapController = new PmrMapController('map', {
+  onSelectSpot: (spotId) => {
+    selectSpot(spotId, { panToSpot: false, openPopup: false });
+    scrollToSpot(spotId);
+  },
+  onMapMovedAway: offerAreaSearch,
+  onMapClickSearch: ({ lat, lon }) => {
+    searchAround({ lat, lon, label: 'Point sélectionné sur la carte', fitToRadius: false });
+  },
+});
+
+export function hasSpots() {
+  return state.allSpots.length > 0;
+}
+
+/* ==========================================================================
+   Rendering
+   ========================================================================== */
+function getFilteredSpots() {
+  return filterSpots(state.allSpots, state.filter);
+}
+
+function renderList(spots) {
+  showSpots(spots, { selectedSpotId: state.selectedSpotId, onSelectSpot: toggleSpot });
+}
+
+function renderResults() {
+  const visible = getFilteredSpots();
+  // The selected spot may have been filtered out.
+  if (!visible.some((spot) => spot.id === state.selectedSpotId)) state.selectedSpotId = null;
+
+  renderList(visible);
+  showDescription(
+    describeResults({ ...state, visible, loadedCount: state.allSpots.length }),
+    {
+      originLabel: state.origin.label,
+      remaining: state.totalCount - state.allSpots.length,
+      isLoadingMore: state.loadingMore,
+      onAction: runAction,
+    }
+  );
+  mapController.renderSpots(visible, state.selectedSpotId);
+}
+
+function runAction(action) {
+  switch (action.type) {
+    case 'clear-filter':
+      setFilter('all');
+      break;
+    case 'widen':
+      setRadius(action.radiusMeters);
+      break;
+    case 'paris-center':
+      searchParisCenter();
+      break;
+    default:
+      throw new Error(`Unknown action: ${action.type}`);
+  }
+}
+
+/* ==========================================================================
+   Selection
+   ========================================================================== */
+function toggleSpot(spotId) {
+  if (state.selectedSpotId === spotId) {
+    state.selectedSpotId = null;
+    renderResults();
+    return;
+  }
+  selectSpot(spotId, { panToSpot: true, openPopup: true });
+}
+
+function selectSpot(spotId, { panToSpot, openPopup }) {
+  state.selectedSpotId = spotId;
+  renderList(getFilteredSpots());
+  mapController.selectSpot(spotId, { panToSpot, openPopup });
+}
+
+/* ==========================================================================
+   Search
+   ========================================================================== */
+function updateUrlParams() {
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set('lat', formatCoordinate(state.origin.lat));
+    url.searchParams.set('lon', formatCoordinate(state.origin.lon));
+    url.searchParams.set('r', String(state.radiusMeters));
+    window.history.replaceState({}, '', url);
+  } catch {
+    // Ignore history API issues on file:// origins
+  }
+}
+
+function fetchPage(offset, signal) {
+  return fetchNearbyPmrSpots({
+    lat: state.origin.lat,
+    lon: state.origin.lon,
+    radiusMeters: state.radiusMeters,
+    limit: PAGE_SIZE,
+    offset,
+    signal,
+  });
+}
+
+/**
+ * Searches the spots around a point. `keepBanner` keeps the message that explains why
+ * the app searches there, and replaces the suggestion of the closest spot.
+ */
+export async function searchAround(request) {
+  const { lat, lon, label, isGps = false, fitToRadius = true, keepBanner = false } = request;
+  currentSearch?.abort();
+  currentSearch = new AbortController();
+  const { signal } = currentSearch;
+
+  Object.assign(state, {
+    origin: { lat, lon, label, isGps },
+    selectedSpotId: null,
+    searchFailed: false,
+  });
+
+  if (!keepBanner) hideBanner();
+  updateUrlParams();
+  mapController.setOrigin(state.origin, { radiusMeters: state.radiusMeters, fitToRadius });
+  showLoading(label);
+
+  try {
+    const { totalCount, spots } = await fetchPage(0, signal);
+    if (signal.aborted) return;
+    Object.assign(state, { allSpots: spots, totalCount });
+    if (!spots.length && !keepBanner) await suggestClosestSpot(signal);
+    renderResults();
+  } catch (err) {
+    if (err.name === 'AbortError') return; // replaced by a newer search
+    showSearchFailure(() => searchAround({ lat, lon, label, isGps, fitToRadius }));
+  }
+}
+
+async function suggestClosestSpot(signal) {
+  const { lat, lon } = state.origin;
+  // Only a suggestion: the search itself succeeded, so its failure is not reported.
+  const closest = await fetchClosestPmrSpot(lat, lon, signal).catch(() => null);
+  if (!closest || signal.aborted) return;
+  showBanner({
+    type: 'info',
+    message: describeClosestSpot(closest),
+    actions: [
+      {
+        label: 'Centrer sur cette place',
+        onClick: () =>
+          searchAround({ lat: closest.lat, lon: closest.lon, label: closest.addressLine }),
+      },
+    ],
+  });
+}
+
+function showSearchFailure(retry) {
+  Object.assign(state, { searchFailed: true, allSpots: [], totalCount: 0 });
+  showBanner({
+    type: 'error',
+    message:
+      'Impossible de contacter Open Data Paris pour le moment. Vérifiez votre connexion et réessayez.',
+    actions: [{ label: 'Réessayer', onClick: retry }],
+  });
+  renderResults();
+}
+
+export function searchParisCenter(options) {
+  return searchAround({ ...PARIS_CENTER, ...options });
+}
+
+export function searchVisibleArea() {
+  return searchAround({
+    ...mapController.getCenter(),
+    label: 'Zone affichée sur la carte',
+    fitToRadius: false,
+  });
+}
+
+export async function loadMoreSpots() {
+  if (state.loadingMore || state.allSpots.length >= state.totalCount) return;
+  state.loadingMore = true;
+  showLoadingMore();
+
+  try {
+    const { spots } = await fetchPage(state.allSpots.length);
+    const knownIds = new Set(state.allSpots.map((spot) => spot.id));
+    state.allSpots.push(...spots.filter((spot) => !knownIds.has(spot.id)));
+  } catch {
+    notify('Erreur lors du chargement des emplacements suivants');
+  } finally {
+    state.loadingMore = false;
+    renderResults();
+  }
+}
+
+/* ==========================================================================
+   Radius and filter
+   ========================================================================== */
+/**
+ * Uses the radius of a shared link, if the page offers it, for the next search.
+ */
+export function restoreRadius(meters) {
+  if (RADIUS_OPTIONS.includes(meters)) applyRadius(meters);
+}
+
+function applyRadius(meters) {
+  state.radiusMeters = meters;
+  setPressedButtons('.radius-btn', (btn) => Number(btn.dataset.radius) === meters);
+}
+
+export function setRadius(meters) {
+  if (state.radiusMeters === meters) return;
+  applyRadius(meters);
+  searchAround(state.origin);
+}
+
+export function setFilter(filterKey) {
+  state.filter = filterKey;
+  setPressedButtons('.filter-chip', (btn) => btn.dataset.filter === filterKey);
+  renderResults();
+}

@@ -1,0 +1,173 @@
+/**
+ * Opens the real index.html with the real app, in a simulated page: no network, no real wait.
+ */
+import { readFileSync } from 'node:fs';
+import { register } from 'node:module';
+
+import { JSDOM } from 'jsdom';
+
+import { createLeaflet } from './leaflet.js';
+
+register('./fresh-modules.js', import.meta.url);
+
+// jsdom must neither load the scripts nor the map library: the test imports the app itself.
+const HTML = readFileSync(new URL('../../index.html', import.meta.url), 'utf8').replace(
+  /<script[\s\S]*?<\/script>/g,
+  ''
+);
+let pageCount = 0;
+
+export function record(id, extra = {}) {
+  return {
+    id_old: id,
+    geo_point_2d: { lat: 48.857, lon: 2.353 },
+    typevoie: 'RUE',
+    nomvoie: `DE RIVOLI ${id}`,
+    arrond: 4,
+    plarel: 1,
+    confsign: 'Conforme',
+    ...extra,
+  };
+}
+
+/**
+ * Lets the pending promises run, so that the page shows the answer.
+ */
+function settle() {
+  return new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+}
+
+/**
+ * Stand-in for fetch: keeps each request pending until the test answers it.
+ */
+function createNetwork() {
+  const requests = [];
+  const fetch = (url, { signal }) =>
+    new Promise((resolve, reject) => {
+      const abort = () => reject(new DOMException('This operation was aborted', 'AbortError'));
+      if (signal.aborted) abort();
+      else signal.addEventListener('abort', abort, { once: true });
+      requests.push({
+        params: new URL(url).searchParams,
+        isAborted: () => signal.aborted,
+        reply: async (body, status = 200) => {
+          resolve({ ok: status < 400, status, json: async () => body });
+          await settle();
+        },
+        fail: async () => {
+          reject(new TypeError('Failed to fetch'));
+          await settle();
+        },
+      });
+    });
+  return { requests, fetch };
+}
+
+function createGps() {
+  let answer;
+  const codes = { PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 };
+  return {
+    api: {
+      getCurrentPosition: (onSuccess, onError) => {
+        answer = { onSuccess, onError };
+      },
+    },
+    locate: async (latitude, longitude) => {
+      answer.onSuccess({ coords: { latitude, longitude } });
+      await settle();
+    },
+    refuse: async () => {
+      answer.onError({ code: codes.PERMISSION_DENIED, ...codes });
+      await settle();
+    },
+  };
+}
+
+function setGlobals(t, values) {
+  for (const [name, value] of Object.entries(values)) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    t.after(() => {
+      if (previous) Object.defineProperty(globalThis, name, previous);
+      else delete globalThis[name];
+    });
+  }
+}
+
+/**
+ * Opens the page for one test. `search` is the query string, `gpsPermission` the choice
+ * the user made before ('granted' | 'prompt' | 'denied').
+ */
+export async function openPage(t, { search = '', gpsPermission = 'prompt' } = {}) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { window } = new JSDOM(HTML, { url: `https://pmr.test/${search}` });
+  const { document } = window;
+  t.after(() => window.close());
+  const network = createNetwork();
+  const gps = createGps();
+  const leaflet = createLeaflet();
+  const copied = [];
+
+  window.Element.prototype.scrollIntoView = () => {}; // not implemented by jsdom
+  setGlobals(t, {
+    window,
+    document,
+    navigator: {
+      geolocation: gps.api,
+      permissions: { query: async () => ({ state: gpsPermission }) },
+      clipboard: { writeText: async (text) => copied.push(text) },
+    },
+    fetch: network.fetch,
+    requestAnimationFrame: (callback) => callback(),
+    CSS: { escape: (text) => text },
+    L: leaflet.L,
+  });
+
+  pageCount += 1;
+  await import(`../../js/app.js?page=${pageCount}`);
+  await settle();
+
+  const find = (selector) => document.querySelector(selector);
+  return {
+    find,
+    findAll: (selector) => [...document.querySelectorAll(selector)],
+    text: (selector) => find(selector).textContent.replace(/\s+/g, ' ').trim(),
+    url: () => new URL(window.location.href),
+    focused: () => document.activeElement,
+    copied,
+    gps,
+    map: leaflet,
+    requests: network.requests,
+    lastRequest: () => network.requests.at(-1),
+    replyWith: (records, total = records.length) =>
+      network.requests.at(-1).reply({ total_count: total, results: records }),
+    click: async (selector) => {
+      find(selector).click();
+      await settle();
+    },
+    press: async (selector, key) => {
+      const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      find(selector).dispatchEvent(event);
+      await settle();
+    },
+    leaveAddressField: () => {
+      find('#search-input').focus();
+      find('#search-input').blur();
+    },
+    type: (text) => {
+      const input = find('#search-input');
+      input.value = text;
+      input.dispatchEvent(new window.Event('input'));
+    },
+    mouseDown: async (selector) => {
+      find(selector).dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true }));
+      await settle();
+    },
+    wait: async (ms) => {
+      t.mock.timers.tick(ms);
+      await settle();
+    },
+  };
+}
