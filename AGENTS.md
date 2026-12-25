@@ -36,7 +36,7 @@ Si un contrôle échoue, corriger le code : ne pas relever un seuil, ajouter une
 - ESLint vérifie l'accès au réseau et au DOM, et le sens des imports. Un nouveau module s'ajoute à `LAYERS` dans `eslint.config.js`.
 - Un nombre dont le sens n'est pas évident a un nom (`TOAST_DURATION_MS`).
 - Une annulation (`AbortError`) est ignorée. Toute autre erreur est signalée à l'utilisateur. Un `catch` qui ne fait rien explique pourquoi en commentaire.
-- Du texte s'insère avec `textContent`. `innerHTML` ne sert qu'aux gabarits de `js/templates.js` et `js/ui.js`, où toute donnée passe par `escapeHtml`.
+- Du texte s'insère avec `textContent`. `innerHTML` est réservé à `js/ui.js`, avec des gabarits où toute donnée passe par `escapeHtml`.
 
 ## Accessibilité
 

@@ -3,6 +3,8 @@
  * A file in js/ is a pure module by default: access to the page or the network is granted here, file by file.
  */
 
+import { readdirSync } from 'node:fs';
+
 import js from '@eslint/js';
 import globals from 'globals';
 
@@ -44,6 +46,14 @@ const LAYERS = [
   'app',
 ];
 
+// Without this check, a forgotten module would escape the import rules unnoticed.
+const unknownModules = readdirSync(new URL('./js', import.meta.url), { recursive: true }).filter(
+  (file) => file.endsWith('.js') && !LAYERS.includes(file.slice(0, -'.js'.length))
+);
+if (unknownModules.length) {
+  throw new Error(`À ajouter à LAYERS dans eslint.config.js : ${unknownModules.join(', ')}`);
+}
+
 // Modules allowed to use the page. The others are pure, and can be tested without a browser.
 const PAGE_MODULES = LAYERS.slice(LAYERS.indexOf('map')).map((name) => `js/${name}.js`);
 
@@ -61,6 +71,21 @@ const importsGoDown = LAYERS.slice(0, -1).map((name, index) => ({
     ],
   },
 }));
+
+// Only the rendering module turns the templates into page content.
+const noInnerHtml = {
+  files: PAGE_MODULES,
+  ignores: ['js/ui.js'],
+  rules: {
+    'no-restricted-syntax': [
+      'error',
+      {
+        selector: 'MemberExpression[property.name=/^(inner|outer)HTML$/]',
+        message: 'Utiliser textContent, ou une fonction de rendu de js/ui.js.',
+      },
+    ],
+  },
+};
 
 export default [
   js.configs.recommended,
@@ -86,6 +111,7 @@ export default [
     },
   },
   ...importsGoDown,
+  noInnerHtml,
   {
     files: ['js/api.js'],
     languageOptions: {

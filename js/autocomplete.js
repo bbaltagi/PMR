@@ -44,7 +44,7 @@ export class AddressSearch {
     this.results = [];
     this.activeIndex = -1;
     this.list.hidden = true;
-    this.list.innerHTML = '';
+    this.list.replaceChildren();
     this.input.setAttribute('aria-expanded', 'false');
   }
 
