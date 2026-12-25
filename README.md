@@ -47,7 +47,7 @@ Les règles de code, communes aux personnes et aux agents, sont dans [`AGENTS.md
 
 ```bash
 npm ci          # une seule fois : outils de contrôle, inutiles pour lancer le site
-npm run check   # ESLint, code recopié (jscpd) et tests
+npm run check   # ESLint, Stylelint, code recopié (jscpd) et tests
 ```
 
 GitHub Actions lance les mêmes contrôles à chaque pull request.
