@@ -11,6 +11,9 @@ const GEOCODE_COMPLETION_URL = 'https://data.geopf.fr/geocodage/completion/';
 // Maximum wait for a complete response (headers and body) to a nearby search.
 const NEARBY_TIMEOUT_MS = 12000;
 
+// Shortest text worth sending to the address autocomplete.
+export const MIN_QUERY_LENGTH = 3;
+
 export const PARIS_CENTER = { lat: 48.8566, lon: 2.3522, label: 'Hôtel de Ville, Paris' };
 
 // Rough bounding check around Paris (including Bois de Boulogne & Vincennes)
@@ -360,7 +363,7 @@ export async function fetchClosestPmrSpot(lat, lon, signal) {
     const first = data.results?.[0];
     return first ? normalizeSpot(first, lat, lon, 0) : null;
   } catch (err) {
-    if (err.status) return null;
+    if (err.status !== undefined) return null;
     throw err;
   }
 }
@@ -371,7 +374,7 @@ export async function fetchClosestPmrSpot(lat, lon, signal) {
  */
 export async function searchParisPlaces(query, signal) {
   const trimmed = query.trim();
-  if (trimmed.length < 3) return [];
+  if (trimmed.length < MIN_QUERY_LENGTH) return [];
 
   const data = await fetchJson(
     GEOCODE_COMPLETION_URL,

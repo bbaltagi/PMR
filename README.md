@@ -43,7 +43,7 @@ La commande (équivalente à `node --test`) rend un code de retour non nul si un
 
 ## Contribuer
 
-Les règles de code, communes aux personnes et aux agents, sont dans [`AGENTS.md`](AGENTS.md). Avant chaque pull request, avec Node 20.19 ou plus récent :
+Les règles de code, communes aux personnes et aux agents, sont dans [`AGENTS.md`](AGENTS.md). Avant chaque pull request, avec Node 22 (version utilisée par GitHub Actions) :
 
 ```bash
 npm ci          # une seule fois : outils de contrôle, inutiles pour lancer le site

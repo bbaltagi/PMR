@@ -47,7 +47,7 @@ const importsGoDown = LAYERS.slice(0, -1).map((name, index) => ({
 
 export default [
   js.configs.recommended,
-  { linterOptions: { reportUnusedDisableDirectives: 'error' } },
+  { linterOptions: { noInlineConfig: true } }, // a rule is changed here, never bypassed in a file
   {
     files: ['js/**/*.js'],
     // globalThis would bypass every check below.

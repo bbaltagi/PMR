@@ -5,6 +5,7 @@
  */
 
 import {
+  MIN_QUERY_LENGTH,
   PARIS_CENTER,
   fetchClosestPmrSpot,
   fetchNearbyPmrSpots,
@@ -131,7 +132,7 @@ function renderResults() {
   if (state.searchFailed) {
     resultsCountEl.textContent = 'Recherche impossible';
   } else if (state.filter === 'all' && state.totalCount > state.allSpots.length) {
-    resultsCountEl.innerHTML = `<strong>${filtered.length}</strong> sur ${state.totalCount} emplacements (${totalSpaces} places · ${radiusLabel})`;
+    resultsCountEl.innerHTML = `<strong>${filtered.length}</strong> sur ${state.totalCount} emplacements (${formatPlaces(totalSpaces)} · ${radiusLabel})`;
   } else {
     resultsCountEl.innerHTML = `<strong>${filtered.length}</strong> emplacement${filtered.length > 1 ? 's' : ''} · ${formatPlaces(totalSpaces)} (${radiusLabel})`;
   }
@@ -496,7 +497,7 @@ searchInput.addEventListener('input', () => {
   clearTimeout(acDebounceTimer);
   if (acAbortController) acAbortController.abort();
 
-  if (query.length < 3) {
+  if (query.length < MIN_QUERY_LENGTH) {
     closeAutocomplete();
     return;
   }
@@ -519,7 +520,7 @@ searchInput.addEventListener('input', () => {
 
 searchInput.addEventListener('keydown', (evt) => {
   if (autocompleteList.hidden || !acResults.length) {
-    if (evt.key === 'Enter' && searchInput.value.trim().length >= 3) {
+    if (evt.key === 'Enter' && searchInput.value.trim().length >= MIN_QUERY_LENGTH) {
       evt.preventDefault();
       searchParisPlaces(searchInput.value.trim())
         .then((res) => {
