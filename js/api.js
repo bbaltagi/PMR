@@ -117,31 +117,6 @@ export function haversineMeters(lat1, lon1, lat2, lon2) {
 }
 
 /**
- * Formats a distance in meters into a crisp French string (e.g. "140 m", "1,2 km").
- */
-export function formatDistance(meters) {
-  if (!Number.isFinite(meters)) return '—';
-  if (meters < 1000) {
-    return `${Math.round(meters)} m`;
-  }
-  return `${(meters / 1000).toFixed(1).replace('.', ',')} km`;
-}
-
-/**
- * Estimates gentle walking time (~4 km/h ≈ 65 m/min) for accessibility context.
- */
-export function formatWalkTime(meters) {
-  if (!Number.isFinite(meters)) return '';
-  const mins = Math.max(1, Math.round(meters / 65));
-  if (mins >= 60) {
-    const h = Math.floor(mins / 60);
-    const m = mins % 60;
-    return `~${h} h ${m > 0 ? `${m} min` : ''}`.trim();
-  }
-  return `~${mins} min à pied`;
-}
-
-/**
  * Title-cases a French street name while handling apostrophes, hyphens, and particles.
  */
 function formatFrenchWords(raw, isFirstSegment = false) {
@@ -199,12 +174,21 @@ function formatStreetType(typevoie) {
     .replace(/(['’])\s+/g, '$1');
 }
 
-function formatArrondissement(arrond) {
+/**
+ * Returns the arrondissement number (1 to 20), or null when it is missing or out of range.
+ */
+function parseArrondissement(arrond) {
   const num = Number(arrond);
-  if (!Number.isInteger(num) || num < 1 || num > 20) return 'Paris';
-  const postal = `750${String(num).padStart(2, '0')}`;
-  const suffix = num === 1 ? '1er' : `${num}e`;
-  return `${postal} Paris (${suffix})`;
+  return Number.isInteger(num) && num >= 1 && num <= 20 ? num : null;
+}
+
+function formatPostalCode(num) {
+  return num ? `750${String(num).padStart(2, '0')}` : '75000';
+}
+
+function formatArrondissement(num) {
+  if (!num) return 'Paris';
+  return `${formatPostalCode(num)} Paris (${num === 1 ? '1er' : `${num}e`})`;
 }
 
 /**
@@ -232,12 +216,8 @@ export function normalizeSpot(record, originLat, originLon, index) {
       : `${numStr}${compStr} ${streetFull}`.trim();
   }
 
-  const postalCode =
-    Number.isInteger(Number(record.arrond)) && record.arrond >= 1 && record.arrond <= 20
-      ? `750${String(record.arrond).padStart(2, '0')}`
-      : '75000';
-
-  const fullAddress = `${addressLine}, ${postalCode} Paris`;
+  const arrondissement = parseArrondissement(record.arrond);
+  const fullAddress = `${addressLine}, ${formatPostalCode(arrondissement)} Paris`;
   const places = Math.max(1, Number(record.plarel) || Number(record.placal) || 1);
   const isWide = Boolean(record.regpar && record.regpar.toLowerCase().includes('elarg'));
   const isCompliant = record.confsign === 'Conforme';
@@ -256,7 +236,7 @@ export function normalizeSpot(record, originLat, originLon, index) {
     lon,
     distanceMeters,
     addressLine,
-    arrondissementLabel: formatArrondissement(record.arrond),
+    arrondissementLabel: formatArrondissement(arrondissement),
     arrondissement: record.arrond,
     fullAddress,
     places,
@@ -277,9 +257,73 @@ export function normalizeSpot(record, originLat, originLon, index) {
 }
 
 /**
+ * Sends a GET request and returns the parsed JSON body. Every request of the app goes through here.
+ * Rejects with:
+ * - an AbortError when the caller aborts `signal`;
+ * - a TimeoutError when `timeoutMs` is given and the full response has not arrived in time;
+ * - an Error carrying the HTTP `status` when the service answers with a failure.
+ */
+async function fetchJson(baseUrl, params, { service, signal, timeoutMs }) {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeoutId =
+    timeoutMs &&
+    setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+  const onParentAbort = () => controller.abort();
+  // An already aborted signal never fires "abort" again.
+  if (signal?.aborted) controller.abort();
+  signal?.addEventListener('abort', onParentAbort, { once: true });
+
+  try {
+    const response = await fetch(`${baseUrl}?${new URLSearchParams(params)}`, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) {
+      throw Object.assign(new Error(`Erreur ${service} (${response.status})`), {
+        status: response.status,
+      });
+    }
+    // Read the body here so that the timeout and the caller's abort still apply to it.
+    return await response.json();
+  } catch (err) {
+    if (timedOut && err.name === 'AbortError' && !signal?.aborted) {
+      throw new DOMException(`${service} ne répond pas`, 'TimeoutError');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+    signal?.removeEventListener('abort', onParentAbort);
+  }
+}
+
+/**
+ * Queries GIG/GIC records from Open Data Paris, nearest to the given point first.
+ */
+function fetchPmrRecords({ lat, lon, radiusMeters, limit, offset }, requestOptions) {
+  const point = `geom'POINT(${Number(lon).toFixed(6)} ${Number(lat).toFixed(6)})'`;
+  const conditions = ['regpri="GIG/GIC"'];
+  if (radiusMeters !== undefined) {
+    conditions.push(`within_distance(geo_point_2d, ${point}, ${radiusMeters}m)`);
+  }
+
+  const params = {
+    select: SELECT_FIELDS,
+    where: conditions.join(' AND '),
+    order_by: `distance(geo_point_2d, ${point})`,
+    limit: String(limit),
+  };
+  if (offset !== undefined) params.offset = String(offset);
+
+  return fetchJson(PARIS_API_BASE, params, { service: 'API Open Data Paris', ...requestOptions });
+}
+
+/**
  * Fetches nearby PMR (GIG/GIC) parking spots from Open Data Paris API v2.1.
- * Rejects with an AbortError when the caller aborts `signal`, and with a TimeoutError
- * when the full response has not arrived in time: callers ignore the former only.
+ * Callers ignore an AbortError (search replaced) but report a TimeoutError: see fetchJson.
  */
 export async function fetchNearbyPmrSpots({
   lat,
@@ -289,49 +333,11 @@ export async function fetchNearbyPmrSpots({
   offset = 0,
   signal,
 }) {
-  const safeLat = Number(lat).toFixed(6);
-  const safeLon = Number(lon).toFixed(6);
   const safeRadius = Math.max(100, Math.min(5000, Math.round(radiusMeters)));
-
-  const params = new URLSearchParams({
-    select: SELECT_FIELDS,
-    where: `regpri="GIG/GIC" AND within_distance(geo_point_2d, geom'POINT(${safeLon} ${safeLat})', ${safeRadius}m)`,
-    order_by: `distance(geo_point_2d, geom'POINT(${safeLon} ${safeLat})')`,
-    limit: String(limit),
-    offset: String(offset),
-  });
-
-  const controller = new AbortController();
-  let timedOut = false;
-  const timeoutId = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, NEARBY_TIMEOUT_MS);
-  const onParentAbort = () => controller.abort();
-  // An already aborted signal never fires "abort" again.
-  if (signal?.aborted) controller.abort();
-  signal?.addEventListener('abort', onParentAbort, { once: true });
-
-  let data;
-  try {
-    const response = await fetch(`${PARIS_API_BASE}?${params.toString()}`, {
-      signal: controller.signal,
-      headers: { Accept: 'application/json' },
-    });
-    if (!response.ok) {
-      throw new Error(`Erreur API Open Data Paris (${response.status})`);
-    }
-    // Read the body here so that the timeout and the caller's abort still apply to it.
-    data = await response.json();
-  } catch (err) {
-    if (timedOut && err.name === 'AbortError' && !signal?.aborted) {
-      throw new DOMException('Open Data Paris ne répond pas', 'TimeoutError');
-    }
-    throw err;
-  } finally {
-    clearTimeout(timeoutId);
-    signal?.removeEventListener('abort', onParentAbort);
-  }
+  const data = await fetchPmrRecords(
+    { lat, lon, radiusMeters: safeRadius, limit, offset },
+    { signal, timeoutMs: NEARBY_TIMEOUT_MS }
+  );
 
   const spots = (data.results || [])
     .map((record, idx) => normalizeSpot(record, lat, lon, offset + idx))
@@ -346,27 +352,17 @@ export async function fetchNearbyPmrSpots({
 /**
  * Fetches the single closest PMR spot in Paris (no radius restriction),
  * helpful when the user searches in a sparse edge area.
+ * Returns null when there is none or when the service answers with a failure.
  */
 export async function fetchClosestPmrSpot(lat, lon, signal) {
-  const safeLat = Number(lat).toFixed(6);
-  const safeLon = Number(lon).toFixed(6);
-
-  const params = new URLSearchParams({
-    select: SELECT_FIELDS,
-    where: 'regpri="GIG/GIC"',
-    order_by: `distance(geo_point_2d, geom'POINT(${safeLon} ${safeLat})')`,
-    limit: '1',
-  });
-
-  const response = await fetch(`${PARIS_API_BASE}?${params.toString()}`, {
-    signal,
-    headers: { Accept: 'application/json' },
-  });
-
-  if (!response.ok) return null;
-  const data = await response.json();
-  const first = data.results?.[0];
-  return first ? normalizeSpot(first, lat, lon, 0) : null;
+  try {
+    const data = await fetchPmrRecords({ lat, lon, limit: 1 }, { signal });
+    const first = data.results?.[0];
+    return first ? normalizeSpot(first, lat, lon, 0) : null;
+  } catch (err) {
+    if (err.status) return null;
+    throw err;
+  }
 }
 
 /**
@@ -377,22 +373,11 @@ export async function searchParisPlaces(query, signal) {
   const trimmed = query.trim();
   if (trimmed.length < 3) return [];
 
-  const params = new URLSearchParams({
-    text: trimmed,
-    terr: '75',
-    maximumResponses: '6',
-  });
-
-  const response = await fetch(`${GEOCODE_COMPLETION_URL}?${params.toString()}`, {
-    signal,
-    headers: { Accept: 'application/json' },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Erreur géocodage (${response.status})`);
-  }
-
-  const data = await response.json();
+  const data = await fetchJson(
+    GEOCODE_COMPLETION_URL,
+    { text: trimmed, terr: '75', maximumResponses: '6' },
+    { service: 'géocodage', signal }
+  );
   const results = Array.isArray(data.results) ? data.results : [];
 
   return results

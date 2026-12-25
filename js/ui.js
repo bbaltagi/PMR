@@ -3,23 +3,25 @@
  * status banners, autocomplete suggestions, and toast feedback.
  */
 
-import { formatDistance, formatWalkTime } from './api.js';
+import {
+  escapeHtml,
+  formatDateFr,
+  formatDimensions,
+  formatDistance,
+  formatPlaces,
+  formatWalkTime,
+} from './format.js';
 import { buildNavigationLinks } from './map.js';
 
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function formatDateFr(isoDate) {
-  if (!isoDate) return 'Non renseignée';
-  const parts = isoDate.split('-');
-  if (parts.length !== 3) return isoDate;
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+/**
+ * Marks the buttons of a group as pressed or not, visually and for assistive technologies.
+ */
+export function setPressedButtons(selector, isPressed) {
+  document.querySelectorAll(selector).forEach((btn) => {
+    const pressed = isPressed(btn);
+    btn.classList.toggle('is-active', pressed);
+    btn.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+  });
 }
 
 export function renderLoadingSkeletons(listEl, count = 5) {
@@ -69,12 +71,8 @@ export function renderSpotsList(
   listEl.innerHTML = spots
     .map((spot) => {
       const isSelected = spot.id === selectedSpotId;
-      const placesLabel = spot.places > 1 ? `${spot.places} places` : '1 place';
       const nav = buildNavigationLinks(spot);
-      const dims =
-        spot.lengthM && spot.widthM
-          ? `${spot.lengthM.toFixed(1).replace('.', ',')} m × ${spot.widthM.toFixed(1).replace('.', ',')} m`
-          : 'Non renseignées';
+      const dims = formatDimensions(spot) ?? 'Non renseignées';
 
       return `
         <li
@@ -96,7 +94,7 @@ export function renderSpotsList(
           </div>
 
           <div class="spot-badges">
-            <span class="badge badge--places">${escapeHtml(placesLabel)}</span>
+            <span class="badge badge--places">${escapeHtml(formatPlaces(spot.places))}</span>
             <span class="badge ${spot.isWide ? 'badge--wide' : 'badge--standard'}">
               ${spot.isWide ? 'Place élargie' : 'Standard'}
             </span>

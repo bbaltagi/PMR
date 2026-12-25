@@ -8,21 +8,23 @@ import {
   PARIS_CENTER,
   fetchClosestPmrSpot,
   fetchNearbyPmrSpots,
-  formatDistance,
   isWithinParis,
   searchParisPlaces,
 } from './api.js';
 import { filterSpots } from './filters.js';
+import { formatDistance, formatPlaces, formatRadius } from './format.js';
 import { PmrMapController } from './map.js';
 import {
   renderAutocomplete,
   renderLoadingSkeletons,
   renderSpotsList,
+  setPressedButtons,
   showStatusBanner,
   showToast,
 } from './ui.js';
 
 const PAGE_SIZE = 100;
+const RADIUS_OPTIONS = [250, 500, 1000, 2000]; // same values as the .radius-btn buttons
 
 const state = {
   origin: { ...PARIS_CENTER, isGps: false },
@@ -106,6 +108,15 @@ function updateUrlParams() {
   }
 }
 
+function renderList(spots, emptyState = null) {
+  renderSpotsList(spotsListEl, spots, {
+    selectedSpotId: state.selectedSpotId,
+    onSelectSpot: toggleSpot,
+    onCopyAddress: copyAddressToClipboard,
+    emptyState,
+  });
+}
+
 function renderResults() {
   const filtered = getFilteredSpots();
   const totalSpaces = filtered.reduce((acc, s) => acc + s.places, 0);
@@ -115,23 +126,21 @@ function renderResults() {
     state.selectedSpotId = null;
   }
 
-  const radiusLabel =
-    state.radiusMeters >= 1000
-      ? `${state.radiusMeters / 1000} km`
-      : `${state.radiusMeters} m`;
+  const radiusLabel = formatRadius(state.radiusMeters);
 
   if (state.searchFailed) {
     resultsCountEl.textContent = 'Recherche impossible';
   } else if (state.filter === 'all' && state.totalCount > state.allSpots.length) {
     resultsCountEl.innerHTML = `<strong>${filtered.length}</strong> sur ${state.totalCount} emplacements (${totalSpaces} places · ${radiusLabel})`;
   } else {
-    resultsCountEl.innerHTML = `<strong>${filtered.length}</strong> emplacement${filtered.length > 1 ? 's' : ''} · ${totalSpaces} place${totalSpaces > 1 ? 's' : ''} (${radiusLabel})`;
+    resultsCountEl.innerHTML = `<strong>${filtered.length}</strong> emplacement${filtered.length > 1 ? 's' : ''} · ${formatPlaces(totalSpaces)} (${radiusLabel})`;
   }
 
   searchOriginPill.textContent = state.origin.label;
   searchOriginPill.title = state.origin.label;
   mobileListCount.textContent = state.searchFailed ? '–' : String(filtered.length);
 
+  const nextRadius = RADIUS_OPTIONS.find((radius) => radius > state.radiusMeters);
   let emptyState = null;
   if (!filtered.length) {
     if (state.searchFailed) {
@@ -147,12 +156,11 @@ function renderResults() {
         actionLabel: 'Afficher toutes les places',
         onAction: () => setFilter('all'),
       };
-    } else if (state.radiusMeters < 2000) {
-      const nextRadius = state.radiusMeters < 500 ? 500 : state.radiusMeters < 1000 ? 1000 : 2000;
+    } else if (nextRadius) {
       emptyState = {
         title: 'Aucune place PMR dans ce rayon',
         message: `Aucun emplacement GIG/GIC n’a été trouvé à moins de ${radiusLabel} de ce point.`,
-        actionLabel: `Élargir à ${nextRadius >= 1000 ? `${nextRadius / 1000} km` : `${nextRadius} m`}`,
+        actionLabel: `Élargir à ${formatRadius(nextRadius)}`,
         onAction: () => setRadius(nextRadius),
       };
     } else {
@@ -160,26 +168,12 @@ function renderResults() {
         title: 'Aucune place PMR trouvée',
         message: 'Ce point semble éloigné des voies couvertes par Open Data Paris (Paris intra-muros).',
         actionLabel: 'Revenir à Paris Centre',
-        onAction: () => searchAround({ ...PARIS_CENTER, isGps: false, fitToRadius: true }),
+        onAction: () => searchParisCenter(),
       };
     }
   }
 
-  renderSpotsList(spotsListEl, filtered, {
-    selectedSpotId: state.selectedSpotId,
-    onSelectSpot: (spotId) => {
-      const toggleOff = state.selectedSpotId === spotId;
-      if (toggleOff) {
-        state.selectedSpotId = null;
-        renderResults();
-        return;
-      }
-      selectSpot(spotId, { panToSpot: true, openPopup: true, scrollList: false });
-    },
-    onCopyAddress: copyAddressToClipboard,
-    emptyState,
-  });
-
+  renderList(filtered, emptyState);
   mapController.renderSpots(filtered, state.selectedSpotId);
 
   const hasMore = state.allSpots.length < state.totalCount;
@@ -197,23 +191,18 @@ function renderResults() {
   );
 }
 
+function toggleSpot(spotId) {
+  if (state.selectedSpotId === spotId) {
+    state.selectedSpotId = null;
+    renderResults();
+    return;
+  }
+  selectSpot(spotId, { panToSpot: true, openPopup: true, scrollList: false });
+}
+
 function selectSpot(spotId, { panToSpot = true, openPopup = true, scrollList = false } = {}) {
   state.selectedSpotId = spotId;
-  const filtered = getFilteredSpots();
-
-  renderSpotsList(spotsListEl, filtered, {
-    selectedSpotId: state.selectedSpotId,
-    onSelectSpot: (id) => {
-      if (state.selectedSpotId === id) {
-        state.selectedSpotId = null;
-        renderResults();
-        return;
-      }
-      selectSpot(id, { panToSpot: true, openPopup: true, scrollList: false });
-    },
-    onCopyAddress: copyAddressToClipboard,
-  });
-
+  renderList(getFilteredSpots());
   mapController.selectSpot(spotId, { panToSpot, openPopup });
 
   if (scrollList) {
@@ -324,6 +313,10 @@ async function searchAround({
   }
 }
 
+function searchParisCenter(options) {
+  return searchAround({ ...PARIS_CENTER, isGps: false, fitToRadius: true, ...options });
+}
+
 async function loadMoreSpots() {
   if (state.loadingMore || state.allSpots.length >= state.totalCount) return;
   state.loadingMore = true;
@@ -354,15 +347,14 @@ async function loadMoreSpots() {
   }
 }
 
+function applyRadius(meters) {
+  state.radiusMeters = meters;
+  setPressedButtons('.radius-btn', (btn) => Number(btn.dataset.radius) === meters);
+}
+
 function setRadius(meters) {
   if (state.radiusMeters === meters) return;
-  state.radiusMeters = meters;
-
-  document.querySelectorAll('.radius-btn').forEach((btn) => {
-    const active = Number(btn.dataset.radius) === meters;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-  });
+  applyRadius(meters);
 
   searchAround({
     ...state.origin,
@@ -372,11 +364,7 @@ function setRadius(meters) {
 
 function setFilter(filterKey) {
   state.filter = filterKey;
-  document.querySelectorAll('.filter-chip').forEach((chip) => {
-    const active = chip.dataset.filter === filterKey;
-    chip.classList.toggle('is-active', active);
-    chip.setAttribute('aria-pressed', active ? 'true' : 'false');
-  });
+  setPressedButtons('.filter-chip', (btn) => btn.dataset.filter === filterKey);
   renderResults();
 }
 
@@ -384,11 +372,7 @@ function setMobileView(view) {
   state.mobileView = view;
   appShell.dataset.mobileView = view;
 
-  document.querySelectorAll('.mobile-toggle-btn').forEach((btn) => {
-    const active = btn.dataset.mobileViewBtn === view;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-  });
+  setPressedButtons('.mobile-toggle-btn', (btn) => btn.dataset.mobileViewBtn === view);
 
   if (view === 'map') {
     mapController.invalidateSize();
@@ -430,7 +414,7 @@ function requestGeolocation({ silentOnError = false } = {}) {
           actions: [
             {
               label: 'Explorer Paris Centre',
-              onClick: () => searchAround({ ...PARIS_CENTER, isGps: false, fitToRadius: true }),
+              onClick: () => searchParisCenter(),
             },
             {
               label: 'Rechercher une adresse',
@@ -439,7 +423,7 @@ function requestGeolocation({ silentOnError = false } = {}) {
           ],
         });
         if (!state.allSpots.length) {
-          searchAround({ ...PARIS_CENTER, isGps: false, fitToRadius: true, keepBanner: true });
+          searchParisCenter({ keepBanner: true });
         }
         return;
       }
@@ -603,11 +587,7 @@ document.querySelectorAll('.tile-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const style = btn.dataset.tileStyle;
     mapController.setTileStyle(style);
-    document.querySelectorAll('.tile-btn').forEach((b) => {
-      const active = b.dataset.tileStyle === style;
-      b.classList.toggle('is-active', active);
-      b.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
+    setPressedButtons('.tile-btn', (b) => b.dataset.tileStyle === style);
   });
 });
 
@@ -618,24 +598,19 @@ document.querySelectorAll('.mobile-toggle-btn').forEach((btn) => {
 btnLoadMore.addEventListener('click', loadMoreSpots);
 
 // Info modal handlers
-function openInfoModal() {
-  infoModal.hidden = false;
-  btnCloseInfo.focus();
+function setInfoModalOpen(isOpen) {
+  infoModal.hidden = !isOpen;
+  (isOpen ? btnCloseInfo : btnOpenInfo).focus();
 }
 
-function closeInfoModal() {
-  infoModal.hidden = true;
-  btnOpenInfo.focus();
-}
-
-btnOpenInfo.addEventListener('click', openInfoModal);
-btnCloseInfo.addEventListener('click', closeInfoModal);
+btnOpenInfo.addEventListener('click', () => setInfoModalOpen(true));
+btnCloseInfo.addEventListener('click', () => setInfoModalOpen(false));
 infoModal.addEventListener('click', (evt) => {
-  if (evt.target === infoModal) closeInfoModal();
+  if (evt.target === infoModal) setInfoModalOpen(false);
 });
 document.addEventListener('keydown', (evt) => {
   if (evt.key === 'Escape' && !infoModal.hidden) {
-    closeInfoModal();
+    setInfoModalOpen(false);
   }
 });
 
@@ -648,13 +623,8 @@ function boot() {
   const paramLon = Number(params.get('lon'));
   const paramRadius = Number(params.get('r'));
 
-  if ([250, 500, 1000, 2000].includes(paramRadius)) {
-    state.radiusMeters = paramRadius;
-    document.querySelectorAll('.radius-btn').forEach((btn) => {
-      const active = Number(btn.dataset.radius) === paramRadius;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
+  if (RADIUS_OPTIONS.includes(paramRadius)) {
+    applyRadius(paramRadius);
   }
 
   if (Number.isFinite(paramLat) && Number.isFinite(paramLon) && paramLat !== 0 && paramLon !== 0) {
@@ -669,11 +639,7 @@ function boot() {
   }
 
   // Load Paris Centre immediately so the user never faces an empty map
-  searchAround({
-    ...PARIS_CENTER,
-    isGps: false,
-    fitToRadius: true,
-  });
+  searchParisCenter();
 
   // If browser geolocation permission is already granted, immediately refine to user GPS
   if (navigator.permissions?.query) {

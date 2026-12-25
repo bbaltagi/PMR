@@ -4,7 +4,14 @@
  * exact curb polygons (geo_shape), and navigation popups.
  */
 
-import { formatDistance, formatWalkTime } from './api.js';
+import { PARIS_CENTER } from './api.js';
+import {
+  escapeHtml,
+  formatDimensions,
+  formatDistance,
+  formatPlaces,
+  formatWalkTime,
+} from './format.js';
 
 const WHEELCHAIR_SVG = `
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -46,20 +53,11 @@ export function buildNavigationLinks(spot) {
   };
 }
 
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 function createPinIcon(spot, isSelected) {
   const wideClass = spot.isWide ? 'pmr-pin--wide' : '';
   const selectedClass = isSelected ? 'pmr-pin--selected' : '';
   const countBadge =
-    spot.places > 1 ? `<span class="pmr-pin-count" title="${spot.places} places">${spot.places}</span>` : '';
+    spot.places > 1 ? `<span class="pmr-pin-count" title="${formatPlaces(spot.places)}">${spot.places}</span>` : '';
 
   return L.divIcon({
     className: 'pmr-pin-wrapper',
@@ -72,13 +70,7 @@ function createPinIcon(spot, isSelected) {
 
 function createPopupHtml(spot) {
   const nav = buildNavigationLinks(spot);
-  const placesLabel = spot.places > 1 ? `${spot.places} places` : '1 place';
-  const dimText =
-    spot.lengthM && spot.widthM
-      ? `${spot.lengthM.toFixed(1).replace('.', ',')} m × ${spot.widthM.toFixed(1).replace('.', ',')} m`
-      : null;
-
-  const metaParts = [spot.typsta, spot.locsta, dimText].filter(Boolean);
+  const metaParts = [spot.typsta, spot.locsta, formatDimensions(spot)].filter(Boolean);
 
   return `
     <div class="popup-card">
@@ -87,7 +79,7 @@ function createPopupHtml(spot) {
         <p class="popup-subtitle">${escapeHtml(spot.arrondissementLabel)} · <strong>${escapeHtml(formatDistance(spot.distanceMeters))}</strong> (${escapeHtml(formatWalkTime(spot.distanceMeters))})</p>
       </div>
       <div class="popup-badges">
-        <span class="badge badge--places">${escapeHtml(placesLabel)}</span>
+        <span class="badge badge--places">${escapeHtml(formatPlaces(spot.places))}</span>
         <span class="badge ${spot.isWide ? 'badge--wide' : 'badge--standard'}">${spot.isWide ? 'Élargie' : 'Standard'}</span>
         <span class="badge ${spot.isCompliant ? 'badge--ok' : 'badge--warn'}">${spot.isCompliant ? 'Signalisation conforme' : escapeHtml(spot.confsign)}</span>
       </div>
@@ -109,7 +101,7 @@ export class PmrMapController {
     this.onMapClickSearch = onMapClickSearch;
 
     this.map = L.map(containerId, {
-      center: [48.8566, 2.3522],
+      center: [PARIS_CENTER.lat, PARIS_CENTER.lon],
       zoom: 15,
       zoomControl: false,
       preferCanvas: true,
@@ -232,7 +224,7 @@ export class PmrMapController {
       const marker = L.marker([spot.lat, spot.lon], {
         icon: createPinIcon(spot, isSelected),
         zIndexOffset: isSelected ? 700 : spot.isWide ? 250 : 100,
-        title: `${spot.addressLine} (${spot.places} place${spot.places > 1 ? 's' : ''})`,
+        title: `${spot.addressLine} (${formatPlaces(spot.places)})`,
       });
 
       marker.bindPopup(createPopupHtml(spot), {

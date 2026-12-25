@@ -1,0 +1,78 @@
+/**
+ * Pure text formatting shared by every module: no DOM, no network, no state.
+ */
+
+/**
+ * Escapes a value for insertion into an HTML template.
+ */
+export function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Formats a number with one decimal and a French decimal comma (e.g. "3,3").
+ */
+function formatDecimal(value) {
+  return value.toFixed(1).replace('.', ',');
+}
+
+/**
+ * Formats a distance in meters into a crisp French string (e.g. "140 m", "1,2 km").
+ */
+export function formatDistance(meters) {
+  if (!Number.isFinite(meters)) return '—';
+  if (meters < 1000) {
+    return `${Math.round(meters)} m`;
+  }
+  return `${formatDecimal(meters / 1000)} km`;
+}
+
+/**
+ * Estimates gentle walking time (~4 km/h ≈ 65 m/min) for accessibility context.
+ */
+export function formatWalkTime(meters) {
+  if (!Number.isFinite(meters)) return '';
+  const mins = Math.max(1, Math.round(meters / 65));
+  if (mins >= 60) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `~${h} h ${m > 0 ? `${m} min` : ''}`.trim();
+  }
+  return `~${mins} min à pied`;
+}
+
+/**
+ * Formats a search radius, always a round number (e.g. "500 m", "1 km").
+ */
+export function formatRadius(meters) {
+  return meters >= 1000 ? `${meters / 1000} km` : `${meters} m`;
+}
+
+/**
+ * Formats a number of parking places (e.g. "1 place", "3 places").
+ */
+export function formatPlaces(count) {
+  return `${count} place${count > 1 ? 's' : ''}`;
+}
+
+/**
+ * Formats the size of a spot (e.g. "5,0 m × 3,3 m"), or null when it is not fully known.
+ */
+export function formatDimensions({ lengthM, widthM }) {
+  return lengthM && widthM ? `${formatDecimal(lengthM)} m × ${formatDecimal(widthM)} m` : null;
+}
+
+/**
+ * Formats an ISO date (e.g. "2024-03-31") the French way (e.g. "31/03/2024").
+ */
+export function formatDateFr(isoDate) {
+  if (!isoDate) return 'Non renseignée';
+  const parts = isoDate.split('-');
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}

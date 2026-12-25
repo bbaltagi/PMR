@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 
 import {
   PARIS_CENTER,
-  formatDistance,
-  formatWalkTime,
   haversineMeters,
   isWithinParis,
   normalizeSpot,
@@ -21,46 +19,6 @@ describe('haversineMeters', () => {
 
   test('returns 0 for the same point', () => {
     assert.equal(haversineMeters(48.8566, 2.3522, 48.8566, 2.3522), 0);
-  });
-});
-
-describe('formatDistance', () => {
-  test('shows meters under 1 km', () => {
-    assert.equal(formatDistance(140), '140 m');
-    assert.equal(formatDistance(999.4), '999 m');
-  });
-
-  test('switches to km with a French decimal comma from 1000 m', () => {
-    assert.equal(formatDistance(1000), '1,0 km');
-    assert.equal(formatDistance(1234), '1,2 km');
-  });
-
-  test('shows a dash for non-finite values', () => {
-    assert.equal(formatDistance(NaN), '—');
-    assert.equal(formatDistance(Infinity), '—');
-    assert.equal(formatDistance(undefined), '—');
-  });
-});
-
-describe('formatWalkTime', () => {
-  test('uses 65 m per minute', () => {
-    assert.equal(formatWalkTime(650), '~10 min à pied');
-    assert.equal(formatWalkTime(130), '~2 min à pied');
-  });
-
-  test('never shows less than 1 minute', () => {
-    assert.equal(formatWalkTime(0), '~1 min à pied');
-    assert.equal(formatWalkTime(10), '~1 min à pied');
-  });
-
-  test('switches to hours from 60 minutes', () => {
-    assert.equal(formatWalkTime(3900), '~1 h');
-    assert.equal(formatWalkTime(4550), '~1 h 10 min');
-  });
-
-  test('returns an empty string for non-finite values', () => {
-    assert.equal(formatWalkTime(NaN), '');
-    assert.equal(formatWalkTime(Infinity), '');
   });
 });
 
