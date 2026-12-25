@@ -11,8 +11,8 @@ const PARIS_API_BASE =
 
 const GEOCODE_COMPLETION_URL = 'https://data.geopf.fr/geocodage/completion/';
 
-// Maximum wait for a complete response (headers and body) to a nearby search.
-const NEARBY_TIMEOUT_MS = 12000;
+// Maximum wait for a complete response (headers and body) from Open Data Paris.
+const SPOTS_TIMEOUT_MS = 12000;
 
 // Shortest text worth sending to the address autocomplete.
 export const MIN_QUERY_LENGTH = 3;
@@ -113,7 +113,7 @@ async function fetchJson(baseUrl, params, { service, signal, timeoutMs }) {
 /**
  * Queries GIG/GIC records from Open Data Paris, nearest to the given point first.
  */
-function fetchPmrRecords({ lat, lon, radiusMeters, limit, offset }, requestOptions) {
+function fetchPmrRecords({ lat, lon, radiusMeters, limit, offset }, signal) {
   const point = `geom'POINT(${formatCoordinate(lon)} ${formatCoordinate(lat)})'`;
   const conditions = ['regpri="GIG/GIC"'];
   if (radiusMeters !== undefined) {
@@ -128,7 +128,11 @@ function fetchPmrRecords({ lat, lon, radiusMeters, limit, offset }, requestOptio
   };
   if (offset !== undefined) params.offset = String(offset);
 
-  return fetchJson(PARIS_API_BASE, params, { service: 'API Open Data Paris', ...requestOptions });
+  return fetchJson(PARIS_API_BASE, params, {
+    service: 'API Open Data Paris',
+    signal,
+    timeoutMs: SPOTS_TIMEOUT_MS,
+  });
 }
 
 /**
@@ -146,7 +150,7 @@ export async function fetchNearbyPmrSpots({
   const safeRadius = Math.max(MIN_RADIUS_METERS, Math.min(MAX_RADIUS_METERS, Math.round(radiusMeters)));
   const data = await fetchPmrRecords(
     { lat, lon, radiusMeters: safeRadius, limit, offset },
-    { signal, timeoutMs: NEARBY_TIMEOUT_MS }
+    signal
   );
 
   const spots = (data.results || [])
@@ -166,7 +170,7 @@ export async function fetchNearbyPmrSpots({
  */
 export async function fetchClosestPmrSpot(lat, lon, signal) {
   try {
-    const data = await fetchPmrRecords({ lat, lon, limit: 1 }, { signal });
+    const data = await fetchPmrRecords({ lat, lon, limit: 1 }, signal);
     const first = data.results?.[0];
     return first ? normalizeSpot(first, { lat, lon }, 0) : null;
   } catch (err) {
