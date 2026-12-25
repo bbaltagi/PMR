@@ -1,22 +1,26 @@
 /**
- * The search and its results: owns the state, queries the spots, and keeps the list and the map in step.
+ * The current search: owns its state, queries the spots, and keeps the list and the map in step.
  */
 
 import { fetchClosestPmrSpot, fetchNearbyPmrSpots } from './api.js';
 import { filterSpots } from './filters.js';
-import { formatDistance } from './format.js';
+import { formatCoordinate } from './format.js';
 import { PARIS_CENTER } from './geo.js';
 import { PmrMapController } from './map.js';
-import { RADIUS_OPTIONS, describeResults } from './results.js';
+import { describeClosestSpot } from './messages.js';
 import {
-  hideStatusBanner,
-  renderEmptyState,
-  renderLoadingSkeletons,
-  renderSpotsList,
-  setPressedButtons,
-  showStatusBanner,
-  showToast,
-} from './ui.js';
+  hideBanner,
+  notify,
+  offerAreaSearch,
+  scrollToSpot,
+  showBanner,
+  showDescription,
+  showLoading,
+  showLoadingMore,
+  showSpots,
+} from './results-view.js';
+import { RADIUS_OPTIONS, describeResults } from './results.js';
+import { setPressedButtons } from './ui.js';
 
 const PAGE_SIZE = 100;
 
@@ -33,48 +37,19 @@ const state = {
 
 let currentSearch = null; // AbortController of the last search
 
-const statusBanner = document.getElementById('status-banner');
-const resultsCountEl = document.getElementById('results-count');
-const searchOriginPill = document.getElementById('search-origin-pill');
-const spotsListEl = document.getElementById('spots-list');
-const loadMoreWrap = document.getElementById('load-more-wrap');
-const btnLoadMore = document.getElementById('btn-load-more');
-const btnSearchArea = document.getElementById('btn-search-area');
-const mobileListCount = document.getElementById('mobile-list-count');
-const srLive = document.getElementById('sr-live');
-const toastEl = document.getElementById('toast');
-
 export const mapController = new PmrMapController('map', {
   onSelectSpot: (spotId) => {
     selectSpot(spotId, { panToSpot: false, openPopup: false });
-    const card = spotsListEl.querySelector(`[data-spot-id="${CSS.escape(spotId)}"]`);
-    card?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    scrollToSpot(spotId);
   },
-  onMapMovedAway: () => {
-    btnSearchArea.hidden = false;
-  },
+  onMapMovedAway: offerAreaSearch,
   onMapClickSearch: ({ lat, lon }) => {
     searchAround({ lat, lon, label: 'Point sélectionné sur la carte', fitToRadius: false });
   },
 });
 
-export function notify(text) {
-  showToast(toastEl, text);
-}
-
-export function showBanner(options) {
-  showStatusBanner(statusBanner, options);
-}
-
 export function hasSpots() {
   return state.allSpots.length > 0;
-}
-
-function announce(text) {
-  srLive.textContent = '';
-  requestAnimationFrame(() => {
-    srLive.textContent = text;
-  });
 }
 
 /* ==========================================================================
@@ -85,32 +60,7 @@ function getFilteredSpots() {
 }
 
 function renderList(spots) {
-  renderSpotsList(spotsListEl, spots, {
-    selectedSpotId: state.selectedSpotId,
-    onSelectSpot: toggleSpot,
-    onCopyAddress: copyAddressToClipboard,
-  });
-}
-
-function renderSummary({ count, text }) {
-  resultsCountEl.textContent = text;
-  if (count === undefined) return;
-  const countEl = document.createElement('strong');
-  countEl.textContent = count;
-  resultsCountEl.prepend(countEl);
-}
-
-function renderOrigin() {
-  searchOriginPill.textContent = state.origin.label;
-  searchOriginPill.title = state.origin.label;
-}
-
-function renderLoadMore() {
-  const remaining = state.totalCount - state.allSpots.length;
-  loadMoreWrap.hidden = remaining <= 0;
-  if (remaining <= 0) return;
-  btnLoadMore.textContent = `Charger plus d’emplacements (${remaining} restants)`;
-  btnLoadMore.disabled = state.loadingMore;
+  showSpots(spots, { selectedSpotId: state.selectedSpotId, onSelectSpot: toggleSpot });
 }
 
 function renderResults() {
@@ -118,20 +68,17 @@ function renderResults() {
   // The selected spot may have been filtered out.
   if (!visible.some((spot) => spot.id === state.selectedSpotId)) state.selectedSpotId = null;
 
-  const { summary, listCount, announcement, emptyState } = describeResults({
-    ...state,
-    visible,
-    loadedCount: state.allSpots.length,
-  });
-
-  renderSummary(summary);
-  renderOrigin();
-  mobileListCount.textContent = listCount;
-  if (emptyState) renderEmptyState(spotsListEl, emptyState, () => runAction(emptyState.action));
-  else renderList(visible);
+  renderList(visible);
+  showDescription(
+    describeResults({ ...state, visible, loadedCount: state.allSpots.length }),
+    {
+      originLabel: state.origin.label,
+      remaining: state.totalCount - state.allSpots.length,
+      isLoadingMore: state.loadingMore,
+      onAction: runAction,
+    }
+  );
   mapController.renderSpots(visible, state.selectedSpotId);
-  renderLoadMore();
-  announce(announcement);
 }
 
 function runAction(action) {
@@ -168,23 +115,14 @@ function selectSpot(spotId, { panToSpot, openPopup }) {
   mapController.selectSpot(spotId, { panToSpot, openPopup });
 }
 
-async function copyAddressToClipboard(address) {
-  try {
-    await navigator.clipboard.writeText(address);
-    notify('Adresse copiée dans le presse-papiers');
-  } catch {
-    notify(address); // shows the address so that it can be copied by hand
-  }
-}
-
 /* ==========================================================================
    Search
    ========================================================================== */
 function updateUrlParams() {
   try {
     const url = new URL(window.location.href);
-    url.searchParams.set('lat', state.origin.lat.toFixed(5));
-    url.searchParams.set('lon', state.origin.lon.toFixed(5));
+    url.searchParams.set('lat', formatCoordinate(state.origin.lat));
+    url.searchParams.set('lon', formatCoordinate(state.origin.lon));
     url.searchParams.set('r', String(state.radiusMeters));
     window.history.replaceState({}, '', url);
   } catch {
@@ -203,14 +141,6 @@ function fetchPage(offset, signal) {
   });
 }
 
-function showLoading() {
-  btnSearchArea.hidden = true;
-  loadMoreWrap.hidden = true;
-  renderLoadingSkeletons(spotsListEl);
-  resultsCountEl.textContent = 'Recherche des places PMR…';
-  searchOriginPill.textContent = state.origin.label;
-}
-
 /**
  * Searches the spots around a point. `keepBanner` keeps the message that explains why
  * the app searches there, and replaces the suggestion of the closest spot.
@@ -227,10 +157,10 @@ export async function searchAround(request) {
     searchFailed: false,
   });
 
-  if (!keepBanner) hideStatusBanner(statusBanner);
+  if (!keepBanner) hideBanner();
   updateUrlParams();
   mapController.setOrigin(state.origin, { radiusMeters: state.radiusMeters, fitToRadius });
-  showLoading();
+  showLoading(label);
 
   try {
     const { totalCount, spots } = await fetchPage(0, signal);
@@ -251,7 +181,7 @@ async function suggestClosestSpot(signal) {
   if (!closest || signal.aborted) return;
   showBanner({
     type: 'info',
-    message: `La place PMR parisienne la plus proche se situe à ${formatDistance(closest.distanceMeters)} (${closest.addressLine}).`,
+    message: describeClosestSpot(closest),
     actions: [
       {
         label: 'Centrer sur cette place',
@@ -288,8 +218,7 @@ export function searchVisibleArea() {
 export async function loadMoreSpots() {
   if (state.loadingMore || state.allSpots.length >= state.totalCount) return;
   state.loadingMore = true;
-  btnLoadMore.disabled = true;
-  btnLoadMore.textContent = 'Chargement…';
+  showLoadingMore();
 
   try {
     const { spots } = await fetchPage(state.allSpots.length);
@@ -307,10 +236,13 @@ export async function loadMoreSpots() {
    Radius and filter
    ========================================================================== */
 /**
- * Selects a radius without searching. Ignores a value the page does not offer.
+ * Uses the radius of a shared link, if the page offers it, for the next search.
  */
-export function applyRadius(meters) {
-  if (!RADIUS_OPTIONS.includes(meters)) return;
+export function restoreRadius(meters) {
+  if (RADIUS_OPTIONS.includes(meters)) applyRadius(meters);
+}
+
+function applyRadius(meters) {
   state.radiusMeters = meters;
   setPressedButtons('.radius-btn', (btn) => Number(btn.dataset.radius) === meters);
 }

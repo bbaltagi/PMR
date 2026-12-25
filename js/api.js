@@ -17,6 +17,10 @@ const NEARBY_TIMEOUT_MS = 12000;
 // Shortest text worth sending to the address autocomplete.
 export const MIN_QUERY_LENGTH = 3;
 
+const MIN_RADIUS_METERS = 100;
+const MAX_RADIUS_METERS = 5000;
+const MAX_SUGGESTIONS = 6;
+
 const SELECT_FIELDS = [
   'id_old',
   'regpar',
@@ -139,7 +143,7 @@ export async function fetchNearbyPmrSpots({
   offset = 0,
   signal,
 }) {
-  const safeRadius = Math.max(100, Math.min(5000, Math.round(radiusMeters)));
+  const safeRadius = Math.max(MIN_RADIUS_METERS, Math.min(MAX_RADIUS_METERS, Math.round(radiusMeters)));
   const data = await fetchPmrRecords(
     { lat, lon, radiusMeters: safeRadius, limit, offset },
     { signal, timeoutMs: NEARBY_TIMEOUT_MS }
@@ -181,7 +185,7 @@ export async function searchParisPlaces(query, signal) {
 
   const data = await fetchJson(
     GEOCODE_COMPLETION_URL,
-    { text: trimmed, terr: '75', maximumResponses: '6' },
+    { text: trimmed, terr: '75', maximumResponses: String(MAX_SUGGESTIONS) },
     { service: 'géocodage', signal }
   );
   const results = Array.isArray(data.results) ? data.results : [];

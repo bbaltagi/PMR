@@ -3,9 +3,15 @@
  * autocomplete suggestions, toggle buttons and toast.
  */
 
-import { escapeHtml } from './format.js';
-import { emptyStateHtml, spotCardHtml } from './templates.js';
+import {
+  emptyStateHtml,
+  loadingSkeletonHtml,
+  spotCardHtml,
+  statusBannerHtml,
+  suggestionHtml,
+} from './templates.js';
 
+const SKELETON_COUNT = 5;
 const TOAST_DURATION_MS = 2400;
 
 /**
@@ -19,18 +25,8 @@ export function setPressedButtons(selector, isPressed) {
   });
 }
 
-export function renderLoadingSkeletons(listEl, count = 5) {
-  listEl.innerHTML = Array.from({ length: count })
-    .map(
-      () => `
-      <li class="skeleton-card" aria-hidden="true">
-        <div class="skeleton-line skeleton-line--title"></div>
-        <div class="skeleton-line skeleton-line--sub"></div>
-        <div class="skeleton-line skeleton-line--badges"></div>
-      </li>
-    `
-    )
-    .join('');
+export function renderLoadingSkeletons(listEl) {
+  listEl.innerHTML = loadingSkeletonHtml().repeat(SKELETON_COUNT);
 }
 
 /**
@@ -72,23 +68,10 @@ export function hideStatusBanner(bannerEl) {
 
 export function showStatusBanner(bannerEl, { type, message, actions = [] }) {
   bannerEl.className = `status-banner status-banner--${type}`;
-  bannerEl.innerHTML = `
-    <div class="status-banner-body">
-      <div>${escapeHtml(message)}</div>
-      ${
-        actions.length
-          ? `<div class="status-banner-actions">
-              ${actions
-                .map(
-                  (act, idx) =>
-                    `<button type="button" class="btn-banner" data-banner-action="${idx}">${escapeHtml(act.label)}</button>`
-                )
-                .join('')}
-            </div>`
-          : ''
-      }
-    </div>
-  `;
+  bannerEl.innerHTML = statusBannerHtml(
+    message,
+    actions.map((action) => action.label)
+  );
 
   actions.forEach((act, idx) => {
     const btn = bannerEl.querySelector(`[data-banner-action="${idx}"]`);
@@ -100,23 +83,7 @@ export function showStatusBanner(bannerEl, { type, message, actions = [] }) {
 
 export function renderSuggestions(listEl, { results, activeIndex, onChoose }) {
   listEl.innerHTML = results
-    .map(
-      (item, idx) => `
-      <li role="option" aria-selected="${idx === activeIndex ? 'true' : 'false'}">
-        <button type="button" class="autocomplete-item ${idx === activeIndex ? 'is-active' : ''}" data-ac-index="${idx}">
-          <span class="autocomplete-item-icon" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
-            </svg>
-          </span>
-          <span>
-            <span class="autocomplete-item-main">${escapeHtml(item.label)}</span>
-            <span class="autocomplete-item-sub">${escapeHtml(item.kind)}</span>
-          </span>
-        </button>
-      </li>
-    `
-    )
+    .map((place, index) => suggestionHtml(place, index, index === activeIndex))
     .join('');
 
   listEl.querySelectorAll('[data-ac-index]').forEach((btn) => {

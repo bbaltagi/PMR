@@ -5,18 +5,17 @@
 import { AddressSearch } from './autocomplete.js';
 import { isWithinParis } from './geo.js';
 import { getGpsPosition } from './geolocation.js';
+import { notify, showBanner } from './results-view.js';
 import {
-  applyRadius,
   hasSpots,
   loadMoreSpots,
   mapController,
-  notify,
+  restoreRadius,
   searchAround,
   searchParisCenter,
   searchVisibleArea,
   setFilter,
   setRadius,
-  showBanner,
 } from './search.js';
 import { setPressedButtons } from './ui.js';
 
@@ -139,7 +138,7 @@ function start() {
   connectControls();
 
   const params = new URLSearchParams(window.location.search);
-  applyRadius(Number(params.get('r')));
+  restoreRadius(Number(params.get('r')));
 
   const lat = Number(params.get('lat'));
   const lon = Number(params.get('lon'));

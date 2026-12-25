@@ -1,7 +1,13 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { emptyStateHtml, spotCardHtml, spotPopupHtml } from '../js/templates.js';
+import {
+  emptyStateHtml,
+  spotCardHtml,
+  spotPopupHtml,
+  statusBannerHtml,
+  suggestionHtml,
+} from '../js/templates.js';
 
 const SPOT = {
   id: 'X1',
@@ -79,5 +85,27 @@ describe('emptyStateHtml', () => {
     assert.match(withAction, /id="empty-state-action">Élargir</);
     assert.ok(!withAction.includes('<img'));
     assert.ok(!emptyStateHtml({ title: 'T', message: 'M' }).includes('<button'));
+  });
+});
+
+describe('statusBannerHtml', () => {
+  test('numbers the actions and escapes the texts', () => {
+    const html = statusBannerHtml(HOSTILE, ['Réessayer', HOSTILE]);
+    assert.match(html, /data-banner-action="0">Réessayer</);
+    assert.match(html, /data-banner-action="1"/);
+    assert.ok(!html.includes('<img'));
+  });
+
+  test('shows no button without an action', () => {
+    assert.ok(!statusBannerHtml('Message', []).includes('<button'));
+  });
+});
+
+describe('suggestionHtml', () => {
+  test('exposes the active suggestion and escapes the texts', () => {
+    assert.match(suggestionHtml({ label: 'Gare', kind: 'Lieu' }, 2, true), /aria-selected="true"/);
+    const html = suggestionHtml({ label: HOSTILE, kind: HOSTILE }, 2, false);
+    assert.match(html, /aria-selected="false"/);
+    assert.ok(!html.includes('<img'));
   });
 });

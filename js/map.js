@@ -13,6 +13,10 @@ const MANUAL_ORIGIN_COLOR = '#ea580c';
 const STANDARD_SPOT_COLOR = '#0C54B8';
 const WIDE_SPOT_COLOR = '#117E71';
 
+// Stacking order of the markers, from bottom to top.
+const STACKING = { standard: 100, wide: 250, selected: 700, origin: 800 };
+const FIT_PADDING_PX = 36; // keeps the radius away from the edges of the map
+const PAN_DURATION_S = 0.45;
 const STREET_ZOOM = 17; // close enough to see the outline of a spot on the road
 const MOVED_AWAY_METERS = 160; // farther than this, offer to search the visible area
 const LAYOUT_DELAY_MS = 60; // lets the map become visible before measuring it
@@ -70,12 +74,9 @@ function createOriginIcon(isGps) {
   });
 }
 
-/**
- * Stacks the markers: the selected spot above the wide ones, above the others.
- */
 function stackingOrder(spot, isSelected) {
-  if (isSelected) return 700;
-  return spot.isWide ? 250 : 100;
+  if (isSelected) return STACKING.selected;
+  return spot.isWide ? STACKING.wide : STACKING.standard;
 }
 
 /**
@@ -185,7 +186,7 @@ export class PmrMapController {
 
     L.marker([lat, lon], {
       icon: createOriginIcon(isGps),
-      zIndexOffset: 800,
+      zIndexOffset: STACKING.origin,
       title: isGps ? 'Votre position GPS' : 'Point de recherche',
     }).addTo(this.originLayer);
 
@@ -195,7 +196,7 @@ export class PmrMapController {
   fitRadius(lat, lon, radiusMeters) {
     this.suppressMoveEvent = true;
     this.map.fitBounds(L.latLng(lat, lon).toBounds(radiusMeters * 2), {
-      padding: [36, 36],
+      padding: [FIT_PADDING_PX, FIT_PADDING_PX],
       maxZoom: maxZoomForRadius(radiusMeters),
       animate: true,
     });
@@ -241,7 +242,7 @@ export class PmrMapController {
     if (spot && panToSpot) {
       this.suppressMoveEvent = true;
       const targetZoom = Math.max(this.map.getZoom(), STREET_ZOOM);
-      this.map.flyTo([spot.lat, spot.lon], targetZoom, { duration: 0.45 });
+      this.map.flyTo([spot.lat, spot.lon], targetZoom, { duration: PAN_DURATION_S });
     }
     if (spot && openPopup) this.markersById.get(spotId).openPopup();
 

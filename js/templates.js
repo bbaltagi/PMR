@@ -1,5 +1,5 @@
 /**
- * HTML of the spots: list cards, map popups, empty state. Pure strings, no DOM.
+ * HTML of the page content built by the app. Pure strings, no DOM.
  * Every value coming from a service or the user goes through escapeHtml.
  */
 
@@ -161,5 +161,46 @@ export function emptyStateHtml({ title, message, actionLabel }) {
       <h2>${escapeHtml(title)}</h2>
       <p>${escapeHtml(message)}</p>
       ${action}
+    </li>`;
+}
+
+export function loadingSkeletonHtml() {
+  return `
+    <li class="skeleton-card" aria-hidden="true">
+      <div class="skeleton-line skeleton-line--title"></div>
+      <div class="skeleton-line skeleton-line--sub"></div>
+      <div class="skeleton-line skeleton-line--badges"></div>
+    </li>`;
+}
+
+export function statusBannerHtml(message, actionLabels) {
+  const buttons = actionLabels.map(
+    (label, index) =>
+      `<button type="button" class="btn-banner" data-banner-action="${index}">${escapeHtml(label)}</button>`
+  );
+  const actions = buttons.length
+    ? `<div class="status-banner-actions">${buttons.join('')}</div>`
+    : '';
+  return `
+    <div class="status-banner-body">
+      <div>${escapeHtml(message)}</div>
+      ${actions}
+    </div>`;
+}
+
+export function suggestionHtml(place, index, isActive) {
+  return `
+    <li role="option" aria-selected="${isActive}">
+      <button type="button" class="autocomplete-item ${isActive ? 'is-active' : ''}" data-ac-index="${index}">
+        <span class="autocomplete-item-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+          </svg>
+        </span>
+        <span>
+          <span class="autocomplete-item-main">${escapeHtml(place.label)}</span>
+          <span class="autocomplete-item-sub">${escapeHtml(place.kind)}</span>
+        </span>
+      </button>
     </li>`;
 }

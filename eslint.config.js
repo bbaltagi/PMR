@@ -35,11 +35,13 @@ const LAYERS = [
   'filters',
   'geo',
   'spots',
+  'messages',
   'results',
   'templates',
   'api',
   'map',
   'ui',
+  'results-view',
   'geolocation',
   'autocomplete',
   'search',
@@ -80,7 +82,8 @@ const noInnerHtml = {
     'no-restricted-syntax': [
       'error',
       {
-        selector: 'MemberExpression[property.name=/^(inner|outer)HTML$/]',
+        selector:
+          'MemberExpression[property.name=/^(innerHTML|outerHTML|insertAdjacentHTML|write|writeln)$/]',
         message: 'Utiliser textContent, ou une fonction de rendu de js/ui.js.',
       },
     ],

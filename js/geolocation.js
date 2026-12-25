@@ -2,17 +2,9 @@
  * GPS position of the user, with failures explained in plain language.
  */
 
-const POSITION_OPTIONS = { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 };
+import { describeGpsFailure } from './messages.js';
 
-function explainFailure(error) {
-  if (error.code === error.PERMISSION_DENIED) {
-    return 'Accès à la géolocalisation refusé. Autorisez la localisation dans votre navigateur ou recherchez une adresse à Paris.';
-  }
-  if (error.code === error.TIMEOUT) {
-    return 'Délai dépassé lors de la localisation GPS. Réessayez ou saisissez une adresse.';
-  }
-  return 'Impossible d’obtenir votre position GPS.';
-}
+const POSITION_OPTIONS = { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 };
 
 /**
  * Resolves with { lat, lon }, or rejects with an Error whose message can be shown to the user.
@@ -28,7 +20,7 @@ export function getGpsPosition() {
   return new Promise((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => resolve({ lat: coords.latitude, lon: coords.longitude }),
-      (error) => reject(new Error(explainFailure(error))),
+      (error) => reject(new Error(describeGpsFailure(error))),
       POSITION_OPTIONS
     );
   });
