@@ -41,6 +41,17 @@ npm test
 
 La commande (équivalente à `node --test`) rend un code de retour non nul si un test échoue. Les réponses d’Open Data Paris et de l’IGN sont simulées : les tests ne font aucun appel réseau. Ils sont lancés à chaque pull request par le workflow GitHub Actions `.github/workflows/test.yml`.
 
+## Contribuer
+
+Les règles de code, communes aux personnes et aux agents, sont dans [`AGENTS.md`](AGENTS.md). Avant chaque pull request, avec Node 20.19 ou plus récent :
+
+```bash
+npm ci          # une seule fois : outils de contrôle, inutiles pour lancer le site
+npm run check   # ESLint, code recopié (jscpd) et tests
+```
+
+GitHub Actions lance les mêmes contrôles à chaque pull request.
+
 ## Déploiement sur GitHub Pages
 
 Le projet est 100 % statique (HTML / CSS / JS natifs) et prêt pour **GitHub Pages** :
