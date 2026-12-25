@@ -32,6 +32,7 @@ const state = {
   totalCount: 0,
   selectedSpotId: null,
   loading: false,
+  searchFailed: false, // the last search ended in an error: its result is unknown
   loadingMore: false,
   mobileView: 'map', // 'map' | 'list'
 };
@@ -119,7 +120,9 @@ function renderResults() {
       ? `${state.radiusMeters / 1000} km`
       : `${state.radiusMeters} m`;
 
-  if (state.filter === 'all' && state.totalCount > state.allSpots.length) {
+  if (state.searchFailed) {
+    resultsCountEl.textContent = 'Recherche impossible';
+  } else if (state.filter === 'all' && state.totalCount > state.allSpots.length) {
     resultsCountEl.innerHTML = `<strong>${filtered.length}</strong> sur ${state.totalCount} emplacements (${totalSpaces} places · ${radiusLabel})`;
   } else {
     resultsCountEl.innerHTML = `<strong>${filtered.length}</strong> emplacement${filtered.length > 1 ? 's' : ''} · ${totalSpaces} place${totalSpaces > 1 ? 's' : ''} (${radiusLabel})`;
@@ -127,11 +130,17 @@ function renderResults() {
 
   searchOriginPill.textContent = state.origin.label;
   searchOriginPill.title = state.origin.label;
-  mobileListCount.textContent = String(filtered.length);
+  mobileListCount.textContent = state.searchFailed ? '–' : String(filtered.length);
 
   let emptyState = null;
   if (!filtered.length) {
-    if (state.allSpots.length > 0 && state.filter !== 'all') {
+    if (state.searchFailed) {
+      // Nothing is known about this area: do not claim that it has no spot.
+      emptyState = {
+        title: 'Recherche impossible',
+        message: 'Les places PMR autour de ce point n’ont pas pu être chargées.',
+      };
+    } else if (state.allSpots.length > 0 && state.filter !== 'all') {
       emptyState = {
         title: 'Aucune place avec ce filtre',
         message: `${state.allSpots.length} emplacements PMR existent dans ce rayon, mais aucun ne correspond au filtre actif.`,
@@ -181,7 +190,11 @@ function renderResults() {
     btnLoadMore.disabled = state.loadingMore;
   }
 
-  announce(`${filtered.length} emplacements PMR trouvés autour de ${state.origin.label}`);
+  announce(
+    state.searchFailed
+      ? `La recherche de places PMR autour de ${state.origin.label} a échoué`
+      : `${filtered.length} emplacements PMR trouvés autour de ${state.origin.label}`
+  );
 }
 
 function selectSpot(spotId, { panToSpot = true, openPopup = true, scrollList = false } = {}) {
@@ -235,6 +248,7 @@ async function searchAround({
   state.origin = { lat, lon, label, isGps };
   state.selectedSpotId = null;
   state.loading = true;
+  state.searchFailed = false;
   btnSearchArea.hidden = true;
   loadMoreWrap.hidden = true;
 
@@ -292,6 +306,7 @@ async function searchAround({
   } catch (err) {
     if (err.name === 'AbortError') return;
     state.loading = false;
+    state.searchFailed = true;
     state.allSpots = [];
     state.totalCount = 0;
     showStatusBanner(statusBanner, {

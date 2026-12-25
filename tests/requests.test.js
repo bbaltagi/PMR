@@ -117,6 +117,70 @@ describe('fetchNearbyPmrSpots', () => {
     await fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522, signal: parent.signal });
     assert.equal(seenAborted, true);
   });
+
+  describe('interruptions', () => {
+    // Like the real fetch: rejects with an AbortError as soon as the signal is aborted.
+    const untilAborted = (signal) =>
+      new Promise((_, reject) => {
+        const fail = () => reject(new DOMException('This operation was aborted', 'AbortError'));
+        if (signal.aborted) fail();
+        else signal.addEventListener('abort', fail, { once: true });
+      });
+    const silentService = (url, { signal }) => untilAborted(signal);
+    const stalledBody = async (url, { signal }) => ({ ok: true, status: 200, json: () => untilAborted(signal) });
+    const search = (signal) => fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522, signal });
+    // Lets the pending promise callbacks run, so that the body is being read.
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+    for (const [name, service] of [
+      ['the service never answers', silentService],
+      ['the body never finishes', stalledBody],
+    ]) {
+      test(`rejects with a TimeoutError after 12 s when ${name}`, async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        globalThis.fetch = service;
+        let error;
+        const pending = search(new AbortController().signal).catch((err) => {
+          error = err;
+        });
+        await settle();
+
+        t.mock.timers.tick(11999);
+        await settle();
+        assert.equal(error, undefined);
+
+        t.mock.timers.tick(1);
+        await settle();
+        assert.equal(error?.name, 'TimeoutError');
+        await pending;
+      });
+
+      test(`rejects with an AbortError when the caller aborts while ${name}`, async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        globalThis.fetch = service;
+        const parent = new AbortController();
+        let error;
+        search(parent.signal).catch((err) => {
+          error = err;
+        });
+        await settle();
+
+        parent.abort();
+        await settle();
+        assert.equal(error?.name, 'AbortError');
+      });
+    }
+
+    test('hands fetch an aborted signal when the caller aborted beforehand', async () => {
+      let abortedAtCall;
+      globalThis.fetch = (url, { signal }) => {
+        abortedAtCall = signal.aborted;
+        return signal.aborted ? untilAborted(signal) : Promise.resolve({ ok: true, json: async () => ({}) });
+      };
+      await assert.rejects(search(AbortSignal.abort()), { name: 'AbortError' });
+      assert.equal(abortedAtCall, true);
+    });
+  });
 });
 
 describe('fetchClosestPmrSpot', () => {

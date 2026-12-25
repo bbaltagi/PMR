@@ -8,6 +8,9 @@ const PARIS_API_BASE =
 
 const GEOCODE_COMPLETION_URL = 'https://data.geopf.fr/geocodage/completion/';
 
+// Maximum wait for a complete response (headers and body) to a nearby search.
+const NEARBY_TIMEOUT_MS = 12000;
+
 export const PARIS_CENTER = { lat: 48.8566, lon: 2.3522, label: 'Hôtel de Ville, Paris' };
 
 // Rough bounding check around Paris (including Bois de Boulogne & Vincennes)
@@ -275,6 +278,8 @@ export function normalizeSpot(record, originLat, originLon, index) {
 
 /**
  * Fetches nearby PMR (GIG/GIC) parking spots from Open Data Paris API v2.1.
+ * Rejects with an AbortError when the caller aborts `signal`, and with a TimeoutError
+ * when the full response has not arrived in time: callers ignore the former only.
  */
 export async function fetchNearbyPmrSpots({
   lat,
@@ -296,27 +301,38 @@ export async function fetchNearbyPmrSpots({
     offset: String(offset),
   });
 
-  const timeoutController = new AbortController();
-  const timeoutId = setTimeout(() => timeoutController.abort(), 12000);
-  const onParentAbort = () => timeoutController.abort();
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, NEARBY_TIMEOUT_MS);
+  const onParentAbort = () => controller.abort();
+  // An already aborted signal never fires "abort" again.
+  if (signal?.aborted) controller.abort();
   signal?.addEventListener('abort', onParentAbort, { once: true });
 
-  let response;
+  let data;
   try {
-    response = await fetch(`${PARIS_API_BASE}?${params.toString()}`, {
-      signal: timeoutController.signal,
+    const response = await fetch(`${PARIS_API_BASE}?${params.toString()}`, {
+      signal: controller.signal,
       headers: { Accept: 'application/json' },
     });
+    if (!response.ok) {
+      throw new Error(`Erreur API Open Data Paris (${response.status})`);
+    }
+    // Read the body here so that the timeout and the caller's abort still apply to it.
+    data = await response.json();
+  } catch (err) {
+    if (timedOut && err.name === 'AbortError' && !signal?.aborted) {
+      throw new DOMException('Open Data Paris ne répond pas', 'TimeoutError');
+    }
+    throw err;
   } finally {
     clearTimeout(timeoutId);
     signal?.removeEventListener('abort', onParentAbort);
   }
 
-  if (!response.ok) {
-    throw new Error(`Erreur API Open Data Paris (${response.status})`);
-  }
-
-  const data = await response.json();
   const spots = (data.results || [])
     .map((record, idx) => normalizeSpot(record, lat, lon, offset + idx))
     .filter(Boolean);
