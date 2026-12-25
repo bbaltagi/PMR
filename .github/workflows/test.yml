@@ -19,7 +19,7 @@ jobs:
           node-version: 22
       - run: npm test
 
-  # Separate from the tests, which must keep running with nothing installed.
+  # Everything that needs the development tools. The tests above must run with nothing installed.
   rules:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -32,3 +32,4 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run duplicates
+      - run: npm run test:page

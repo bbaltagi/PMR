@@ -3,15 +3,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test tests/*.test.js",
     "lint": "eslint --max-warnings 0 .",
     "duplicates": "jscpd js && jscpd tests --min-tokens 50",
-    "check": "npm run lint && npm run duplicates && npm test"
+    "check": "npm run lint && npm run duplicates && npm test && npm run test:page",
+    "test:page": "node --test tests/page/*.test.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "eslint": "10.17.0",
     "globals": "17.15.1",
-    "jscpd": "5.4.4"
+    "jscpd": "5.4.4",
+    "jsdom": "27.4.0"
   }
 }

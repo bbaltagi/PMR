@@ -46,10 +46,11 @@ Si un contrôle échoue, corriger le code : ne pas relever un seuil, ajouter une
 
 ## Tests
 
-- `npm test` doit fonctionner sans rien installer, sans réseau ni attente réelle : simuler `fetch`, et l'horloge avec `t.mock.timers`.
+- Ni réseau ni attente réelle : simuler `fetch`, et l'horloge avec `t.mock.timers`. `npm test` doit fonctionner sans rien installer.
 - Une correction de bug commence par un test qui échoue sans elle. Un nouveau comportement arrive avec ses tests, cas limites compris.
 - Tester le résultat observable, pas les détails internes, avec des données réalistes. Le nom du test dit le cas et le résultat attendu.
-- Les modules qui utilisent la page (`PAGE_MODULES` dans `eslint.config.js`) n'ont pas encore de test automatique : écrire dans la pull request ce qui a été vérifié, et comment.
+- Un module sans DOM se teste dans `tests/`. Ce que fait la page se teste dans `tests/page/` avec `openPage`, qui charge la vraie page dans jsdom : agir comme l'utilisateur, puis vérifier ce qu'il voit.
+- jsdom ne calcule ni l'affichage ni la vraie carte : un changement visible se vérifie aussi dans Chrome, en bureau et en mobile, avant la fusion.
 
 ## Livraison
 

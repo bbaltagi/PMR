@@ -24,6 +24,7 @@ D'où vient chaque règle d'`AGENTS.md`. Sources consultées en décembre 2026.
 
 ## Choix propres au projet
 
+- **Vérifier dans Chrome avant la fusion.** Demande du propriétaire du projet : jsdom n'affiche rien.
 - **Partager dès la deuxième utilisation.** L'usage courant ([règle de trois](https://en.wikipedia.org/wiki/Rule_of_three_%28computer_programming%29)) attend la troisième. Ici, aucune copie n'est acceptée.
 - **Pas de bibliothèque dans l'application, `npm test` sans installation.** Choix d'origine du projet, voir le README.
 - **Code en anglais, textes et échanges en français.** Usage déjà en place dans le dépôt.
