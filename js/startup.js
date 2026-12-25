@@ -10,7 +10,9 @@ import { PARIS_CENTER } from './geo.js';
  * What to keep in the history entry of the page about the current search.
  */
 export function describeOrigin({ lat, lon, label, isGps }) {
-  const isParisCenter = lat === PARIS_CENTER.lat && lon === PARIS_CENTER.lon;
+  // A shared link may point to the same place: only the label tells them apart.
+  const isParisCenter =
+    lat === PARIS_CENTER.lat && lon === PARIS_CENTER.lon && label === PARIS_CENTER.label;
   return { label, isChosen: !isGps && !isParisCenter };
 }
 

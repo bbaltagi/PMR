@@ -35,6 +35,7 @@ describe('GPS', () => {
     const page = await openPage(t);
     await page.click('#btn-locate');
     await page.gps.locate(...LYON);
+    assert.equal(page.requests.length, 1); // Paris is already being searched
     assert.match(page.text('#status-banner'), /en dehors de Paris/);
     assert.equal(page.text('#search-origin-pill'), 'Hôtel de Ville, Paris');
     await page.replyWith([record('A')]);
@@ -53,7 +54,8 @@ describe('GPS', () => {
   const userActions = {
     'typed an address': (page) => page.type('gare'),
     'chose a radius': (page) => page.click('[data-radius="250"]'),
-    'moved the map': (page) => page.pointerDown('#map'),
+    'moved the map': (page) => page.fire('#map', 'pointerdown'),
+    'zoomed the map': (page) => page.fire('#map', 'wheel'),
     'pressed a key': (page) => page.press('#search-input', 'g'),
   };
   for (const [name, action] of Object.entries(userActions)) {

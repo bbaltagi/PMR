@@ -117,6 +117,15 @@ describe('a search replaced by another one', () => {
     page.findAll('.skeleton-card').length === 5 &&
     page.map.spotMarkers().length === 0;
 
+  async function replaceWhileLoadingMore(t) {
+    const page = await openPage(t, { ignoreAborts: true });
+    await page.replyWith([WIDE], 2);
+    await page.click('#btn-load-more');
+    const nextPage = page.lastRequest();
+    await page.click('[data-radius="1000"]');
+    return { page, nextPage };
+  }
+
   test('hides its spots while the new one is loading, even after a change of filter', async (t) => {
     const page = await openWithSpots(t);
     await page.click('[data-radius="1000"]');
@@ -128,8 +137,17 @@ describe('a search replaced by another one', () => {
     assert.deepEqual(idsOf(page), ['C']);
   });
 
+  test('does not show its spots when they arrive late', async (t) => {
+    const page = await openPage(t, { ignoreAborts: true });
+    const [first] = page.requests;
+    await page.click('[data-radius="1000"]');
+    await first.reply({ total_count: 1, results: [WIDE] });
+    assert.equal(isLoading(page), true);
+  });
+
   test('does not show its closest spot', async (t) => {
-    const page = await openWithSpots(t, []);
+    const page = await openPage(t, { ignoreAborts: true });
+    await page.replyWith([]);
     const closest = page.lastRequest();
     await page.click('[data-radius="1000"]');
     assert.equal(closest.isAborted(), true);
@@ -147,13 +165,16 @@ describe('a search replaced by another one', () => {
     assert.equal(page.find('#status-banner').hidden, true);
   });
 
+  test('does not report the failure of its next page', async (t) => {
+    const { page, nextPage } = await replaceWhileLoadingMore(t);
+    await nextPage.fail();
+    assert.equal(isLoading(page), true);
+    assert.equal(page.text('#toast'), '');
+  });
+
   for (const answersFirst of ['the new search', 'the next page']) {
     test(`does not add its next page when ${answersFirst} answers first`, async (t) => {
-      const page = await openPage(t, { ignoreAborts: true });
-      await page.replyWith([WIDE], 2);
-      await page.click('#btn-load-more');
-      const nextPage = page.lastRequest();
-      await page.click('[data-radius="1000"]');
+      const { page, nextPage } = await replaceWhileLoadingMore(t);
       assert.equal(nextPage.isAborted(), true);
 
       const answers = [

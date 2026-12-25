@@ -26,6 +26,12 @@ describe('pointToOpen', () => {
     assert.deepEqual(pointToOpen(params('lat=48.87&lon=2.33'), describeOrigin(CHOSEN)), CHOSEN);
   });
 
+  test('a reload keeps a shared link to the very centre of Paris', () => {
+    const search = params(`lat=${PARIS_CENTER.lat}&lon=${PARIS_CENTER.lon}`);
+    const shared = pointToOpen(search, null);
+    assert.deepEqual(pointToOpen(search, describeOrigin(shared)), shared);
+  });
+
   test('a reload forgets the centre of Paris and a GPS position', () => {
     for (const origin of [PARIS_CENTER, { ...CHOSEN, isGps: true }]) {
       const search = params(`lat=${origin.lat}&lon=${origin.lon}`);

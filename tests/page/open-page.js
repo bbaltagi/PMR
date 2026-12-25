@@ -157,8 +157,8 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
       find(selector).dispatchEvent(event);
       await settle();
     },
-    pointerDown: async (selector) => {
-      find(selector).dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+    fire: async (selector, type) => {
+      find(selector).dispatchEvent(new window.Event(type, { bubbles: true }));
       await settle();
     },
     leaveAddressField: () => {
