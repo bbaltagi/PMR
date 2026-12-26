@@ -2,7 +2,7 @@
  * Decides what the page says about a search. No DOM, no network.
  */
 
-import { formatPlaces, formatRadius } from './format.js';
+import { agree, formatPlaces, formatRadius } from './format.js';
 
 export const RADIUS_OPTIONS = [250, 500, 1000, 2000]; // same values as the .radius-btn buttons
 
@@ -40,7 +40,7 @@ function summarize({ visible, loadedCount, totalCount, filter, radiusMeters }) {
   }
   return {
     count: spotCount,
-    text: ` emplacement${spotCount > 1 ? 's' : ''} · ${places} (${radius})`,
+    text: ` ${agree(spotCount, 'emplacement', 'emplacements')} · ${places} (${radius})`,
   };
 }
 
