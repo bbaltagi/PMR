@@ -96,6 +96,10 @@ async function locateUserIfAllowed() {
     if (!hasActed) searchAroundGps(position);
   } catch {
     // The user asked for nothing: stay on the default area without a message.
+  } finally {
+    FIRST_ACTIONS.forEach((type) => {
+      document.removeEventListener(type, noteAction, { capture: true });
+    });
   }
 }
 

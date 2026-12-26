@@ -196,6 +196,20 @@ describe('GPS', () => {
     });
   }
 
+  for (const gpsPermission of ['prompt', 'denied']) {
+    test(`at startup, stops watching the user when the permission is "${gpsPermission}"`, async (t) => {
+      const page = await openPage(t, { gpsPermission });
+      assert.deepEqual(page.captureListeners(), []);
+    });
+  }
+
+  test('at startup, watches the user until the position is known', async (t) => {
+    const page = await openPage(t, { gpsPermission: 'granted' });
+    assert.equal(page.captureListeners().length, 5);
+    await page.gps.locate(...PARIS);
+    assert.deepEqual(page.captureListeners(), []);
+  });
+
   test('a failure at startup stays silent', async (t) => {
     const page = await openPage(t, { gpsPermission: 'granted' });
     await page.gps.refuse();
