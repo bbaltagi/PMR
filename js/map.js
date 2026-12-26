@@ -9,6 +9,7 @@ import { MissingMap } from './missing-map.js';
 import { prefersReducedMotion } from './motion.js';
 import { fitPopup } from './popup-fit.js';
 import { STACKING, SpotMarkers } from './spot-markers.js';
+import { drawSpotOutlines } from './spot-outlines.js';
 import { originPinHtml } from './templates.js';
 import { TILE_LAYERS } from './tile-layers.js';
 
@@ -320,33 +321,11 @@ class PmrMapController {
   }
 
   renderVisiblePolygons() {
-    this.polygonLayer.clearLayers();
-    const zoom = this.map.getZoom();
-
-    for (const spot of this.spotMarkers.spotsById.values()) {
-      const isSelected = spot.id === this.selectedSpotId;
-      if (!spot.geoShape || (!isSelected && zoom < STREET_ZOOM)) continue;
-
-      this.drawPolygon(spot, isSelected);
-    }
-  }
-
-  drawPolygon(spot, isSelected) {
-    const color = spot.isWide ? this.colors.wide : this.colors.primary;
-    try {
-      L.geoJSON(spot.geoShape, {
-        style: {
-          color,
-          weight: isSelected ? 3 : 2,
-          fillColor: color,
-          fillOpacity: isSelected ? 0.36 : 0.22,
-        },
-        interactive: false,
-      }).addTo(this.polygonLayer);
-    } catch {
-      // A malformed shape in the open data only costs its own outline: the spot keeps its marker,
-      // and the error must not reach the search, which would report the service as unreachable.
-    }
+    drawSpotOutlines(this.polygonLayer, this.spotMarkers.spotsById.values(), {
+      selectedSpotId: this.selectedSpotId,
+      showsAll: this.map.getZoom() >= STREET_ZOOM,
+      colors: this.colors,
+    });
   }
 }
 
