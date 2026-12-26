@@ -11,6 +11,8 @@ const PLACES = {
 };
 const TYPING_PAUSE_MS = 220;
 const BLUR_DELAY_MS = 160;
+const GEOCODE_TIMEOUT_MS = 6000;
+const FAILURE_MESSAGE = 'La recherche d’adresse a échoué. Réessayez dans un instant.';
 
 async function openWithSuggestions(t) {
   const page = await openPage(t);
@@ -22,6 +24,14 @@ async function openWithSuggestions(t) {
 
 const activeOption = (page) => page.text('[aria-selected="true"] .autocomplete-item-main');
 const isOpen = (page) => page.find('#search-input').getAttribute('aria-expanded') === 'true';
+const addressRequests = (page) => page.requests.filter((request) => request.params.has('text'));
+
+async function openWithEnterPending(t, options) {
+  const page = await openPage(t, options);
+  page.type('gare de lyon');
+  await page.press('#search-input', 'Enter');
+  return { page, enterRequest: page.lastRequest() };
+}
 
 describe('address search', () => {
   test('asks the service once, after a pause in typing', async (t) => {
@@ -116,4 +126,145 @@ describe('address search', () => {
     await page.lastRequest().fail();
     assert.equal(isOpen(page), false);
   });
+
+  test('Enter before the pause sends a single request and no suggestions open', async (t) => {
+    const { page, enterRequest } = await openWithEnterPending(t);
+    await page.wait(TYPING_PAUSE_MS);
+    assert.equal(addressRequests(page).length, 1);
+    await enterRequest.reply(PLACES);
+    await page.wait(TYPING_PAUSE_MS);
+    assert.equal(isOpen(page), false);
+    assert.equal(page.text('#search-origin-pill'), 'Gare de Lyon, 75012 Paris');
+  });
+
+  test('the clear button drops the suggestions still waiting for the pause', async (t) => {
+    const page = await openPage(t);
+    page.type('gare');
+    await page.click('#search-clear-btn');
+    await page.wait(TYPING_PAUSE_MS);
+    assert.equal(addressRequests(page).length, 0);
+    assert.equal(isOpen(page), false);
+  });
+
+  test('a late answer does not reopen the list after the field is cleared', async (t) => {
+    const page = await openPage(t, { ignoreAborts: true });
+    page.type('gare');
+    await page.wait(TYPING_PAUSE_MS);
+    await page.click('#search-clear-btn');
+    await addressRequests(page).at(-1).reply(PLACES);
+    assert.equal(isOpen(page), false);
+  });
+
+  test('choosing a suggestion drops the request still waiting for the pause', async (t) => {
+    const page = await openWithSuggestions(t);
+    page.type('gare du');
+    await page.mouseDown('[data-ac-index="0"]');
+    await page.wait(TYPING_PAUSE_MS);
+    assert.equal(addressRequests(page).length, 1);
+    assert.equal(isOpen(page), false);
+  });
+
+  test('a GPS position drops the suggestions still waiting for the pause', async (t) => {
+    const page = await openPage(t);
+    page.type('gare');
+    await page.click('#btn-locate');
+    await page.gps.locate(48.857, 2.353);
+    await page.wait(TYPING_PAUSE_MS);
+    assert.equal(addressRequests(page).length, 0);
+    assert.equal(isOpen(page), false);
+  });
+
+  for (const [action, act] of [
+    ['typing again', async (page) => page.type('gare du')],
+    ['clearing the field', (page) => page.click('#search-clear-btn')],
+    ['pressing Enter again', (page) => page.press('#search-input', 'Enter')],
+    [
+      'choosing a newer suggestion',
+      async (page) => {
+        page.type('gare du');
+        await page.wait(TYPING_PAUSE_MS);
+        await page.lastRequest().reply({ results: [PLACES.results[1]] });
+        await page.press('#search-input', 'Enter');
+      },
+    ],
+    [
+      'using the GPS',
+      async (page) => {
+        await page.click('#btn-locate');
+        await page.gps.locate(48.857, 2.353);
+      },
+    ],
+    ['searching the visible area', (page) => page.click('#btn-search-area')],
+    ['a right click on the map', async (page) => page.map.rightClick(48.85, 2.33)],
+    ['exploring Paris Centre after a GPS position outside Paris', async (page) => {
+      await page.click('#btn-locate');
+      await page.gps.locate(45.75, 4.85);
+      await page.click('[data-banner-action="0"]');
+    }],
+    ['changing the radius', (page) => page.click('[data-radius="1000"]')],
+  ]) {
+    test(`${action} cancels the search started with Enter`, async (t) => {
+      const { page, enterRequest } = await openWithEnterPending(t, { ignoreAborts: true });
+      await act(page);
+      assert.equal(enterRequest.isAborted(), true);
+      const origin = page.text('#search-origin-pill');
+      await enterRequest.reply(PLACES);
+      assert.equal(page.text('#search-origin-pill'), origin);
+    });
+  }
+
+  for (const [action, act] of [
+    ['clearing the field', (page) => page.click('#search-clear-btn')],
+    ['searching the visible area', (page) => page.click('#btn-search-area')],
+  ]) {
+    test(`a late failure after ${action} reports nothing`, async (t) => {
+      const { page, enterRequest } = await openWithEnterPending(t, { ignoreAborts: true });
+      await act(page);
+      await enterRequest.fail();
+      assert.equal(page.text('#toast'), '');
+    });
+  }
+
+  test('leaving the field does not cancel the search started with Enter', async (t) => {
+    const { page, enterRequest } = await openWithEnterPending(t);
+    page.leaveAddressField();
+    await page.wait(BLUR_DELAY_MS);
+    await enterRequest.reply(PLACES);
+    assert.equal(page.text('#search-origin-pill'), 'Gare de Lyon, 75012 Paris');
+  });
+
+  test('leaving the field drops the suggestions still waiting for the pause', async (t) => {
+    const page = await openPage(t);
+    page.type('gare');
+    page.leaveAddressField();
+    await page.wait(BLUR_DELAY_MS);
+    await page.wait(TYPING_PAUSE_MS);
+    assert.equal(addressRequests(page).length, 0);
+  });
+
+  test('coming back to the field at once keeps the suggestions coming', async (t) => {
+    const page = await openPage(t);
+    page.type('gare');
+    page.leaveAddressField();
+    page.find('#search-input').focus();
+    await page.wait(BLUR_DELAY_MS);
+    await page.wait(TYPING_PAUSE_MS);
+    assert.equal(addressRequests(page).length, 1);
+  });
+
+  for (const [failure, fail] of [
+    ['answers with an error', (page, request) => request.reply({}, 503)],
+    ['cannot be reached', (page, request) => request.fail()],
+    ['does not answer in time', (page) => page.wait(GEOCODE_TIMEOUT_MS)],
+  ]) {
+    test(`Enter announces that the service ${failure}`, async (t) => {
+      const { page, enterRequest } = await openWithEnterPending(t);
+      await fail(page, enterRequest);
+      const toast = page.find('#toast');
+      assert.equal(page.text('#toast'), FAILURE_MESSAGE);
+      assert.equal(toast.getAttribute('role'), 'status');
+      assert.equal(toast.getAttribute('aria-live'), 'polite');
+      assert.notEqual(page.text('#sr-live'), FAILURE_MESSAGE); // announced once, by the toast
+    });
+  }
 });

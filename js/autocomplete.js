@@ -9,9 +9,10 @@ const TYPING_PAUSE_MS = 220; // waits for a pause before asking the service
 const BLUR_DELAY_MS = 160; // lets a click on a suggestion happen before the list closes
 
 export class AddressSearch {
-  constructor({ onChoose, onNoResult }) {
+  constructor({ onChoose, onNoResult, onError }) {
     this.onChoose = onChoose;
     this.onNoResult = onNoResult;
+    this.onError = onError;
     this.input = document.getElementById('search-input');
     this.clearBtn = document.getElementById('search-clear-btn');
     this.list = document.getElementById('autocomplete-list');
@@ -20,13 +21,13 @@ export class AddressSearch {
     this.activeIndex = -1;
     this.typingTimer = null;
     this.request = null;
+    this.enterSignal = null;
 
     this.input.addEventListener('input', () => this.handleInput());
     this.input.addEventListener('keydown', (evt) => this.handleKeydown(evt));
-    this.input.addEventListener('blur', () => setTimeout(() => this.close(), BLUR_DELAY_MS));
+    this.input.addEventListener('blur', () => setTimeout(() => this.handleBlur(), BLUR_DELAY_MS));
     this.clearBtn.addEventListener('click', () => {
       this.clear();
-      this.close();
       this.focus();
     });
   }
@@ -38,9 +39,19 @@ export class AddressSearch {
   clear() {
     this.input.value = '';
     this.clearBtn.hidden = true;
+    this.close();
+  }
+
+  /**
+   * Drops what would later change the list or start a search.
+   */
+  cancelPending() {
+    clearTimeout(this.typingTimer);
+    this.request?.abort();
   }
 
   close() {
+    this.cancelPending();
     this.results = [];
     this.activeIndex = -1;
     this.list.hidden = true;
@@ -55,12 +66,18 @@ export class AddressSearch {
     this.onChoose(place);
   }
 
+  handleBlur() {
+    if (document.activeElement === this.input) return;
+    // Enter asked for this search: leaving the field, to close a phone keyboard, must not drop it.
+    if (this.enterSignal && !this.enterSignal.aborted) return;
+    this.close();
+  }
+
   handleInput() {
     const query = this.input.value.trim();
     this.clearBtn.hidden = query.length === 0;
 
-    clearTimeout(this.typingTimer);
-    this.request?.abort();
+    this.cancelPending();
 
     if (query.length < MIN_QUERY_LENGTH) {
       this.close();
@@ -69,13 +86,30 @@ export class AddressSearch {
     this.typingTimer = setTimeout(() => this.suggest(query), TYPING_PAUSE_MS);
   }
 
-  async suggest(query) {
+  /**
+   * Asks the service in place of any pending request.
+   * Resolves to null when cancelled meanwhile, even if the answer was already on its way.
+   */
+  async lookUp(query) {
+    this.cancelPending();
     this.request = new AbortController();
+    const { signal } = this.request;
     try {
-      this.show(await searchParisPlaces(query, this.request.signal));
+      const places = await searchParisPlaces(query, signal);
+      return signal.aborted ? null : places;
     } catch (err) {
-      // An aborted request was replaced by a newer one, which owns the list now.
-      if (err.name !== 'AbortError') this.close();
+      if (signal.aborted) return null;
+      throw err;
+    }
+  }
+
+  async suggest(query) {
+    try {
+      const places = await this.lookUp(query);
+      if (places) this.show(places);
+    } catch {
+      // No message while typing: pressing Enter searches again and reports the failure.
+      this.close();
     }
   }
 
@@ -125,12 +159,17 @@ export class AddressSearch {
     const query = this.input.value.trim();
     if (query.length < MIN_QUERY_LENGTH) return;
     evt.preventDefault();
+    let places;
     try {
-      const [bestMatch] = await searchParisPlaces(query);
-      if (bestMatch) this.choose(bestMatch);
-      else this.onNoResult();
+      const pending = this.lookUp(query);
+      this.enterSignal = this.request.signal;
+      places = await pending;
     } catch {
-      // Known defect, see issue #13: the user gets no message when the service fails.
+      this.onError();
+      return;
     }
+    if (!places) return; // cancelled
+    if (places.length) this.choose(places[0]);
+    else this.onNoResult();
   }
 }

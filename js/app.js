@@ -10,6 +10,7 @@ import {
   hasSearch,
   loadMoreSpots,
   mapController,
+  onSearchStart,
   restoreRadius,
   searchAround,
   searchParisCenter,
@@ -33,6 +34,7 @@ const btnCloseInfo = document.getElementById('btn-close-info');
 const addressSearch = new AddressSearch({
   onChoose: ({ lat, lon, label }) => searchAround({ lat, lon, label }),
   onNoResult: () => notify('Aucune adresse trouvée à Paris'),
+  onError: () => notify('La recherche d’adresse a échoué. Réessayez dans un instant.'),
 });
 
 /* ==========================================================================
@@ -150,6 +152,8 @@ function connectControls() {
    ========================================================================== */
 function start() {
   connectControls();
+  // An address still being looked up must not replace a search started meanwhile.
+  onSearchStart(() => addressSearch.close());
 
   const params = new URLSearchParams(window.location.search);
   restoreRadius(Number(params.get('r')));

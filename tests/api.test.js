@@ -133,12 +133,16 @@ describe('fetchNearbyPmrSpots', () => {
     // Lets the pending promise callbacks run, so that the body is being read.
     const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-    for (const [name, service, request] of [
-      ['the service never answers', silentService, search],
-      ['the body never finishes', stalledBody, search],
-      ['the closest spot never comes', silentService, searchClosest],
+    const geocode = (signal) => searchParisPlaces('rivoli', signal);
+
+    for (const [name, service, request, timeoutMs] of [
+      ['the service never answers', silentService, search, 12000],
+      ['the body never finishes', stalledBody, search, 12000],
+      ['the closest spot never comes', silentService, searchClosest, 12000],
+      ['the address service never answers', silentService, geocode, 6000],
+      ['the address list never finishes', stalledBody, geocode, 6000],
     ]) {
-      test(`rejects with a TimeoutError after 12 s when ${name}`, async (t) => {
+      test(`rejects with a TimeoutError after ${timeoutMs / 1000} s when ${name}`, async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         globalThis.fetch = service;
         let error;
@@ -147,7 +151,7 @@ describe('fetchNearbyPmrSpots', () => {
         });
         await settle();
 
-        t.mock.timers.tick(11999);
+        t.mock.timers.tick(timeoutMs - 1);
         await settle();
         assert.equal(error, undefined);
 
