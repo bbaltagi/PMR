@@ -13,15 +13,24 @@ function isShown(element) {
 }
 
 /**
- * How far the controls cover the map from the top and from the bottom of the window.
+ * The part of the map that the window shows, and how far the controls cover it from its top and
+ * from its bottom. A page too short for its text scrolls, and takes part of the map with it.
  */
-function measureReaches({ topControls, bottomControls }, mapTop) {
-  const top = topControls.getBoundingClientRect();
-  const bottom = bottomControls.getBoundingClientRect();
+function measureReaches({ topControls, bottomControls }, mapRect) {
+  const visibleTop = Math.max(mapRect.top, 0);
+  const visibleBottom = Math.min(mapRect.bottom, window.innerHeight);
+  const reachesFromBottom = bottomControls.map((control) => {
+    const { top, height } = control.getBoundingClientRect();
+    // A control that is not displayed has no height.
+    return height && isShown(control) ? visibleBottom - top : 0;
+  });
   return {
-    topReach: isShown(topControls) ? Math.max(0, top.bottom - mapTop) : 0,
-    // Fixed at the bottom of the window, where the map ends; not displayed on a large screen.
-    bottomReach: bottom.height ? window.innerHeight - bottom.top : 0,
+    hiddenTop: visibleTop - mapRect.top,
+    hiddenBottom: Math.max(0, mapRect.bottom - visibleBottom),
+    topReach: isShown(topControls)
+      ? Math.max(0, topControls.getBoundingClientRect().bottom - visibleTop)
+      : 0,
+    bottomReach: Math.max(0, ...reachesFromBottom),
   };
 }
 
@@ -43,7 +52,7 @@ export function fitPopup(popup, { mapElement, zoomButtons, ...controls }) {
   const mapRect = mapElement.getBoundingClientRect();
   const { paddingTop, paddingBottom, maxContentHeight } = popupLayout({
     mapHeight: mapRect.height,
-    ...measureReaches(controls, mapRect.top),
+    ...measureReaches(controls, mapRect),
   });
   const { paddingLeft, paddingRight } = popupSides({
     mapWidth: mapRect.width,

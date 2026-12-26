@@ -37,3 +37,14 @@ export function haversineMeters(from, to) {
     Math.cos(toRad(from.lat)) * Math.cos(toRad(to.lat)) * Math.sin(dLon / 2) ** 2;
   return earthRadiusMeters * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
+
+// The closest zoom used to fit a radius, depending on its size.
+const FIT_MAX_ZOOM = { upTo250m: 17, upTo500m: 16, wider: 15 };
+
+/**
+ * Keeps the whole radius visible without zooming in too close on a small one.
+ */
+export function maxZoomForRadius(radiusMeters) {
+  if (radiusMeters <= 250) return FIT_MAX_ZOOM.upTo250m;
+  return radiusMeters <= 500 ? FIT_MAX_ZOOM.upTo500m : FIT_MAX_ZOOM.wider;
+}

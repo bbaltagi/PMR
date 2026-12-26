@@ -12,6 +12,7 @@ import {
   mapController,
   onSearchStart,
   restoreRadius,
+  revealSelectedSpot,
   searchAround,
   searchParisCenter,
   searchVisibleArea,
@@ -133,7 +134,13 @@ function onEachClick(selector, handler) {
 function setMobileView(view) {
   appShell.dataset.mobileView = view;
   setPressedButtons('.mobile-toggle-btn', (btn) => btn.dataset.mobileViewBtn === view);
-  if (view === 'map') mapController.invalidateSize();
+  if (view === 'list') {
+    revealSelectedSpot();
+    return;
+  }
+  // A page too short for its text scrolls: the map may be out of the window.
+  document.getElementById('map').scrollIntoView({ block: 'nearest' });
+  mapController.invalidateSize();
 }
 
 function setTileStyle(style) {

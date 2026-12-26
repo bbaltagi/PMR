@@ -135,7 +135,12 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
   const copied = [];
 
   const scrolls = [];
-  window.Element.prototype.scrollIntoView = (options) => scrolls.push(options); // not implemented by jsdom
+  const scrolled = []; // the elements brought into view, in order
+  // Not implemented by jsdom.
+  window.Element.prototype.scrollIntoView = function scrollIntoView(options) {
+    scrolls.push(options);
+    scrolled.push(this);
+  };
   window.matchMedia = (query) => ({ matches: reducedMotion && query === '(prefers-reduced-motion: reduce)' });
   setGlobals(t, {
     window,
@@ -167,6 +172,7 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
     focused: () => document.activeElement,
     copied,
     scrolls,
+    scrolled,
     gps,
     map: leaflet,
     requests: network.requests,

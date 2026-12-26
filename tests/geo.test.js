@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PARIS_CENTER, haversineMeters, isWithinParis } from '../js/geo.js';
+import { PARIS_CENTER, haversineMeters, isWithinParis, maxZoomForRadius } from '../js/geo.js';
 
 const HOTEL_DE_VILLE = { lat: 48.8566, lon: 2.3522 };
 const TOUR_EIFFEL = { lat: 48.8584, lon: 2.2945 };
@@ -31,5 +31,11 @@ describe('isWithinParis', () => {
     assert.equal(isWithinParis(48.8, 2.13), false); // Versailles
     assert.equal(isWithinParis(48.913, 2.35), false);
     assert.equal(isWithinParis(48.85, 2.479), false);
+  });
+});
+
+describe('the closest zoom of a search radius', () => {
+  test('is closer for a small radius, and never changes past 500 m', () => {
+    assert.deepEqual([100, 250, 500, 1000, 2000].map(maxZoomForRadius), [17, 17, 16, 15, 15]);
   });
 });

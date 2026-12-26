@@ -25,11 +25,13 @@ function createPopupElement(html, onClose) {
 }
 
 /** As Leaflet does, a popup leaves the page at once, or once faded out; then it says so. */
-function createPopup(marker, map, options) {
+function createPopup(marker, map, options, redraw) {
   const popup = {
     options: { ...options },
     handlers: {},
     getElement: () => popup.element,
+    // As Leaflet does: the content is made again, then sized, then brought into view.
+    update: () => redraw(popup),
     isOpen: () => marker.isPopupOpen,
     on: (event, handler) => {
       popup.handlers[event] = handler;
@@ -69,8 +71,9 @@ export function createLeaflet() {
   };
   let zoomButtons; // made with the map, once the page is there
   let zoomOptions;
+  let attribution; // the credits of the tiles, made with the map
   const openedPopups = []; // in order, with the options they were opened with
-  const size = { width: 860, height: 800, hidden: false };
+  const size = { width: 860, height: 768, hidden: false }; // all of it in the window of jsdom
   let zoom = 15;
   const goTo = ([lat, lng]) => Object.assign(view, { lat, lng });
   const container = {
@@ -175,7 +178,10 @@ export function createLeaflet() {
       isPopupOpen: false,
       bindPopup: (html, popupOptions) => {
         marker.popupHtml = html;
-        marker.popup = createPopup(marker, map, popupOptions);
+        marker.popup = createPopup(marker, map, popupOptions, (popup) => {
+          popup.element.querySelector('.leaflet-popup-content').innerHTML = marker.popupHtml;
+          popup.handlers.contentupdate?.();
+        });
       },
       getPopup: () => marker.popup,
       on: (event, handler) => {
@@ -256,6 +262,8 @@ export function createLeaflet() {
     L: {
       map: (id, options) => {
         map.options = options;
+        attribution = globalThis.document.createElement('div');
+        map.attributionControl = { getContainer: () => attribution };
         // Unless told not to, Leaflet follows the size of the window by itself.
         if (options.trackResize !== false) {
           globalThis.window.addEventListener('resize', () => map.invalidateSize({ debounceMoveend: true }));
@@ -306,6 +314,7 @@ export function createLeaflet() {
       isPanning = true;
     },
     zoomButtons: () => zoomButtons,
+    attribution: () => attribution,
     zoomOptions: () => zoomOptions,
     // A click on the map itself closes the open popup.
     click: () => map.closePopup(),

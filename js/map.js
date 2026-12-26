@@ -4,7 +4,7 @@
  * exact curb polygons (geo_shape), and spot popups.
  */
 
-import { PARIS_CENTER } from './geo.js';
+import { PARIS_CENTER, maxZoomForRadius } from './geo.js';
 import { MissingMap } from './missing-map.js';
 import { prefersReducedMotion } from './motion.js';
 import { fitPopup } from './popup-fit.js';
@@ -17,8 +17,6 @@ const FIT_PADDING_PX = 36; // keeps the radius away from the edges of the map
 const PAN_DURATION_S = 0.45;
 const STREET_ZOOM = 17; // close enough to see the outline of a spot on the road
 const INITIAL_ZOOM = 15;
-// The closest zoom used to fit a radius, depending on its size.
-const FIT_MAX_ZOOM = { upTo250m: 17, upTo500m: 16, wider: 15 };
 const ORIGIN_PIN_SIZE_PX = 22; // same size as .origin-pin
 const MOVED_AWAY_METERS = 160; // farther than this, offer to search the visible area
 // A zoom around the centre leaves it in place, give or take the rounding to whole pixels.
@@ -67,19 +65,12 @@ function createMap(containerId) {
   return map;
 }
 
-/**
- * Keeps the whole radius visible without zooming in too close on a small one.
- */
-function maxZoomForRadius(radiusMeters) {
-  if (radiusMeters <= 250) return FIT_MAX_ZOOM.upTo250m;
-  return radiusMeters <= 500 ? FIT_MAX_ZOOM.upTo500m : FIT_MAX_ZOOM.wider;
-}
-
 class PmrMapController {
   isAvailable = true;
 
   /**
-   * `controls` are the elements floating over the map: `topControls` and `bottomControls`.
+   * `controls` are the elements floating over the map: `topControls`, and the list of
+   * `bottomControls`, to which the map adds its own credits.
    * `onSelectSpot` receives the spot whose popup the user opens, or `null` when they close it.
    * `onFocusLost` is called when the marker that had the focus, or its popup, leaves the map.
    */
@@ -126,6 +117,7 @@ class PmrMapController {
     this.pendingPopupId = null; // spot whose popup waits for the map to be still and displayed
     this.pendingFit = null; // radius to show once the map is displayed
     this.sizeTimer = null;
+    this.width = this.map.getContainer().clientWidth; // to tell a rotation from another resize
     this.lastCenter = { ...this.map.getCenter() }; // where the last movement left the map
 
     this.listenToMap();
@@ -185,8 +177,10 @@ class PmrMapController {
   preparePopup(popup) {
     // A marker clicked during a flight: it would go on, away from the popup.
     if (this.isFlying) this.stopMoving();
+    const { topControls, bottomControls } = this.controls;
     fitPopup(popup, {
-      ...this.controls,
+      topControls,
+      bottomControls: [...bottomControls, this.map.attributionControl.getContainer()],
       mapElement: this.map.getContainer(),
       zoomButtons: this.zoomControl.getContainer(),
     });
@@ -241,8 +235,11 @@ class PmrMapController {
       if (this.pendingFit) this.showRadius(this.pendingFit, { animate: false });
       this.pendingFit = null;
     });
-    // A wider window may bring back a map that was hidden. Once the adjustment is over: opening
-    // the popup may move the map at once.
+    // Once the adjustment is over: fitting or opening a popup may move the map at once, which
+    // Leaflet announces (`autopanstart`). A wider window may bring back a map that was hidden.
+    const { clientWidth } = this.map.getContainer();
+    this.spotMarkers.refitPopup(this.selectedSpotId, { reveal: clientWidth !== this.width });
+    this.width = clientWidth;
     this.showPendingPopup();
   }
 

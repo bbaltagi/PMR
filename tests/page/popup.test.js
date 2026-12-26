@@ -223,8 +223,8 @@ describe('the room left to a popup', () => {
   }
 
   test('starts under the top controls and ends above the Carte / Liste switch', async (t) => {
-    // The window of jsdom is 768px high.
-    const options = await openFromTheMap(t, { height: 543, topBottom: 112, pillTop: 696 });
+    // The switch floats over the bottom of the map, 72px of it.
+    const options = await openFromTheMap(t, { height: 543, topBottom: 112, pillTop: 471 });
     assert.deepEqual(options.autoPanPaddingTopLeft, [24, 120]);
     assert.deepEqual(options.autoPanPaddingBottomRight, [24, 80]);
     assert.equal(options.maxHeight, 301);

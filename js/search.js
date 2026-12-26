@@ -52,7 +52,10 @@ let searchStartListener = () => {};
 export const mapController = createMapController('map', {
   controls: {
     topControls: document.querySelector('.map-floating-top'),
-    bottomControls: document.querySelector('.mobile-view-toggle'),
+    bottomControls: [
+      document.querySelector('.mobile-view-toggle'),
+      document.querySelector('.map-hint'),
+    ],
   },
   onSelectSpot: (spotId) => {
     selectSpot(spotId, { panToSpot: false, openPopup: false });
@@ -138,6 +141,11 @@ function selectSpot(spotId, { panToSpot, openPopup }) {
   state.selectedSpotId = spotId;
   showSelection(spotId);
   mapController.selectSpot(spotId, { panToSpot, openPopup });
+}
+
+/** For a list shown again: it could not move to the spot chosen while it was hidden. */
+export function revealSelectedSpot() {
+  if (state.selectedSpotId) scrollToSpot(state.selectedSpotId);
 }
 
 /* ==========================================================================
