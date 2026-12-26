@@ -44,6 +44,7 @@ const LAYERS = [
   'tile-layers',
   'motion',
   'popup-fit',
+  'spot-markers',
   'map',
   'ui',
   'results-view',
@@ -161,7 +162,7 @@ export default [
     rules: noNetwork,
   },
   {
-    files: ['js/map.js'],
+    files: ['js/map.js', 'js/spot-markers.js'],
     languageOptions: { globals: { L: 'readonly' } }, // Leaflet, loaded by index.html
   },
   {
