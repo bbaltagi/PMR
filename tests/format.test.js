@@ -36,6 +36,12 @@ describe('formatDistance', () => {
     assert.equal(formatDistance(1234), '1,2 km');
   });
 
+  test('switches to km when the distance rounds up to 1000 m', () => {
+    assert.equal(formatDistance(999.5), '1,0 km');
+    assert.equal(formatDistance(999.6), '1,0 km');
+    assert.equal(formatDistance(1049.6), '1,0 km'); // km are rounded once, from the raw value
+  });
+
   test('shows a dash for non-finite values', () => {
     assert.equal(formatDistance(NaN), '—');
     assert.equal(formatDistance(Infinity), '—');
