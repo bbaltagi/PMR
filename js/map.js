@@ -214,7 +214,6 @@ export class PmrMapController {
     L.marker([lat, lon], {
       icon: createOriginIcon(isGps),
       zIndexOffset: STACKING.origin,
-      title: isGps ? 'Votre position GPS' : 'Point de recherche',
       // It only shows a place: neither a button for screen readers nor a stop for the keyboard.
       interactive: false,
       keyboard: false,

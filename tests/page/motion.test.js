@@ -59,5 +59,7 @@ describe('the marker of the search point', () => {
     const [origin] = page.map.originMarkers();
     assert.equal(origin.options.interactive, false);
     assert.equal(origin.options.keyboard, false);
+    // A tooltip needs the hover that a marker without interaction never gets.
+    assert.equal(origin.options.title, undefined);
   });
 });

@@ -100,6 +100,18 @@ describe('style sheet', () => {
     assert.deepEqual(sizes.filter((size) => size < MIN_FONT_SIZE_REM), []);
   });
 
+  test('forced colors keep a 3px focus ring, even on a button that has its own outline', () => {
+    const forced = css.slice(css.indexOf('@media (forced-colors: active)'));
+    assert.match(forced, /:root :focus-visible \{\s*outline: 3px solid canvastext;/);
+  });
+
+  test('the two-column grids drop to one column when a large text no longer fits', () => {
+    for (const grid of ['nav-actions', 'popup-actions', 'spot-specs-grid']) {
+      const rules = [...css.matchAll(new RegExp(`\\.${grid}\\b[^{}]*\\{[^}]*\\}`, 'g'))].join('');
+      assert.match(rules, /grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, max\(7rem, 40%\)\), 1fr\)\)/, grid);
+    }
+  });
+
   test('every variable is used, in the style sheet or by the map', () => {
     const uses = [css, ...scripts].join('\n');
     const unused = [...variables.keys()].filter(

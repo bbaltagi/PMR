@@ -790,9 +790,15 @@ button {
   display: flex;
 }
 
-.spot-specs-grid {
+/* Two columns at most, and one when a large text no longer fits in two: also for the actions. */
+.spot-specs-grid,
+.nav-actions,
+.popup-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7rem, 40%)), 1fr));
+}
+
+.spot-specs-grid {
   gap: 6px 12px;
   font-size: 0.8rem;
 }
@@ -824,8 +830,6 @@ button {
 }
 
 .nav-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
 }
 
@@ -1325,8 +1329,6 @@ button {
 }
 
 .popup-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -1785,8 +1787,9 @@ button {
     outline: 3px solid highlight;
   }
 
+  /* The whole outline, so that it also wins over the edge drawn above. */
   :root :focus-visible {
-    outline-color: canvastext;
+    outline: 3px solid canvastext;
   }
 }
 
