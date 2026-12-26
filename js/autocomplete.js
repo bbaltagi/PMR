@@ -159,15 +159,17 @@ export class AddressSearch {
     const query = this.input.value.trim();
     if (query.length < MIN_QUERY_LENGTH) return;
     evt.preventDefault();
+    let places;
     try {
       const pending = this.lookUp(query);
       this.enterSignal = this.request.signal;
-      const places = await pending;
-      if (!places) return;
-      if (places.length) this.choose(places[0]);
-      else this.onNoResult();
+      places = await pending;
     } catch {
       this.onError();
+      return;
     }
+    if (!places) return; // cancelled
+    if (places.length) this.choose(places[0]);
+    else this.onNoResult();
   }
 }

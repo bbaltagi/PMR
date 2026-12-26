@@ -28,14 +28,6 @@ export function notify(text) {
   showToast(toastEl, text);
 }
 
-/**
- * A failure is also written in the live region, not only in the toast.
- */
-export function notifyError(text) {
-  notify(text);
-  announce(text);
-}
-
 export function showBanner(options) {
   showStatusBanner(statusBanner, options);
 }

@@ -38,6 +38,7 @@ const state = {
 };
 
 let currentSearch = null; // AbortController of the last search
+let searchStartListener = () => {};
 
 export const mapController = new PmrMapController('map', {
   onSelectSpot: (spotId) => {
@@ -52,6 +53,13 @@ export const mapController = new PmrMapController('map', {
 
 export function hasSearch() {
   return state.isLoading || state.allSpots.length > 0;
+}
+
+/**
+ * Calls `listener` each time a search starts, wherever it was asked from.
+ */
+export function onSearchStart(listener) {
+  searchStartListener = listener;
 }
 
 /* ==========================================================================
@@ -152,6 +160,7 @@ export async function searchAround(request) {
   currentSearch?.abort();
   currentSearch = new AbortController();
   const { signal } = currentSearch;
+  searchStartListener();
 
   Object.assign(state, {
     origin: { lat, lon, label, isGps },

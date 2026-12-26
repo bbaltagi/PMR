@@ -158,7 +158,7 @@ describe('address search', () => {
   test('choosing a suggestion drops the request still waiting for the pause', async (t) => {
     const page = await openWithSuggestions(t);
     page.type('gare du');
-    await page.press('#search-input', 'Enter');
+    await page.mouseDown('[data-ac-index="0"]');
     await page.wait(TYPING_PAUSE_MS);
     assert.equal(addressRequests(page).length, 1);
     assert.equal(isOpen(page), false);
@@ -194,6 +194,14 @@ describe('address search', () => {
         await page.gps.locate(48.857, 2.353);
       },
     ],
+    ['searching the visible area', (page) => page.click('#btn-search-area')],
+    ['a right click on the map', async (page) => page.map.rightClick(48.85, 2.33)],
+    ['exploring Paris Centre after a GPS position outside Paris', async (page) => {
+      await page.click('#btn-locate');
+      await page.gps.locate(45.75, 4.85);
+      await page.click('[data-banner-action="0"]');
+    }],
+    ['changing the radius', (page) => page.click('[data-radius="1000"]')],
   ]) {
     test(`${action} cancels the search started with Enter`, async (t) => {
       const { page, enterRequest } = await openWithEnterPending(t, { ignoreAborts: true });
@@ -205,11 +213,17 @@ describe('address search', () => {
     });
   }
 
-  test('a cancelled Enter search reports nothing', async (t) => {
-    const { page } = await openWithEnterPending(t);
-    await page.click('#search-clear-btn');
-    assert.equal(page.text('#toast'), '');
-  });
+  for (const [action, act] of [
+    ['clearing the field', (page) => page.click('#search-clear-btn')],
+    ['searching the visible area', (page) => page.click('#btn-search-area')],
+  ]) {
+    test(`a late failure after ${action} reports nothing`, async (t) => {
+      const { page, enterRequest } = await openWithEnterPending(t, { ignoreAborts: true });
+      await act(page);
+      await enterRequest.fail();
+      assert.equal(page.text('#toast'), '');
+    });
+  }
 
   test('leaving the field does not cancel the search started with Enter', async (t) => {
     const { page, enterRequest } = await openWithEnterPending(t);
@@ -243,11 +257,14 @@ describe('address search', () => {
     ['cannot be reached', (page, request) => request.fail()],
     ['does not answer in time', (page) => page.wait(GEOCODE_TIMEOUT_MS)],
   ]) {
-    test(`Enter reports and announces that the service ${failure}`, async (t) => {
+    test(`Enter announces that the service ${failure}`, async (t) => {
       const { page, enterRequest } = await openWithEnterPending(t);
       await fail(page, enterRequest);
+      const toast = page.find('#toast');
       assert.equal(page.text('#toast'), FAILURE_MESSAGE);
-      assert.equal(page.text('#sr-live'), FAILURE_MESSAGE);
+      assert.equal(toast.getAttribute('role'), 'status');
+      assert.equal(toast.getAttribute('aria-live'), 'polite');
+      assert.notEqual(page.text('#sr-live'), FAILURE_MESSAGE); // announced once, by the toast
     });
   }
 });
