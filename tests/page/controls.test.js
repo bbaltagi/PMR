@@ -248,6 +248,25 @@ describe('information window', () => {
     assert.equal(page.focused(), page.find('#btn-locate'));
   });
 
+  const behindTheWindow = ['.skip-links', '#app-shell', '.mobile-view-toggle'];
+  const inertParts = (page) => behindTheWindow.filter((part) => page.find(part).hasAttribute('inert'));
+
+  for (const [name, action] of Object.entries(close)) {
+    test(`keeps screen readers off the page until closed with ${name}`, async (t) => {
+      const page = await openPage(t);
+      await page.click('#btn-open-info');
+      assert.deepEqual(inertParts(page), behindTheWindow);
+
+      // A browser refuses the focus to an element that is still inert.
+      let inertOnReturn;
+      page.find('#btn-open-info').focus = () => {
+        inertOnReturn = inertParts(page);
+      };
+      await action(page);
+      assert.deepEqual(inertOnReturn, []);
+    });
+  }
+
   test('stays open after a click inside', async (t) => {
     const page = await openPage(t);
     await page.click('#btn-open-info');
@@ -283,5 +302,51 @@ describe('view buttons', () => {
     assert.deepEqual(page.map.tileHosts(), ['data.geopf.fr']);
     assert.equal(page.find('[data-tile-style="ign"]').getAttribute('aria-pressed'), 'true');
     assert.equal(page.find('[data-tile-style="osm"]').getAttribute('aria-pressed'), 'false');
+  });
+});
+
+describe('skip links', () => {
+  const view = (page) => page.find('#app-shell').dataset.mobileView;
+
+  test('come before everything else that takes the focus', async (t) => {
+    const page = await openPage(t);
+    const [first, second] = page.findAll('a[href], button, input');
+    assert.equal(first.textContent.trim(), 'Aller à la liste des places');
+    assert.equal(second.textContent.trim(), 'Aller à la carte');
+  });
+
+  test('show the list and give it the focus, without changing the address', async (t) => {
+    const page = await openPage(t);
+    const { href } = page.url();
+    await page.click('[data-skip-view="list"]');
+    assert.equal(view(page), 'list');
+    assert.equal(page.find('[data-mobile-view-btn="list"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(page.focused(), page.find('#results-count'));
+    assert.equal(page.url().href, href);
+  });
+
+  test('come back to the map and give it the focus', async (t) => {
+    const page = await openPage(t);
+    await page.click('[data-mobile-view-btn="list"]');
+    await page.click('[data-skip-view="map"]');
+    assert.equal(view(page), 'map');
+    assert.equal(page.focused(), page.find('#map'));
+  });
+});
+
+describe('announcements', () => {
+  // A live region that is itself hidden until it has something to say is often not read.
+  test('the message banner sits in a live region that is always there', async (t) => {
+    const page = await openPage(t);
+    const banner = page.find('#status-banner');
+    assert.equal(banner.hidden, true);
+    const region = banner.parentElement.closest('[role="status"]');
+    assert.ok(region);
+    assert.equal(region.closest('[hidden]'), null);
+  });
+
+  test('the map legend is a named group', async (t) => {
+    const page = await openPage(t);
+    assert.equal(page.find('.map-legend').getAttribute('role'), 'group');
   });
 });

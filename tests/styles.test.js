@@ -131,6 +131,30 @@ describe('style sheet', () => {
     assert.deepEqual(sizes.filter((size) => size < MIN_FONT_SIZE_REM), []);
   });
 
+  /** The declarations of the rules written for exactly this selector. */
+  const declarationsOf = (selector) =>
+    [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, selectors]) => selectors.split(',').some((part) => part.trim() === selector))
+      .map(([, , declarations]) => declarations)
+      .join('');
+
+  test('the links of the map credits are readable over any tile', () => {
+    const credits = '.leaflet-container .leaflet-control-attribution';
+    assert.match(declarationsOf(credits), /background: var\(--bg-surface\);/);
+    assert.match(declarationsOf('.leaflet-control-attribution a'), /color: var\(--color-primary\);/);
+  });
+
+  test('the open suggestions come above the Carte / Liste pill', () => {
+    const open = declarationsOf(".sidebar:has(.search-input[aria-expanded='true'])");
+    assert.match(open, /z-index: auto;/); // or the suggestions stay at the level of the sidebar
+    assert.ok(Number(variables.get('--z-suggestions')) > Number(variables.get('--z-view-toggle')));
+  });
+
+  test('long words and large texts wrap in the popup and the Carte / Liste pill', () => {
+    assert.match(declarationsOf('.popup-card'), /overflow-wrap: anywhere;/);
+    assert.doesNotMatch(declarationsOf('.mobile-toggle-btn'), /nowrap/);
+  });
+
   test('forced colors keep a 3px focus ring, even on a button that has its own outline', () => {
     const forced = css.slice(css.indexOf('@media (forced-colors: active)'));
     assert.match(forced, /:root :focus-visible \{\s*outline: 3px solid canvastext;/);

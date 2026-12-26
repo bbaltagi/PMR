@@ -75,6 +75,15 @@ describe('spotCardHtml', () => {
     assert.match(trigger(spotCardHtml(SPOT, false)), /aria-expanded="false"/);
   });
 
+  test('names its button with what is needed to choose while tabbing', () => {
+    const label = (spot) => trigger(spotCardHtml(spot, false)).match(/aria-label="([^"]*)"/)[1];
+    assert.equal(label(SPOT), '12 b Rue d&#39;Anjou, à 130 m, 2 places, place élargie');
+    assert.equal(
+      label({ ...SPOT, isWide: false, places: 1, distanceMeters: 1250 }),
+      '12 b Rue d&#39;Anjou, à 1,3 km, 1 place'
+    );
+  });
+
   test('selects through a native button that holds neither links nor headings', () => {
     const html = spotCardHtml(SPOT, false);
     assert.match(trigger(html), /^<button\s+type="button"/);

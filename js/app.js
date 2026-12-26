@@ -30,6 +30,8 @@ const locateLabel = document.getElementById('locate-label');
 const infoModal = document.getElementById('info-modal');
 const btnOpenInfo = document.getElementById('btn-open-info');
 const btnCloseInfo = document.getElementById('btn-close-info');
+// What an open modal window takes out of reach, virtual cursors of screen readers included.
+const behindModal = document.querySelectorAll('.skip-links, #app-shell, .mobile-view-toggle');
 
 let gpsRequest = null; // AbortController of the last click on « Me localiser »
 
@@ -139,8 +141,21 @@ function setTileStyle(style) {
   setPressedButtons('.tile-btn', (btn) => btn.dataset.tileStyle === style);
 }
 
+/** The target of a skip link may be in the view that a phone does not show. */
+function connectSkipLinks() {
+  document.querySelectorAll('[data-skip-view]').forEach((link) => {
+    link.addEventListener('click', (evt) => {
+      evt.preventDefault(); // the address keeps the search only
+      setMobileView(link.dataset.skipView);
+      document.querySelector(link.getAttribute('href')).focus();
+    });
+  });
+}
+
 function setInfoModalOpen(isOpen) {
   infoModal.hidden = !isOpen;
+  // Before the focus moves: an inert button refuses it.
+  behindModal.forEach((element) => element.toggleAttribute('inert', isOpen));
   (isOpen ? btnCloseInfo : btnOpenInfo).focus();
 }
 
@@ -153,6 +168,7 @@ function connectControls() {
   onEachClick('.filter-chip', ({ filter }) => setFilter(filter));
   onEachClick('.tile-btn', ({ tileStyle }) => setTileStyle(tileStyle));
   onEachClick('.mobile-toggle-btn', ({ mobileViewBtn }) => setMobileView(mobileViewBtn));
+  connectSkipLinks();
 
   btnOpenInfo.addEventListener('click', () => setInfoModalOpen(true));
   btnCloseInfo.addEventListener('click', () => setInfoModalOpen(false));

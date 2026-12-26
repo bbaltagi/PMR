@@ -92,10 +92,49 @@ describe('address search', () => {
     assert.equal(described(), null);
   });
 
-  test('a suggestion can be chosen with the mouse', async (t) => {
+  test('a suggestion can be chosen with the mouse, which leaves the focus in the field', async (t) => {
     const page = await openWithSuggestions(t);
-    await page.mouseDown('[data-ac-index="0"]');
+    const press = await page.mouseDown('[data-ac-index="0"]');
+    assert.equal(press.defaultPrevented, true);
+    assert.equal(isOpen(page), true);
+    await page.click('[data-ac-index="0"]');
     assert.equal(page.text('#search-origin-pill'), 'Gare de Lyon, 75012 Paris');
+  });
+
+  // VoiceOver, TalkBack, a virtual cursor or voice control send a click without any mouse press.
+  test('a click alone chooses a suggestion, as screen readers do', async (t) => {
+    const page = await openWithSuggestions(t);
+    await page.click('[data-ac-index="1"]');
+    assert.equal(page.text('#search-origin-pill'), 'Gare du Nord, 75010 Paris');
+  });
+
+  for (const [name, button] of [
+    ['middle', 1],
+    ['right', 2],
+  ]) {
+    test(`the ${name} mouse button chooses no suggestion`, async (t) => {
+      const page = await openWithSuggestions(t);
+      const origin = page.text('#search-origin-pill');
+      const press = await page.mouseDown('[data-ac-index="0"]', button);
+      assert.equal(press.defaultPrevented, false);
+      assert.equal(page.text('#search-origin-pill'), origin);
+    });
+  }
+
+  test('the arrows and a new text keep the same options on screen', async (t) => {
+    const page = await openWithSuggestions(t);
+    const options = page.findAll('[role="option"]');
+    const assertSameOptions = () => {
+      page.findAll('[role="option"]').forEach((option, index) => assert.equal(option, options[index]));
+    };
+    await page.press('#search-input', 'ArrowDown');
+    assertSameOptions();
+    assert.equal(options[1].classList.contains('is-active'), true);
+    assert.equal(options[0].classList.contains('is-active'), false);
+    await page.press('#search-input', 'ArrowUp');
+    page.type('gare du');
+    assertSameOptions();
+    assert.equal(options[0].getAttribute('aria-selected'), 'false');
   });
 
   test('Escape closes the suggestions and keeps the text', async (t) => {
@@ -178,7 +217,7 @@ describe('address search', () => {
   test('choosing a suggestion drops the request still waiting for the pause', async (t) => {
     const page = await openWithSuggestions(t);
     page.type('gare du');
-    await page.mouseDown('[data-ac-index="0"]');
+    await page.click('[data-ac-index="0"]');
     await page.wait(TYPING_PAUSE_MS);
     assert.equal(addressRequests(page).length, 1);
     assert.equal(isOpen(page), false);
