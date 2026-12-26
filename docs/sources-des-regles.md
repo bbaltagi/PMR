@@ -16,6 +16,7 @@ D'où vient chaque règle d'`AGENTS.md`. Sources consultées en décembre 2026.
 | `textContent` plutôt que `innerHTML`, données échappées | [OWASP, DOM based XSS Prevention](https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html) |
 | Couleurs définies une seule fois | [MDN, Using CSS custom properties](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties) |
 | Ni `!important` ni identifiant, classes avec tirets, sections commentées | [Google HTML/CSS Style Guide](https://google.github.io/styleguide/htmlcssguide.html) |
+| Variantes de classe notées `--` (`.badge--wide`) | [BEM, Naming](https://getbem.com/naming/) (les « modifiers ») |
 | Garder un focus visible | [MDN, outline](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/outline) ; [WCAG 2.2, Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) |
 | Tailles de texte en `rem` | [MDN, font-size](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/font-size) |
 | Notation et propriétés CSS | [stylelint-config-standard](https://github.com/stylelint/stylelint-config-standard) |

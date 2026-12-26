@@ -14,6 +14,12 @@ const STACKING = { standard: 100, wide: 250, selected: 700, origin: 800 };
 const FIT_PADDING_PX = 36; // keeps the radius away from the edges of the map
 const PAN_DURATION_S = 0.45;
 const STREET_ZOOM = 17; // close enough to see the outline of a spot on the road
+const INITIAL_ZOOM = 15;
+// The closest zoom used to fit a radius, depending on its size.
+const FIT_MAX_ZOOM = { upTo250m: 17, upTo500m: 16, wider: 15 };
+const SPOT_PIN_SIZE_PX = 34; // same size as .pmr-pin
+const ORIGIN_PIN_SIZE_PX = 22; // same size as .origin-pin
+const POPUP_PAN_PADDING_PX = 24; // room left around a popup when the map moves to show it
 const MOVED_AWAY_METERS = 160; // farther than this, offer to search the visible area
 const POPUP_WIDTH_PX = 290;
 const LAYOUT_DELAY_MS = 60; // lets the map become visible before measuring it
@@ -63,9 +69,9 @@ function createPinIcon(spot, isSelected) {
   return L.divIcon({
     className: 'pmr-pin-wrapper',
     html: `<div class="pmr-pin ${wideClass} ${selectedClass}">${WHEELCHAIR_SVG}${countBadge}</div>`,
-    iconSize: [34, 34],
-    iconAnchor: [17, 34],
-    popupAnchor: [0, -34],
+    iconSize: [SPOT_PIN_SIZE_PX, SPOT_PIN_SIZE_PX],
+    iconAnchor: [SPOT_PIN_SIZE_PX / 2, SPOT_PIN_SIZE_PX], // the tip, at the bottom centre
+    popupAnchor: [0, -SPOT_PIN_SIZE_PX],
   });
 }
 
@@ -73,8 +79,8 @@ function createOriginIcon(isGps) {
   return L.divIcon({
     className: 'origin-pin-wrapper',
     html: `<div class="origin-pin ${isGps ? '' : 'origin-pin--manual'}"><span class="origin-pin-pulse"></span><span class="origin-pin-core"></span></div>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
+    iconSize: [ORIGIN_PIN_SIZE_PX, ORIGIN_PIN_SIZE_PX],
+    iconAnchor: [ORIGIN_PIN_SIZE_PX / 2, ORIGIN_PIN_SIZE_PX / 2],
   });
 }
 
@@ -91,7 +97,7 @@ function createMap(containerId) {
   const animate = !prefersReducedMotion();
   const map = L.map(containerId, {
     center: [PARIS_CENTER.lat, PARIS_CENTER.lon],
-    zoom: 15,
+    zoom: INITIAL_ZOOM,
     zoomControl: false,
     preferCanvas: true,
     zoomAnimation: animate,
@@ -110,8 +116,8 @@ function createMap(containerId) {
  * Keeps the whole radius visible without zooming in too close on a small one.
  */
 function maxZoomForRadius(radiusMeters) {
-  if (radiusMeters <= 250) return 17;
-  return radiusMeters <= 500 ? 16 : 15;
+  if (radiusMeters <= 250) return FIT_MAX_ZOOM.upTo250m;
+  return radiusMeters <= 500 ? FIT_MAX_ZOOM.upTo500m : FIT_MAX_ZOOM.wider;
 }
 
 export class PmrMapController {
@@ -249,7 +255,7 @@ export class PmrMapController {
       marker.bindPopup(spotPopupHtml(spot), {
         minWidth: POPUP_WIDTH_PX - 1, // Leaflet adds 1px
         maxWidth: POPUP_WIDTH_PX - 1,
-        autoPanPadding: [24, 24],
+        autoPanPadding: [POPUP_PAN_PADDING_PX, POPUP_PAN_PADDING_PX],
       });
 
       marker.on('click', () => {

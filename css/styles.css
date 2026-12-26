@@ -84,6 +84,7 @@
   --shadow-origin: 0 2px 8px rgb(var(--ink-channels) / 35%);
   --shadow-pin: 0 4px 10px rgb(var(--ink-channels) / 32%);
   --shadow-pin-selected: 0 6px 16px rgb(var(--ink-channels) / 42%);
+  --shadow-card-selected: 0 0 0 2px var(--color-primary-soft), var(--shadow-sm);
   --halo-standard: 0 0 0 5px rgb(var(--primary-channels) / 25%);
   --halo-wide: 0 0 0 5px rgb(var(--wide-channels) / 26%);
 
@@ -660,7 +661,7 @@ button {
 .spot-card.is-selected {
   border-color: var(--color-primary);
   background: var(--bg-selected);
-  box-shadow: 0 0 0 2px var(--color-primary-soft), var(--shadow-sm);
+  box-shadow: var(--shadow-card-selected);
 }
 
 /* What the keyboard and screen readers use to select a spot. It covers the card, so that its focus

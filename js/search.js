@@ -76,16 +76,17 @@ function renderResults() {
   // The selected spot may have been filtered out.
   if (!visible.some((spot) => spot.id === state.selectedSpotId)) state.selectedSpotId = null;
 
-  showSpots(visible, { selectedSpotId: state.selectedSpotId, onSelectSpot: toggleSpot });
-  showDescription(
-    describeResults({ ...state, visible, loadedCount: state.allSpots.length }),
-    {
-      originLabel: state.origin.label,
-      remaining: countRemaining(state),
-      isLoadingMore: state.loadingMore,
-      onAction: runAction,
-    }
-  );
+  const description = describeResults({ ...state, visible, loadedCount: state.allSpots.length });
+  // An empty list shows why instead: rendering the spots first would be for nothing.
+  if (!description.emptyState) {
+    showSpots(visible, { selectedSpotId: state.selectedSpotId, onSelectSpot: toggleSpot });
+  }
+  showDescription(description, {
+    originLabel: state.origin.label,
+    remaining: countRemaining(state),
+    isLoadingMore: state.loadingMore,
+    onAction: runAction,
+  });
   mapController.renderSpots(visible, state.selectedSpotId);
 }
 
@@ -269,7 +270,7 @@ function applyRadius(meters) {
 }
 
 export function setRadius(meters) {
-  if (state.radiusMeters === meters) return;
+  if (state.radiusMeters === meters || !RADIUS_OPTIONS.includes(meters)) return;
   applyRadius(meters);
   searchAround(state.origin);
 }

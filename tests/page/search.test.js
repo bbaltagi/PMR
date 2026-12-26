@@ -450,3 +450,17 @@ describe('searching from the map', () => {
     assert.equal(page.text('#search-origin-pill'), 'Point sélectionné sur la carte');
   });
 });
+
+describe('changing the radius', () => {
+  test('ignores a radius that the page does not offer', async (t) => {
+    const page = await openWithSpots(t);
+    const button = page.find('[data-radius="1000"]');
+    button.dataset.radius = '333';
+    const before = page.lastRequest();
+
+    await page.click('[data-radius="333"]');
+
+    assert.equal(page.lastRequest(), before);
+    assert.equal(button.getAttribute('aria-pressed'), 'false');
+  });
+});
