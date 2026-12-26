@@ -9,7 +9,8 @@ const TYPING_PAUSE_MS = 220; // waits for a pause before asking the service
 const BLUR_DELAY_MS = 160; // lets a click on a suggestion happen before the list closes
 
 export class AddressSearch {
-  constructor({ onChoose, onNoResult, onError }) {
+  constructor({ onSubmit, onChoose, onNoResult, onError }) {
+    this.onSubmit = onSubmit;
     this.onChoose = onChoose;
     this.onNoResult = onNoResult;
     this.onError = onError;
@@ -159,6 +160,7 @@ export class AddressSearch {
     const query = this.input.value.trim();
     if (query.length < MIN_QUERY_LENGTH) return;
     evt.preventDefault();
+    this.onSubmit();
     let places;
     try {
       const pending = this.lookUp(query);
