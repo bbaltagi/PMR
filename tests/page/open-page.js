@@ -119,9 +119,10 @@ function setGlobals(t, values) {
 /**
  * Opens the page for one test. `search` is the query string, `gpsPermission` the choice
  * the user made before ('granted' | 'prompt' | 'denied'). To reload a page, open it again with
- * its `address()`, as the browser keeps the state of the history.
+ * its `address()`, as the browser keeps the state of the history. `resizeObserver` gives the
+ * page a ResizeObserver, which `map.resizeMap()` triggers.
  */
-export async function openPage(t, { search = '', historyState = null, gpsPermission = 'prompt', ignoreAborts = false, reducedMotion = false, withoutLeaflet = false } = {}) {
+export async function openPage(t, { search = '', historyState = null, gpsPermission = 'prompt', ignoreAborts = false, reducedMotion = false, withoutLeaflet = false, resizeObserver = false } = {}) {
   t.mock.timers.reset(); // left by a previous page of the same test
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { window } = new JSDOM(HTML, { url: `https://pmr.test/${search}` });
@@ -147,6 +148,7 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
     fetch: network.fetch,
     requestAnimationFrame: (callback) => callback(),
     CSS: { escape: (text) => text },
+    ResizeObserver: resizeObserver ? leaflet.ResizeObserver : undefined,
     L: withoutLeaflet ? undefined : leaflet.L,
   });
 

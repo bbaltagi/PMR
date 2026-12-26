@@ -79,7 +79,7 @@ describe('a spot chosen in the list, next to the map', () => {
     page.map.autoPanStart();
     page.map.endMove();
     assert.equal(page.find('#btn-search-area').hidden, true);
-    page.map.endMove(); // the user moves the map
+    page.map.drag(); // the user moves the map
     assert.equal(page.find('#btn-search-area').hidden, false);
   });
 });
@@ -199,14 +199,14 @@ describe('a window resized after a spot was chosen far from the search', () => {
     page.map.resizeWindow();
     assert.equal(openPopups(page).length, 1);
     assert.equal(page.find('#btn-search-area').hidden, true);
-    page.map.endMove(); // the user moves the map
+    page.map.drag(); // the user moves the map
     assert.equal(page.find('#btn-search-area').hidden, false);
   });
 
   test('offers it as soon as the user moves the map', async (t) => {
     const page = await openFarFromTheSearch(t);
     page.map.resizeWindow();
-    page.map.endMove(); // a drag or an arrow key, right after the resize
+    page.map.drag(); // a drag or an arrow key, right after the resize
     assert.equal(page.find('#btn-search-area').hidden, false);
   });
 });
