@@ -17,10 +17,16 @@ import {
   showDescription,
   showLoading,
   showLoadingMore,
+  showNextPage,
   showSelection,
   showSpots,
 } from './results-view.js';
-import { RADIUS_OPTIONS, countRemaining, describeResults } from './results.js';
+import {
+  RADIUS_OPTIONS,
+  countRemaining,
+  describeResults,
+  pickSpotToFocus,
+} from './results.js';
 import { describeOrigin } from './startup.js';
 import { setPressedButtons } from './ui.js';
 
@@ -173,11 +179,11 @@ export async function searchAround(request) {
     loadingMore: false,
   });
 
-  if (!keepBanner) hideBanner();
   updateUrlParams();
   mapController.setOrigin(state.origin, { radiusMeters: state.radiusMeters, fitToRadius });
   mapController.renderSpots([], null);
   showLoading(label);
+  if (!keepBanner) hideBanner(); // after: the focus may leave it for the summary of this search
 
   try {
     const { totalCount, receivedCount, spots } = await fetchPage(0, signal);
@@ -237,6 +243,7 @@ export async function loadMoreSpots() {
   state.loadingMore = true;
   showLoadingMore();
   const { signal } = currentSearch;
+  let shownIds; // the spots listed when the page arrives
 
   try {
     const { receivedCount, spots } = await fetchPage(state.receivedCount, signal);
@@ -244,6 +251,7 @@ export async function loadMoreSpots() {
     state.receivedCount += receivedCount;
     // An empty page is the end, whatever total was announced: asking again would not progress.
     if (!receivedCount) state.totalCount = state.receivedCount;
+    shownIds = new Set(getFilteredSpots().map((spot) => spot.id));
     const knownIds = new Set(state.allSpots.map((spot) => spot.id));
     state.allSpots.push(...spots.filter((spot) => !knownIds.has(spot.id)));
   } catch {
@@ -251,7 +259,10 @@ export async function loadMoreSpots() {
     notify('Erreur lors du chargement des emplacements suivants');
   }
   state.loadingMore = false;
-  renderResults();
+  const spotId = shownIds
+    ? pickSpotToFocus(shownIds, getFilteredSpots(), countRemaining(state) > 0)
+    : null; // after a failure, the button stays
+  showNextPage(spotId, renderResults);
 }
 
 /* ==========================================================================

@@ -7,6 +7,7 @@ import { describeRemaining } from './messages.js';
 import { prefersReducedMotion } from './motion.js';
 import { LOADING_LIST_BUTTON } from './results.js';
 import {
+  focusFirst,
   hideStatusBanner,
   markSelectedSpot,
   renderEmptyState,
@@ -14,12 +15,15 @@ import {
   renderSpotsList,
   showStatusBanner,
   showToast,
+  updateKeepingFocus,
 } from './ui.js';
 
 const statusBanner = document.getElementById('status-banner');
 const resultsCountEl = document.getElementById('results-count');
 const searchOriginPill = document.getElementById('search-origin-pill');
 const spotsListEl = document.getElementById('spots-list');
+const listContainer = spotsListEl.parentElement; // the list and the « load more » button
+const mapEl = document.getElementById('map');
 const loadMoreWrap = document.getElementById('load-more-wrap');
 const btnLoadMore = document.getElementById('btn-load-more');
 const btnSearchArea = document.getElementById('btn-search-area');
@@ -32,12 +36,24 @@ export function notify(text) {
   showToast(toastEl, text);
 }
 
+/**
+ * Where the focus goes when a search takes away the button that had it: the summary of the
+ * results, or the chosen radius when the style sheet hides them (map view on a phone).
+ */
+function focusResults() {
+  focusFirst([resultsCountEl, document.querySelector('.radius-btn[aria-pressed="true"]')]);
+}
+
 export function showBanner(options) {
-  showStatusBanner(statusBanner, options);
+  updateKeepingFocus(statusBanner, () => showStatusBanner(statusBanner, options), focusResults);
 }
 
 export function hideBanner() {
-  hideStatusBanner(statusBanner);
+  updateKeepingFocus(statusBanner, () => hideStatusBanner(statusBanner), focusResults);
+}
+
+function updateList(update) {
+  updateKeepingFocus(spotsListEl, update, focusResults);
 }
 
 export function offerAreaSearch() {
@@ -45,17 +61,53 @@ export function offerAreaSearch() {
 }
 
 export function showLoading(originLabel) {
-  btnSearchArea.hidden = true;
-  loadMoreWrap.hidden = true;
-  showListButton(LOADING_LIST_BUTTON);
-  renderLoadingSkeletons(spotsListEl);
+  // Set first: the focus may move there, and screen readers read it.
   resultsCountEl.textContent = 'Recherche des places PMR…';
   searchOriginPill.textContent = originLabel;
+  showListButton(LOADING_LIST_BUTTON);
+  // The button is on the map: the focus stays there.
+  updateKeepingFocus(
+    btnSearchArea,
+    () => {
+      btnSearchArea.hidden = true;
+    },
+    () => mapEl.focus()
+  );
+  updateKeepingFocus(
+    listContainer,
+    () => {
+      loadMoreWrap.hidden = true;
+      renderLoadingSkeletons(spotsListEl);
+    },
+    focusResults
+  );
+}
+
+/** `disabled` would take the focus away from the button: js/search.js ignores a second request. */
+function setLoadMoreUnavailable(isUnavailable) {
+  if (isUnavailable) btnLoadMore.setAttribute('aria-disabled', 'true');
+  else btnLoadMore.removeAttribute('aria-disabled');
 }
 
 export function showLoadingMore() {
-  btnLoadMore.disabled = true;
+  setLoadMoreUnavailable(true);
   btnLoadMore.textContent = 'Chargement…';
+}
+
+/**
+ * Runs `render`, which shows the answer of « load more ». If the button still has the focus,
+ * it goes to the spot `spotId`; without one, it stays on the button while it is shown.
+ */
+export function showNextPage(spotId, render) {
+  const wasOnButton = document.activeElement === btnLoadMore;
+  render();
+  if (!wasOnButton) return;
+  if (spotId) {
+    findCard(spotId).querySelector('.spot-card-trigger').focus({ preventScroll: true });
+    scrollToSpot(spotId);
+  } else if (loadMoreWrap.hidden) {
+    focusResults();
+  }
 }
 
 async function copyAddress(address) {
@@ -68,15 +120,20 @@ async function copyAddress(address) {
 }
 
 export function showSpots(spots, { selectedSpotId, onSelectSpot }) {
-  renderSpotsList(spotsListEl, spots, { selectedSpotId, onSelectSpot, onCopyAddress: copyAddress });
+  const options = { selectedSpotId, onSelectSpot, onCopyAddress: copyAddress };
+  updateList(() => renderSpotsList(spotsListEl, spots, options));
 }
 
 export function showSelection(selectedSpotId) {
   markSelectedSpot(spotsListEl, selectedSpotId);
 }
 
+function findCard(spotId) {
+  return spotsListEl.querySelector(`[data-spot-id="${CSS.escape(spotId)}"]`);
+}
+
 export function scrollToSpot(spotId) {
-  const card = spotsListEl.querySelector(`[data-spot-id="${CSS.escape(spotId)}"]`);
+  const card = findCard(spotId);
   card?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
 }
 
@@ -89,7 +146,9 @@ export function showDescription(description, { originLabel, remaining, isLoading
   searchOriginPill.textContent = originLabel;
   searchOriginPill.title = originLabel;
   showListButton({ listCount, listLabel });
-  if (emptyState) renderEmptyState(spotsListEl, emptyState, () => onAction(emptyState.action));
+  if (emptyState) {
+    updateList(() => renderEmptyState(spotsListEl, emptyState, () => onAction(emptyState.action)));
+  }
   showRemaining(remaining, isLoadingMore);
   announce(announcement);
 }
@@ -113,7 +172,7 @@ function showRemaining(count, isLoadingMore) {
   loadMoreWrap.hidden = count <= 0;
   if (count <= 0) return;
   btnLoadMore.textContent = describeRemaining(count);
-  btnLoadMore.disabled = isLoadingMore;
+  setLoadMoreUnavailable(isLoadingMore);
 }
 
 /**

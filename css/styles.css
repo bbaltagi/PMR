@@ -90,6 +90,7 @@
 
   /* Stacking order, from the back to the front */
   --z-map: 1;
+  --z-map-focus: 1001; /* within the map: above the layers and controls of Leaflet, up to 1000 */
   --z-map-controls: 10;
   --z-sidebar: 20;
   --z-view-toggle: 40;
@@ -918,6 +919,10 @@ button {
   border-color: var(--color-primary);
 }
 
+.btn-secondary[aria-disabled='true'] {
+  cursor: progress;
+}
+
 .empty-state {
   padding: 32px 18px;
   text-align: center;
@@ -1001,6 +1006,18 @@ button {
   width: 100%;
   height: 100%;
   z-index: var(--z-map);
+}
+
+/* The focus ring of the map is drawn inside it, the edges of the window would clip it, and over
+   its tiles, which would hide it. */
+.map-canvas:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-map-focus);
+  outline: 3px solid var(--color-primary);
+  outline-offset: -3px;
+  pointer-events: none;
 }
 
 .map-floating-top {
@@ -1515,6 +1532,11 @@ button {
   /* Ensure list bottom doesn't get hidden under toggle pill */
   .spots-list-container {
     padding-bottom: calc(var(--view-toggle-top) + 12px);
+  }
+
+  /* A spot scrolled into view, as when it takes the focus, stops above that pill. */
+  .spot-card {
+    scroll-margin-bottom: calc(var(--view-toggle-top) + 12px);
   }
 
   /* In Map mode on mobile, collapse list & show full map */

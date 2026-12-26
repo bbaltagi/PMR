@@ -22,6 +22,17 @@ export function countRemaining({ totalCount, receivedCount }) {
 }
 
 /**
+ * Picks the spot to focus after a new page: the first one it adds to the list, else the last one
+ * when there is no further page. Returns null to stay on the « load more » button, or when the
+ * list is empty.
+ */
+export function pickSpotToFocus(shownIds, visible, hasMore) {
+  const added = visible.find((spot) => !shownIds.has(spot.id));
+  if (added) return added.id;
+  return hasMore ? null : (visible.at(-1)?.id ?? null);
+}
+
+/**
  * Describes the results on screen: `visible` holds the loaded spots that pass the filter.
  */
 export function describeResults(search) {

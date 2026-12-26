@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { describeResults } from '../js/results.js';
+import { describeResults, pickSpotToFocus } from '../js/results.js';
 
 const search = (overrides = {}) => ({
   visible: [{ places: 2 }, { places: 1 }],
@@ -102,5 +102,26 @@ describe('describeResults', () => {
   test('offers to go back to the centre of Paris from the largest radius', () => {
     const { emptyState } = describeResults(noSpot({ radiusMeters: 2000 }));
     assert.deepEqual(emptyState.action, { type: 'paris-center' });
+  });
+});
+
+describe('pickSpotToFocus', () => {
+  const spots = [{ id: 'A' }, { id: 'B' }, { id: 'C' }];
+
+  test('picks the first spot that the new page adds', () => {
+    assert.equal(pickSpotToFocus(new Set(['A']), spots, false), 'B');
+    assert.equal(pickSpotToFocus(new Set(['A', 'B']), spots, true), 'C');
+  });
+
+  test('picks the last spot when nothing is added and no page remains', () => {
+    assert.equal(pickSpotToFocus(new Set(['A', 'B', 'C']), spots, false), 'C');
+  });
+
+  test('picks none when nothing is added and more pages remain', () => {
+    assert.equal(pickSpotToFocus(new Set(['A', 'B', 'C']), spots, true), null);
+  });
+
+  test('picks none when the list is empty', () => {
+    assert.equal(pickSpotToFocus(new Set(), [], false), null);
   });
 });

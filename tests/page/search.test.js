@@ -287,7 +287,7 @@ describe('loading more spots', () => {
     const page = await openWithSpots(t, [WIDE, STANDARD], 3);
     assert.match(page.text('#btn-load-more'), /\(1 restant\)/);
     await page.click('#btn-load-more');
-    assert.equal(page.find('#btn-load-more').disabled, true);
+    assert.equal(page.find('#btn-load-more').getAttribute('aria-disabled'), 'true');
     assert.equal(page.lastRequest().params.get('offset'), '2');
 
     await page.replyWith([STANDARD, record('C')], 3);
@@ -342,14 +342,16 @@ describe('loading more spots', () => {
     await page.lastRequest().fail();
     assert.match(page.text('#toast'), /Erreur lors du chargement/);
     assert.deepEqual(idsOf(page), ['A']);
-    assert.equal(page.find('#btn-load-more').disabled, false);
+    assert.equal(page.find('#btn-load-more').hasAttribute('aria-disabled'), false);
   });
 
   test('cannot be asked twice, even after a change of filter', async (t) => {
     const page = await openWithSpots(t, [WIDE, STANDARD], 3);
     await page.click('#btn-load-more');
     await page.click('[data-filter="wide"]');
-    assert.equal(page.find('#btn-load-more').disabled, true);
+    assert.equal(page.find('#btn-load-more').getAttribute('aria-disabled'), 'true');
+    await page.click('#btn-load-more');
+    assert.equal(page.requests.length, 2);
   });
 });
 

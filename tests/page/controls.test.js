@@ -21,7 +21,7 @@ async function chooseAddress(page) {
 
 function assertGpsButtonIdle(page) {
   assert.equal(page.text('#btn-locate'), 'Me localiser');
-  assert.equal(page.find('#btn-locate').disabled, false);
+  assert.equal(page.find('#btn-locate').hasAttribute('aria-disabled'), false);
 }
 
 describe('GPS', () => {
@@ -30,11 +30,11 @@ describe('GPS', () => {
     page.type('ga');
     await page.click('#btn-locate');
     assert.equal(page.text('#btn-locate'), 'Localisation en cours…');
-    assert.equal(page.find('#btn-locate').disabled, true);
+    assert.equal(page.find('#btn-locate').getAttribute('aria-disabled'), 'true');
 
     await page.gps.locate(...PARIS);
     assert.equal(page.text('#btn-locate'), 'Me localiser');
-    assert.equal(page.find('#btn-locate').disabled, false);
+    assert.equal(page.find('#btn-locate').hasAttribute('aria-disabled'), false);
     assert.equal(page.text('#search-origin-pill'), 'Ma position GPS');
     assert.match(page.lastRequest().params.get('where'), /POINT\(2.330000 48.870000\)/);
     assert.equal(page.find('#search-input').value, '');
@@ -45,7 +45,7 @@ describe('GPS', () => {
     await page.click('#btn-locate');
     await page.gps.refuse();
     assert.match(page.text('#status-banner'), /Accès à la géolocalisation refusé/);
-    assert.equal(page.find('#btn-locate').disabled, false);
+    assert.equal(page.find('#btn-locate').hasAttribute('aria-disabled'), false);
   });
 
   test('outside Paris, explains why and shows the centre of Paris', async (t) => {
@@ -122,7 +122,7 @@ describe('GPS', () => {
 
       await reply(lookup);
       assert.equal(page.find('#toast').classList.contains('is-visible'), false);
-      assert.equal(page.find('#btn-locate').disabled, true);
+      assert.equal(page.find('#btn-locate').getAttribute('aria-disabled'), 'true');
 
       await page.gps.locate(...PARIS);
       assert.equal(page.text('#search-origin-pill'), 'Ma position GPS');
@@ -138,7 +138,7 @@ describe('GPS', () => {
 
     await page.gps.requests[0].refuse();
     assert.equal(page.text('#btn-locate'), 'Localisation en cours…');
-    assert.equal(page.find('#btn-locate').disabled, true);
+    assert.equal(page.find('#btn-locate').getAttribute('aria-disabled'), 'true');
     assert.equal(page.find('#status-banner').hidden, true);
 
     await page.gps.locate(...PARIS);

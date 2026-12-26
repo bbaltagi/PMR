@@ -45,7 +45,9 @@ const addressSearch = new AddressSearch({
    ========================================================================== */
 function setLocateLoading(isLoading) {
   btnLocate.classList.toggle('is-loading', isLoading);
-  btnLocate.disabled = isLoading;
+  // Not `disabled`, which would take the focus away from the button.
+  if (isLoading) btnLocate.setAttribute('aria-disabled', 'true');
+  else btnLocate.removeAttribute('aria-disabled');
   locateLabel.textContent = isLoading ? 'Localisation en cours…' : 'Me localiser';
 }
 
@@ -58,6 +60,7 @@ function abandonGpsRequest() {
 }
 
 async function locateUser() {
+  if (btnLocate.getAttribute('aria-disabled') === 'true') return; // already locating
   addressSearch.close(); // an address still being looked up must not replace the position
   gpsRequest = new AbortController();
   const { signal } = gpsRequest;
