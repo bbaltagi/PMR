@@ -77,6 +77,7 @@ class PmrMapController {
 
   /**
    * `controls` are the elements floating over the map: `topControls` and `bottomControls`.
+   * `onSelectSpot` receives the spot whose popup the user opens, or `null` when they close it.
    * `onFocusLost` is called when the marker that had the focus, or its popup, leaves the map.
    */
   constructor(containerId, { controls, onSelectSpot, onMapMovedAway, onMapClickSearch, onFocusLost }) {
@@ -88,7 +89,9 @@ class PmrMapController {
 
     this.map = createMap(containerId);
 
-    this.zoomControl = L.control.zoom({ position: 'bottomright' }).addTo(this.map);
+    this.zoomControl = L.control
+      .zoom({ position: 'bottomright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' })
+      .addTo(this.map);
 
     this.tileLayers = {
       osm: L.tileLayer(TILE_LAYERS.osm.url, TILE_LAYERS.osm.options),
@@ -108,7 +111,8 @@ class PmrMapController {
       manualOrigin: readColor('--color-manual-origin'),
     };
     this.spotMarkers = new SpotMarkers(this.markersLayer, {
-      onClick: (spotId) => this.onSelectSpot?.(spotId, { fromMap: true }),
+      onPopupOpen: (spotId) => this.followOpenedPopup(spotId),
+      onPopupClose: (spotId) => this.followClosedPopup(spotId),
       onPopupContent: (popup) =>
         fitPopup(popup, {
           ...this.controls,
@@ -152,6 +156,16 @@ class PmrMapController {
     this.map.on('zoomend', () => {
       this.renderVisiblePolygons();
     });
+  }
+
+  followOpenedPopup(spotId) {
+    this.pendingPopupId = null; // or it would open again, over what the user did with it
+    if (spotId !== this.selectedSpotId) this.onSelectSpot?.(spotId);
+  }
+
+  /** The app closes a popup only after the selection has left its spot: this one is the user's. */
+  followClosedPopup(spotId) {
+    if (spotId === this.selectedSpotId) this.onSelectSpot?.(null);
   }
 
   offerIfMovedAway() {

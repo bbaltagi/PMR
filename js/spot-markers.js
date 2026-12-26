@@ -2,11 +2,11 @@
  * The markers of the spots on the map: their pin, their place in the stack and their popup.
  */
 
-import { formatPlaces } from './format.js';
-import { spotPinHtml, spotPopupHtml } from './templates.js';
+import { connectKeyboard, labelPopup } from './popup-keyboard.js';
+import { spotMarkerTitle, spotPinHtml, spotPopupHtml } from './templates.js';
 
 // Stacking order of the markers, from bottom to top.
-export const STACKING = { standard: 100, wide: 250, selected: 700, origin: 800 };
+export const STACKING = { standard: 100, wide: 250, selected: 700, focused: 750, origin: 800 };
 const SPOT_PIN_SIZE_PX = 34; // same size as .pmr-pin
 const POPUP_WIDTH_PX = 290;
 
@@ -20,7 +20,9 @@ function createPinIcon(spot, isSelected) {
   });
 }
 
-function stackingOrder(spot, isSelected) {
+function stackingOrder(spot, { isSelected, isFocused }) {
+  // Above its neighbours, or they would hide its focus ring.
+  if (isFocused) return STACKING.focused;
   if (isSelected) return STACKING.selected;
   return spot.isWide ? STACKING.wide : STACKING.standard;
 }
@@ -34,15 +36,18 @@ function holdsFocus(marker) {
 
 export class SpotMarkers {
   /**
-   * `layer` is the Leaflet group that holds the markers. `onClick` receives the id of the spot
-   * clicked, `onPopupContent` the popup that is about to be sized.
+   * `layer` is the Leaflet group that holds the markers. `onPopupOpen` and `onPopupClose` receive
+   * the id of the spot, however its popup was opened or closed; `onPopupContent` the popup that
+   * is about to be sized.
    */
-  constructor(layer, { onClick, onPopupContent }) {
+  constructor(layer, { onPopupOpen, onPopupClose, onPopupContent }) {
     this.layer = layer;
-    this.onClick = onClick;
+    this.onPopupOpen = onPopupOpen;
+    this.onPopupClose = onPopupClose;
     this.onPopupContent = onPopupContent;
     this.markersById = new Map();
     this.spotsById = new Map();
+    this.selectedId = null;
   }
 
   /**
@@ -52,6 +57,7 @@ export class SpotMarkers {
    */
   show(spots, selectedSpotId) {
     const losesFocus = this.removeExcept(spots);
+    this.selectedId = selectedSpotId;
     for (const spot of spots) {
       if (!this.markersById.has(spot.id)) this.add(spot, spot.id === selectedSpotId);
     }
@@ -76,8 +82,8 @@ export class SpotMarkers {
   add(spot, isSelected) {
     const marker = L.marker([spot.lat, spot.lon], {
       icon: createPinIcon(spot, isSelected),
-      zIndexOffset: stackingOrder(spot, isSelected),
-      title: `${spot.addressLine} (${formatPlaces(spot.places)})`,
+      zIndexOffset: stackingOrder(spot, { isSelected }),
+      title: spotMarkerTitle(spot),
     });
 
     marker.bindPopup(spotPopupHtml(spot), {
@@ -86,20 +92,39 @@ export class SpotMarkers {
     });
     const popup = marker.getPopup();
     // Fired before Leaflet sizes the popup and moves the map to it, however it was opened.
-    popup.on('contentupdate', () => this.onPopupContent(popup));
+    popup.on('contentupdate', () => {
+      labelPopup(popup, marker.options.title);
+      this.onPopupContent(popup);
+    });
 
-    marker.on('click', () => this.onClick(spot.id));
+    marker.on('popupopen', () => this.onPopupOpen(spot.id));
+    marker.on('popupclose', () => this.onPopupClose(spot.id));
 
     marker.addTo(this.layer);
+    connectKeyboard(marker);
+    this.restackOnFocus(spot, marker);
     this.markersById.set(spot.id, marker);
     this.spotsById.set(spot.id, spot);
+  }
+
+  restackOnFocus(spot, marker) {
+    const element = marker.getElement();
+    const restack = (isFocused) => {
+      const isSelected = spot.id === this.selectedId;
+      marker.setZIndexOffset(stackingOrder(spot, { isSelected, isFocused }));
+    };
+    element.addEventListener('focus', () => restack(true));
+    element.addEventListener('blur', () => restack(false));
   }
 
   highlight(spotId, isSelected) {
     const spot = this.spotsById.get(spotId);
     if (!spot) return;
     const marker = this.markersById.get(spotId);
+    if (isSelected) this.selectedId = spotId;
+    else if (this.selectedId === spotId) this.selectedId = null;
     marker.setIcon(createPinIcon(spot, isSelected));
-    marker.setZIndexOffset(stackingOrder(spot, isSelected));
+    const isFocused = marker.getElement() === document.activeElement;
+    marker.setZIndexOffset(stackingOrder(spot, { isSelected, isFocused }));
   }
 }

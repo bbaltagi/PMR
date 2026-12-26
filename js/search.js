@@ -56,7 +56,7 @@ export const mapController = createMapController('map', {
   },
   onSelectSpot: (spotId) => {
     selectSpot(spotId, { panToSpot: false, openPopup: false });
-    scrollToSpot(spotId);
+    if (spotId) scrollToSpot(spotId);
   },
   onMapMovedAway: offerAreaSearch,
   onFocusLost: focusMap,

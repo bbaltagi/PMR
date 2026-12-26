@@ -44,6 +44,7 @@ const LAYERS = [
   'tile-layers',
   'motion',
   'popup-fit',
+  'popup-keyboard',
   'spot-markers',
   'missing-map',
   'map',

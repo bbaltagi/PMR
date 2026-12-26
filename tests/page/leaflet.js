@@ -5,10 +5,43 @@ const POPUP_FADE_MS = 200; // a closed popup stays in the page until it has fade
 function createMapElement(className, html = '') {
   const element = globalThis.document.createElement('div');
   element.className = className;
-  element.tabIndex = 0;
   element.innerHTML = html;
   globalThis.document.getElementById('map').append(element);
   return element;
+}
+
+/** The popup of a marker: its content, then its close button, as Leaflet orders them. */
+function createPopupElement(html, onClose) {
+  const element = createMapElement(
+    'leaflet-popup',
+    `<div class="leaflet-popup-content-wrapper"><div class="leaflet-popup-content">${html}</div></div>
+    <a class="leaflet-popup-close-button" role="button" aria-label="Close popup" href="#close">×</a>`
+  );
+  element.querySelector('.leaflet-popup-close-button').addEventListener('click', (evt) => {
+    evt.preventDefault();
+    onClose();
+  });
+  return element;
+}
+
+/** As Leaflet does, a popup leaves the page at once, or once faded out; then it says so. */
+function createPopup(marker, map, options) {
+  const popup = {
+    options: { ...options },
+    handlers: {},
+    getElement: () => popup.element,
+    isOpen: () => marker.isPopupOpen,
+    on: (event, handler) => {
+      popup.handlers[event] = handler;
+    },
+    onRemove: () => {
+      const { element } = popup;
+      if (map.options.fadeAnimation === false) element.remove();
+      else setTimeout(() => element.remove(), POPUP_FADE_MS);
+      marker.fire('popupclose');
+    },
+  };
+  return popup;
 }
 
 /**
@@ -29,6 +62,7 @@ export function createLeaflet() {
     mapHandlers.moveend();
   };
   let zoomButtons; // made with the map, once the page is there
+  let zoomOptions;
   const openedPopups = []; // in order, with the options they were opened with
   const size = { width: 860, height: 800, hidden: false };
   let zoom = 15;
@@ -108,26 +142,26 @@ export function createLeaflet() {
   };
 
   const createMarker = (position, options) => {
+    const handlers = {};
     const marker = layer({
       title: options.title,
       options,
       isPopupOpen: false,
       bindPopup: (html, popupOptions) => {
         marker.popupHtml = html;
-        const handlers = {};
-        marker.popup = {
-          options: { ...popupOptions },
-          handlers,
-          getElement: () => marker.popup.element,
-          on: (event, handler) => {
-            handlers[event] = handler;
-          },
-        };
+        marker.popup = createPopup(marker, map, popupOptions);
       },
       getPopup: () => marker.popup,
       on: (event, handler) => {
-        marker[event] = handler;
+        handlers[event] = [...(handlers[event] ?? []), handler];
       },
+      fire: (event) => handlers[event]?.forEach((handler) => handler()),
+      // A click or a tap: Leaflet opens or closes the popup of the marker.
+      click: () => {
+        marker.togglePopup();
+        marker.fire('click');
+      },
+      togglePopup: () => (marker.isPopupOpen ? marker.closePopup() : marker.openPopup()),
       setIcon: (icon) => {
         marker.icon = icon;
       },
@@ -136,30 +170,29 @@ export function createLeaflet() {
       },
       onAdd: () => {
         if (options.icon.className !== 'pmr-pin-wrapper') return;
-        marker.element = createMapElement(options.icon.className);
+        marker.element = createMapElement(options.icon.className, options.icon.html);
         marker.element.title = options.title;
+        marker.element.tabIndex = 0;
+        marker.element.setAttribute('role', 'button');
       },
       onRemove: () => {
-        marker.closePopup();
         marker.element?.remove();
+        marker.element = null;
+        marker.closePopup();
       },
       getElement: () => marker.element,
       closePopup: () => {
         if (!marker.isPopupOpen) return;
+        marker.popup.onRemove(map);
         marker.isPopupOpen = false;
-        const { element } = marker.popup;
-        if (map.options.fadeAnimation === false) element.remove();
-        else setTimeout(() => element.remove(), POPUP_FADE_MS);
       },
       openPopup: () => {
         map.closePopup();
         marker.isPopupOpen = true;
-        marker.popup.element = createMapElement(
-          'leaflet-popup',
-          `<a class="leaflet-popup-close-button" href="#close">×</a>${marker.popupHtml}`
-        );
+        marker.popup.element = createPopupElement(marker.popupHtml, marker.closePopup);
         openedPopups.push(marker);
         marker.popup.handlers.contentupdate?.(); // Leaflet fires it before sizing the popup
+        marker.fire('popupopen');
         if (pansAtOnce) {
           mapHandlers.autopanstart();
           mapHandlers.moveend();
@@ -181,7 +214,8 @@ export function createLeaflet() {
         return map;
       },
       control: {
-        zoom: () => {
+        zoom: (options) => {
+          zoomOptions = options;
           zoomButtons = globalThis.document.createElement('div');
           return layer({ getContainer: () => zoomButtons });
         },
@@ -223,6 +257,9 @@ export function createLeaflet() {
       isPanning = true;
     },
     zoomButtons: () => zoomButtons,
+    zoomOptions: () => zoomOptions,
+    // A click on the map itself closes the open popup.
+    click: () => map.closePopup(),
     endMove: () => mapHandlers.moveend(),
     autoPanStart: () => mapHandlers.autopanstart(),
     resizeWindow: () => globalThis.window.dispatchEvent(new globalThis.window.Event('resize')),

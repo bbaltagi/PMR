@@ -141,7 +141,7 @@ describe('spotPinHtml', () => {
   test('marks wide and selected pins and shows the place count only above one', () => {
     const wideSelected = spotPinHtml(SPOT, true);
     assert.match(wideSelected, /class="pmr-pin pmr-pin--wide pmr-pin--selected"/);
-    assert.match(wideSelected, /class="pmr-pin-count" title="2 places">2</);
+    assert.match(wideSelected, /class="pmr-pin-count" aria-hidden="true">2</);
 
     const singleStandard = spotPinHtml({ ...SPOT, isWide: false, places: 1 }, false);
     assert.doesNotMatch(singleStandard, /pmr-pin--wide|pmr-pin--selected|pmr-pin-count/);
