@@ -1517,6 +1517,15 @@ button {
     color: var(--text-primary);
   }
 
+  /* Above the toggle pill, which ends 68px from the bottom. Without an explicit width, a box
+     placed at left: 50% wraps its text in half of the screen. */
+  .toast {
+    bottom: 80px;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+  }
+
   /* Keep Leaflet zoom controls and attribution clear of the floating toggle pill */
   .leaflet-bottom.leaflet-right {
     bottom: 68px;
