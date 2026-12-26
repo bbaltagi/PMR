@@ -5,6 +5,7 @@ const SIZE_DEBOUNCE_MS = 200; // Leaflet's own delay after a resize of the windo
  */
 export function createLeaflet() {
   let sizeTimer;
+  let pansAtOnce = false;
   const layerGroups = [];
   const mapHandlers = {};
   const view = { lat: 48.86, lng: 2.34 };
@@ -84,7 +85,7 @@ export function createLeaflet() {
         clearTimeout(sizeTimer);
         sizeTimer = setTimeout(() => mapHandlers.moveend(), SIZE_DEBOUNCE_MS);
       } else mapHandlers.moveend();
-      mapHandlers.resize();
+      mapHandlers.resize?.();
     },
   };
 
@@ -117,6 +118,10 @@ export function createLeaflet() {
         marker.isPopupOpen = true;
         openedPopups.push(marker);
         marker.popup.handlers.contentupdate?.(); // Leaflet fires it before sizing the popup
+        if (pansAtOnce) {
+          mapHandlers.autopanstart();
+          mapHandlers.moveend();
+        }
       },
     });
     marker.icon = options.icon;
@@ -158,6 +163,10 @@ export function createLeaflet() {
     moves,
     options: () => map.options,
     autoPan: () => map.panBy([0, -40]),
+    // With reduced motion, a popup opened out of view moves the map before `openPopup` returns.
+    panPopupsAtOnce: () => {
+      pansAtOnce = true;
+    },
     openedPopups,
     startPan: () => {
       isPanning = true;

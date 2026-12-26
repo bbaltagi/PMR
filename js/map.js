@@ -147,8 +147,6 @@ export class PmrMapController {
       this.suppressMoveEvent = true;
     });
     window.addEventListener('resize', () => this.applyNewSize());
-    // A wider window may bring back a map that was hidden.
-    this.map.on('resize', () => this.showPendingPopup());
 
     // Long-press / right-click on map to search that exact location
     this.map.on('contextmenu', (evt) => {
@@ -186,14 +184,14 @@ export class PmrMapController {
   }
 
   invalidateSize() {
-    setTimeout(() => {
-      this.applyNewSize();
-      this.showPendingPopup(); // Leaflet tells nothing when the size has not changed
-    }, LAYOUT_DELAY_MS);
+    setTimeout(() => this.applyNewSize(), LAYOUT_DELAY_MS);
   }
 
   applyNewSize() {
     this.adjustView(() => this.map.invalidateSize());
+    // A wider window may bring back a map that was hidden. Once the adjustment is over: opening
+    // the popup may move the map at once.
+    this.showPendingPopup();
   }
 
   /** Runs a change of the view whose `moveend` events, fired at once, are not moves of the user. */

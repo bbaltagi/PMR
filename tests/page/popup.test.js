@@ -189,6 +189,20 @@ describe('a window resized after a spot was chosen far from the search', () => {
     assert.deepEqual(openPopups(page), [page.map.spotMarkers()[0]]);
   });
 
+  test('offers it after a popup opened by the resize moved the map at once', async (t) => {
+    const page = await openOnTheList(t);
+    page.map.endMove(); // the map centres on the search
+    await page.click(triggerOf('A'));
+    page.map.endMove(); // the map arrives on the spot
+    page.map.panPopupsAtOnce();
+    page.map.setHidden(false);
+    page.map.resizeWindow();
+    assert.equal(openPopups(page).length, 1);
+    assert.equal(page.find('#btn-search-area').hidden, true);
+    page.map.endMove(); // the user moves the map
+    assert.equal(page.find('#btn-search-area').hidden, false);
+  });
+
   test('offers it as soon as the user moves the map', async (t) => {
     const page = await openFarFromTheSearch(t);
     page.map.resizeWindow();
