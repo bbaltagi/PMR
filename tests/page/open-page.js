@@ -121,7 +121,7 @@ function setGlobals(t, values) {
  * the user made before ('granted' | 'prompt' | 'denied'). To reload a page, open it again with
  * its `address()`, as the browser keeps the state of the history.
  */
-export async function openPage(t, { search = '', historyState = null, gpsPermission = 'prompt', ignoreAborts = false, reducedMotion = false } = {}) {
+export async function openPage(t, { search = '', historyState = null, gpsPermission = 'prompt', ignoreAborts = false, reducedMotion = false, withoutLeaflet = false } = {}) {
   t.mock.timers.reset(); // left by a previous page of the same test
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { window } = new JSDOM(HTML, { url: `https://pmr.test/${search}` });
@@ -147,7 +147,7 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
     fetch: network.fetch,
     requestAnimationFrame: (callback) => callback(),
     CSS: { escape: (text) => text },
-    L: leaflet.L,
+    L: withoutLeaflet ? undefined : leaflet.L,
   });
 
   pageCount += 1;

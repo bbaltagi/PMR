@@ -144,24 +144,39 @@ function formatAddressLine({ typevoie, nomvoie, numvoie, compnumvoie, locnum }) 
   return `${isFacing ? 'Face au ' : ''}${number} ${street}`.trim();
 }
 
-function toNumberOrNull(value) {
+/**
+ * Reads a measure or a count, which is positive. `Number` reads null and '' as 0: no value.
+ */
+function toPositiveNumberOrNull(value) {
   const number = Number(value);
-  return Number.isFinite(number) ? number : null;
+  return Number.isFinite(number) && number > 0 ? number : null;
+}
+
+function countPlaces({ plarel, placal }) {
+  const places = toPositiveNumberOrNull(plarel) ?? toPositiveNumberOrNull(placal) ?? 1;
+  return Math.max(1, Math.round(places));
+}
+
+function isWideSpot(regpar) {
+  // Without its accents: "Élargi" is written with or without them.
+  const plain = String(regpar ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '');
+  return plain.toLowerCase().includes('elarg');
 }
 
 /**
- * Normalizes a raw record, or returns null when it has no usable coordinates.
+ * Normalizes a raw record, or returns null when it is not a record with usable coordinates.
  * `index` makes the id unique when the record has none.
  */
 export function normalizeSpot(record, origin, index) {
-  const { lat, lon } = record.geo_point_2d ?? {};
+  const { lat, lon } = record?.geo_point_2d ?? {};
   if (typeof lat !== 'number' || typeof lon !== 'number') return null;
 
   const arrondissement = parseArrondissement(record.arrond);
   const addressLine = formatAddressLine(record);
 
   return {
-    id: record.id_old || `pmr-${formatCoordinate(lat)}-${formatCoordinate(lon)}-${index}`,
+    // A string, as the page reads it back from the card of the spot.
+    id: String(record.id_old || `pmr-${formatCoordinate(lat)}-${formatCoordinate(lon)}-${index}`),
     lat,
     lon,
     distanceMeters: haversineMeters(origin, { lat, lon }),
@@ -169,15 +184,15 @@ export function normalizeSpot(record, origin, index) {
     arrondissementLabel: formatArrondissement(arrondissement),
     arrondissement: record.arrond,
     fullAddress: `${addressLine}, ${formatPostalCode(arrondissement)} Paris`,
-    places: Math.max(1, Number(record.plarel) || Number(record.placal) || 1),
+    places: countPlaces(record),
     regpar: record.regpar || 'GIG/GIC Standard',
-    isWide: Boolean(record.regpar?.toLowerCase().includes('elarg')),
+    isWide: isWideSpot(record.regpar),
     typsta: record.typsta || 'Non précisé',
     locsta: record.locsta || 'Voie publique',
     locnum: record.locnum || null,
     // Open Data Paris names spot length and width in meters `lon` and `lar` (not longitude).
-    lengthM: toNumberOrNull(record.lon),
-    widthM: toNumberOrNull(record.lar),
+    lengthM: toPositiveNumberOrNull(record.lon),
+    widthM: toPositiveNumberOrNull(record.lar),
     confsign: record.confsign || 'Non renseignée',
     isCompliant: record.confsign === 'Conforme',
     signhor: record.signhor || null,
@@ -185,4 +200,17 @@ export function normalizeSpot(record, origin, index) {
     datereleve: record.datereleve || null,
     geoShape: record.geo_shape || null,
   };
+}
+
+/**
+ * Normalizes a page of records, leaving out the unusable ones and the repeated ids.
+ * `offset` is the position of the page among the records of the search.
+ */
+export function parseSpots(records, origin, offset) {
+  const spots = new Map();
+  records.forEach((record, index) => {
+    const spot = normalizeSpot(record, origin, offset + index);
+    if (spot && !spots.has(spot.id)) spots.set(spot.id, spot);
+  });
+  return [...spots.values()];
 }

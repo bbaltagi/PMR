@@ -31,6 +31,7 @@ export function createLeaflet() {
   let zoomButtons; // made with the map, once the page is there
   const openedPopups = []; // in order, with the options they were opened with
   const size = { width: 860, height: 800, hidden: false };
+  let zoom = 15;
   const container = {
     get clientWidth() {
       return size.hidden ? 0 : size.width;
@@ -76,7 +77,7 @@ export function createLeaflet() {
       for (const marker of openedPopups) marker.closePopup();
     },
     getCenter: () => view,
-    getZoom: () => 15,
+    getZoom: () => zoom,
     distance: () => 500, // always far enough to offer a search in the visible area
     removeLayer: (removed) => {
       map.children = map.children.filter((child) => child !== removed);
@@ -187,7 +188,11 @@ export function createLeaflet() {
       },
       tileLayer: (url) => layer({ tileHost: new URL(url).hostname }),
       circle: () => layer(),
-      geoJSON: () => layer(),
+      // Leaflet reads the shape at once, and throws on one it cannot draw.
+      geoJSON: (shape) => {
+        if (shape.type !== 'Feature') throw new Error('Invalid GeoJSON object.');
+        return layer({ shape });
+      },
       divIcon: (options) => options,
       latLng: () => ({ toBounds: () => ({}) }),
       layerGroup: createLayerGroup,
@@ -202,6 +207,11 @@ export function createLeaflet() {
         .flatMap((group) => group.children)
         .filter((child) => child.icon?.className === 'origin-pin-wrapper'),
     moves,
+    polygons: () => layerGroups.flatMap((group) => group.children).filter((child) => child.shape),
+    zoomTo: (level) => {
+      zoom = level;
+      mapHandlers.zoomend();
+    },
     options: () => map.options,
     autoPan: () => map.panBy([0, -40]),
     // With reduced motion, a popup opened out of view moves the map before `openPopup` returns.

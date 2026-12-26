@@ -62,6 +62,32 @@ describe('GPS', () => {
     assert.equal(page.focused(), page.find('#search-input'));
   });
 
+  test('outside Paris after a search without a spot, keeps that search', async (t) => {
+    const page = await openPage(t, { search: '?lat=48.87&lon=2.33' });
+    await page.replyWith([]);
+    await page.replyWith([]); // the closest spot
+    const requestCount = page.requests.length;
+    await page.click('#btn-locate');
+    await page.gps.locate(...LYON);
+    assert.equal(page.requests.length, requestCount);
+    assert.equal(page.text('#search-origin-pill'), 'Position partagée');
+    assert.match(page.text('#status-banner'), /en dehors de Paris/);
+  });
+
+  test('outside Paris after a failed search, shows the centre of Paris', async (t) => {
+    const page = await openPage(t, { search: '?lat=48.87&lon=2.33' });
+    await page.lastRequest().fail();
+    await page.click('#btn-locate');
+    await page.gps.locate(...LYON);
+    assert.equal(page.text('#search-origin-pill'), 'Hôtel de Ville, Paris');
+  });
+
+  test('a shared link with coordinates outside the globe opens on the centre of Paris', async (t) => {
+    const page = await openPage(t, { search: '?lat=999&lon=999' });
+    assert.match(page.lastRequest().params.get('where'), /POINT\(2.352200 48.856600\)/);
+    assert.equal(page.text('#search-origin-pill'), 'Hôtel de Ville, Paris');
+  });
+
   const otherSearches = {
     'chose an address': chooseAddress,
     'right-clicked the map': async (page) => page.map.rightClick(48.85, 2.35),

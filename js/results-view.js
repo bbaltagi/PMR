@@ -19,6 +19,8 @@ import {
   updateKeepingFocus,
 } from './ui.js';
 
+const LOADING_MORE_LABEL = 'Chargement…';
+
 const statusBanner = document.getElementById('status-banner');
 const resultsCountEl = document.getElementById('results-count');
 const searchOriginPill = document.getElementById('search-origin-pill');
@@ -95,7 +97,7 @@ export function showLoading(originLabel) {
 
 export function showLoadingMore() {
   setButtonUnavailable(btnLoadMore, true); // js/search.js ignores a second request
-  btnLoadMore.textContent = 'Chargement…';
+  btnLoadMore.textContent = LOADING_MORE_LABEL;
 }
 
 /**
@@ -175,7 +177,7 @@ function showSummary({ count, text }) {
 function showRemaining(count, isLoadingMore) {
   loadMoreWrap.hidden = count <= 0;
   if (count <= 0) return;
-  btnLoadMore.textContent = describeRemaining(count);
+  btnLoadMore.textContent = isLoadingMore ? LOADING_MORE_LABEL : describeRemaining(count);
   setButtonUnavailable(btnLoadMore, isLoadingMore);
 }
 

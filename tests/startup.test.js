@@ -22,6 +22,17 @@ describe('pointToOpen', () => {
     }
   });
 
+  test('uses the default point for coordinates outside the globe', () => {
+    for (const search of ['lat=999&lon=999', 'lat=90.1&lon=2.33', 'lat=-91&lon=2.33', 'lat=48.87&lon=180.5', 'lat=48.87&lon=-181']) {
+      assert.equal(pointToOpen(params(search), null), null, search);
+    }
+  });
+
+  test('accepts coordinates on the very edge of the globe', () => {
+    const { lat, lon } = pointToOpen(params('lat=-90&lon=180'), null);
+    assert.deepEqual([lat, lon], [-90, 180]);
+  });
+
   test('a reload keeps a point chosen by the user, with its name', () => {
     assert.deepEqual(pointToOpen(params('lat=48.87&lon=2.33'), describeOrigin(CHOSEN)), CHOSEN);
   });

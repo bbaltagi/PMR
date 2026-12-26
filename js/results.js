@@ -84,13 +84,28 @@ function describeFailure() {
 }
 
 /**
+ * The filter only saw the loaded spots: it says nothing about those still to be loaded.
+ */
+function describeFilteredOut(loadedCount, remaining) {
+  if (!remaining) {
+    return `${formatCount(loadedCount, ...SPOT_WORDS)} PMR ${agree(loadedCount, 'existe', 'existent')} dans ce rayon, mais aucun ne correspond au filtre actif.`;
+  }
+  const none =
+    loadedCount === 1
+      ? 'Le seul emplacement PMR chargé ne correspond pas'
+      : `Aucun des ${formatCount(loadedCount, ...SPOT_WORDS)} PMR chargés ne correspond`;
+  return `${none} au filtre actif. D’autres restent à charger.`;
+}
+
+/**
  * Explains an empty list and suggests the next step: `action` names it, for the caller to run.
  */
-function describeNoResult({ loadedCount, filter, radiusMeters }) {
+function describeNoResult(search) {
+  const { loadedCount, filter, radiusMeters } = search;
   if (loadedCount > 0 && filter !== 'all') {
     return {
       title: 'Aucune place avec ce filtre',
-      message: `${formatCount(loadedCount, ...SPOT_WORDS)} PMR ${agree(loadedCount, 'existe', 'existent')} dans ce rayon, mais aucun ne correspond au filtre actif.`,
+      message: describeFilteredOut(loadedCount, countRemaining(search)),
       actionLabel: 'Afficher toutes les places',
       action: { type: 'clear-filter' },
     };

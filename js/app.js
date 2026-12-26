@@ -181,14 +181,21 @@ function start() {
   restoreRadius(Number(params.get('r')));
 
   const point = pointToOpen(params, window.history.state);
-  if (point) {
-    searchAround(point);
-    return;
+  if (point) searchAround(point);
+  else {
+    // Load Paris Centre immediately so the user never faces an empty map
+    searchParisCenter();
+    locateUserIfAllowed();
   }
+  if (!mapController.isAvailable) reportMissingMap(); // after the search, which hides the banner
+}
 
-  // Load Paris Centre immediately so the user never faces an empty map
-  searchParisCenter();
-  locateUserIfAllowed();
+function reportMissingMap() {
+  showBanner({
+    type: 'error',
+    message:
+      'La carte n’a pas pu être chargée. La liste des places reste disponible ; rechargez la page pour réessayer.',
+  });
 }
 
 start();
