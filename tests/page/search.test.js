@@ -84,6 +84,26 @@ describe('showing the results', () => {
     assert.equal(page.text('[data-mobile-view-btn="list"]'), 'Liste (1)');
   });
 
+  const listButton = '[data-mobile-view-btn="list"]';
+  const assertListButtonLoading = (page) => {
+    assert.equal(page.text(listButton), 'Liste (…)');
+    assert.equal(page.find(listButton).getAttribute('aria-label'), 'Liste (recherche en cours)');
+  };
+
+  test('shows no count on the list button during the first search', async (t) => {
+    assertListButtonLoading(await openPage(t));
+  });
+
+  test('drops the previous count from the list button during a new search', async (t) => {
+    const page = await openWithSpots(t);
+    await page.click('[data-radius="1000"]');
+    assertListButtonLoading(page);
+
+    await page.replyWith([STANDARD]);
+    assert.equal(page.text(listButton), 'Liste (1)');
+    assert.equal(page.find(listButton).hasAttribute('aria-label'), false);
+  });
+
   test('announces a single spot in the singular', async (t) => {
     const page = await openWithSpots(t, [STANDARD]);
     assert.equal(page.text('#sr-live'), '1 emplacement PMR trouvé autour de Hôtel de Ville, Paris');
