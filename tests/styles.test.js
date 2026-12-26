@@ -77,6 +77,37 @@ const BORDER_PAIRS = {
 // The smallest text is 12px with the default setting of the browser, where 1rem is 15px.
 const MIN_FONT_SIZE_REM = 0.8;
 
+const stringsIn = (code) => [...code.matchAll(/(['"`])((?:(?!\1).)*)\1/g)].map((match) => match[2]);
+
+/**
+ * The class names that the page or its scripts put on an element or look for: a class is not
+ * used just because its name is also a word of the code.
+ */
+function usedClasses(source) {
+  const lists = [
+    // class="…" in the page and the templates, with the strings of its interpolations
+    ...[...source.matchAll(/class="([^"]*)"/g)].map(([, value]) =>
+      value.replace(/\$\{([^}]*)\}/g, (_, code) => ` ${stringsIn(code).join(' ')} `)
+    ),
+    // className = '…' and className: '…'
+    ...[...source.matchAll(/className\s*[:=]\s*(['"`])(.*?)\1/g)].map((match) => match[2]),
+    ...[...source.matchAll(/classList\.\w+\(([^)]*)\)/g)].flatMap((match) => stringsIn(match[1])),
+    // A variant kept in a variable or passed to a function: ' nav-btn--waze'
+    ...[...source.matchAll(/(['"])\s*([a-z][\w-]*--[\w-]+)\s*\1/g)].map((match) => match[2]),
+    // CSS selectors: '.radius-btn'
+    ...[...source.matchAll(/(['"`])(\.[a-z][^'"`\n]*)\1/g)].flatMap((match) =>
+      [...match[2].matchAll(/\.([a-z][\w-]*)/g)].map((found) => found[1])
+    ),
+  ];
+  const used = new Set(lists.flatMap((list) => list.split(/\s+/)));
+
+  // A variant built as `badge--${type}` also needs its suffix written somewhere as a string.
+  for (const [, base] of source.matchAll(/([a-z][\w-]*)--\$\{/g)) {
+    for (const [, suffix] of source.matchAll(/'([a-z][\w-]*)'/g)) used.add(`${base}--${suffix}`);
+  }
+  return used;
+}
+
 function tooFaint(pairs, minimum) {
   return Object.entries(pairs).flatMap(([color, backgrounds]) =>
     backgrounds
@@ -127,14 +158,28 @@ describe('style sheet', () => {
   });
 
   test('every class is used by the page', () => {
-    const uses = [html, ...scripts].join('\n');
+    const used = usedClasses([html, ...scripts].join('\n'));
     const classes = new Set([...css.matchAll(/\.([a-z][\w-]*)/g)].map((match) => match[1]));
-    // The scripts write a variant either in full or as `badge--${type}`.
-    const isUsed = (name) =>
-      new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(uses) ||
-      (name.includes('--') && uses.includes(`${name.split('--')[0]}--\${`));
-    const unused = [...classes].filter((name) => !name.startsWith('leaflet-') && !isUsed(name));
+    const unused = [...classes].filter((name) => !name.startsWith('leaflet-') && !used.has(name));
     assert.deepEqual(unused, []);
+  });
+
+  test('a class named like a word of the code, or an unknown variant, counts as unused', () => {
+    const used = usedClasses(`
+      const filter = 'multi'; // a toast
+      listEl.querySelector('.spot-card');
+      el.classList.toggle('is-active', toast);
+      html = \`<p class="badge badge--\${kind} \${open ? 'is-open' : ''}">\`;
+      badge('ok');
+    `);
+    const expected = ['spot-card', 'is-active', 'badge', 'badge--ok', 'is-open'];
+    assert.deepEqual(expected.filter((name) => !used.has(name)), []);
+    assert.deepEqual(['filter', 'toast', 'badge--gone'].filter((name) => used.has(name)), []);
+  });
+
+  test('every variable is declared in :root', () => {
+    const outside = css.replace(/(?<=(^|[{}])\s*):root\s*\{[^{}]*\}/g, '');
+    assert.deepEqual(outside.match(/(?<=[{;]\s*)--[\w-]+(?=\s*:)/g) ?? [], []);
   });
 
   test('the browser and the installed app use the colors of the page', () => {

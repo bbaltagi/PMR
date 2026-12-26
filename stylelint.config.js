@@ -2,7 +2,14 @@
  * Machine-checked part of the style sheet rules in AGENTS.md.
  */
 
-const LITERAL_COLOR = ['/#[0-9a-f]{3,8}\\b/i', '/\\b(rgb|hsl)a?\\(/i'];
+const LITERAL_COLOR = [
+  '/#[0-9a-f]{3,8}\\b/i',
+  '/\\b(rgb|hsl)a?\\(/i',
+  '/\\b(hwb|lab|lch|oklab|oklch|color)\\(/i',
+];
+
+// One or several shadows of :root.
+const SHADOW_VARIABLES = '/^var\\(--[\\w-]+\\)(,\\s*var\\(--[\\w-]+\\))*$/';
 
 export default {
   extends: ['stylelint-config-standard'],
@@ -23,16 +30,28 @@ export default {
       {
         // A custom property (--name) is the only place for a literal color.
         '/^(?!--)/': LITERAL_COLOR,
-        'z-index': ['/^-?\\d/'],
-        outline: ['none', '/^0/'],
+        outline: ['/\\bnone\\b/i', '/\\btransparent\\b/i', '/^0/', '/\\s0(px|r?em)?(\\s|$)/i'],
+        'outline-color': ['/^transparent$/i'],
         'outline-style': ['none'],
         'outline-width': ['/^0/'],
-        'font-size': ['/px$/'],
+        'font-size': ['/\\dpx\\b/i'], // also inside clamp() or calc()
         font: ['/px/'],
       },
       {
         message: (property, value) =>
           `« ${property}: ${value} » : voir la partie « Feuille de style » d'AGENTS.md.`,
+      },
+    ],
+    // Stacking order and shadows come from :root only.
+    'declaration-property-value-allowed-list': [
+      {
+        'z-index': ['/^var\\(--z-[\\w-]+\\)$/', 'auto', 'inherit', 'initial', 'unset', 'revert'],
+        'box-shadow': [SHADOW_VARIABLES, 'none'],
+        'text-shadow': [SHADOW_VARIABLES, 'none'],
+      },
+      {
+        message: (property, value) =>
+          `« ${property}: ${value} » : utiliser les variables de :root (voir AGENTS.md).`,
       },
     ],
   },

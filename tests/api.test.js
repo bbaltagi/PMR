@@ -215,6 +215,18 @@ describe('fetchClosestPmrSpot', () => {
     respond = () => ({ ok: false, status: 500, body: {} });
     assert.equal(await fetchClosestPmrSpot(48.8566, 2.3522), null);
   });
+
+  test('returns null when the service answers with status 0', async () => {
+    respond = () => ({ ok: false, status: 0, body: {} });
+    assert.equal(await fetchClosestPmrSpot(48.8566, 2.3522), null);
+  });
+
+  test('rejects with the network error when there is no answer at all', async () => {
+    respond = () => {
+      throw new TypeError('Failed to fetch');
+    };
+    await assert.rejects(fetchClosestPmrSpot(48.8566, 2.3522), { name: 'TypeError', message: 'Failed to fetch' });
+  });
 });
 
 describe('searchParisPlaces', () => {

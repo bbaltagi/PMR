@@ -76,6 +76,16 @@ const importsGoDown = LAYERS.slice(0, -1).map((name, index) => ({
   },
 }));
 
+// The DOM members that parse a string as HTML, however they are written:
+// el.name, el['name'] or el[`name`].
+const HTML_SINKS =
+  '/^(innerHTML|outerHTML|insertAdjacentHTML|write|writeln|setHTMLUnsafe|createContextualFragment)$/';
+const HTML_SINK_SELECTORS = [
+  `MemberExpression[property.name=${HTML_SINKS}]`,
+  `MemberExpression[property.value=${HTML_SINKS}]`,
+  `MemberExpression[property.quasis.0.value.cooked=${HTML_SINKS}][property.expressions.length=0]`,
+];
+
 // Only the rendering module turns the templates into page content.
 const noInnerHtml = {
   files: PAGE_MODULES,
@@ -83,11 +93,10 @@ const noInnerHtml = {
   rules: {
     'no-restricted-syntax': [
       'error',
-      {
-        selector:
-          'MemberExpression[property.name=/^(innerHTML|outerHTML|insertAdjacentHTML|write|writeln)$/]',
+      ...HTML_SINK_SELECTORS.map((selector) => ({
+        selector,
         message: 'Utiliser textContent, ou une fonction de rendu de js/ui.js.',
-      },
+      })),
     ],
   },
 };
