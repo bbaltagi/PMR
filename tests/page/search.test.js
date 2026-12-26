@@ -1,21 +1,13 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { openPage, record } from './open-page.js';
+import { STANDARD, WIDE, openPage, openWithSpots, record, triggerOf } from './open-page.js';
 
-const WIDE = record('A', { regpar: 'GIG/GIC Elargi', plarel: 2 });
-const STANDARD = record('B');
 const ANSWER_LIMIT_MS = 12000;
 const TOAST_DURATION_MS = 2400;
 
 const idsOf = (page) => page.findAll('.spot-card').map((card) => card.dataset.spotId);
 const placeOf = (request) => request.params.get('where').match(/POINT\((\S+) (\S+)\)/).slice(1);
-
-async function openWithSpots(t, records = [WIDE, STANDARD], total = records.length) {
-  const page = await openPage(t);
-  await page.replyWith(records, total);
-  return page;
-}
 
 describe('opening the page', () => {
   test('searches around the centre of Paris and shows that it is loading', async (t) => {
@@ -362,7 +354,6 @@ describe('loading more spots', () => {
 });
 
 describe('selecting a spot', () => {
-  const triggerOf = (id) => `[data-spot-id="${id}"] .spot-card-trigger`;
   const isSelected = (page, id) => page.find(triggerOf(id)).getAttribute('aria-expanded') === 'true';
 
   test('a click on a card opens its popup, a second click deselects it', async (t) => {
