@@ -167,6 +167,34 @@ describe('style sheet', () => {
     }
   });
 
+  test('the popup content keeps the minimum height of the popup layout on a short map', () => {
+    const minimum = read('js/popup-layout.js').match(/MIN_CONTENT_HEIGHT_PX = (\d+);/)[1];
+    assert.match(declarationsOf('.leaflet-popup-content'), new RegExp(`max-height: max\\(${minimum}px, `));
+  });
+
+  test('a large text leaves the map of a phone room for its controls', () => {
+    assert.match(css, /max-height: min\(max\(50dvh, 100dvh - 220px\), 100dvh - 13em\);/);
+  });
+
+  test('a short map gives the room of the map credits to an open popup', () => {
+    assert.match(css, /\.map-stage:has\(\.leaflet-popup\) \.leaflet-control-attribution[\s,]/);
+  });
+
+  test('the close button of a popup and the pin count grow with the text', () => {
+    const close = declarationsOf('.leaflet-container a.leaflet-popup-close-button');
+    assert.match(close, /width: var\(--popup-close-size\);/);
+    assert.match(close, /line-height: 1;/);
+    assert.match(declarationsOf('.popup-header'), /padding-right: calc\(var\(--popup-close-size\)/);
+    assert.match(declarationsOf('.pmr-pin-count'), /min-height: 18px;/);
+    assert.doesNotMatch(declarationsOf('.pmr-pin-count'), /(^|\s)height:/);
+  });
+
+  test('the controls at the edges of the screen keep clear of its notch and home bar', () => {
+    assert.match(variables.get('--view-toggle-top'), /env\(safe-area-inset-bottom\)/);
+    assert.match(declarationsOf('.mobile-view-toggle'), /bottom: calc\(20px \+ env\(safe-area-inset-bottom\)\);/);
+    assert.match(declarationsOf('.sidebar-header'), /env\(safe-area-inset-top\)/);
+  });
+
   test('every variable is used, in the style sheet or by the map', () => {
     const uses = [css, ...scripts].join('\n');
     const unused = [...variables.keys()].filter(
