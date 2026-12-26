@@ -5,6 +5,7 @@ export function createLeaflet() {
   const layerGroups = [];
   const mapHandlers = {};
   const view = { lat: 48.86, lng: 2.34 };
+  const moves = []; // every movement of the view asked to the map
 
   const layer = (methods = {}) => {
     const self = {
@@ -36,8 +37,11 @@ export function createLeaflet() {
     removeLayer: (removed) => {
       map.children = map.children.filter((child) => child !== removed);
     },
-    fitBounds: () => {},
-    flyTo: () => {},
+    fitBounds: (bounds, options) => moves.push({ method: 'fitBounds', animate: options.animate }),
+    flyTo: () => moves.push({ method: 'flyTo', animate: true }),
+    setView: (center, zoom, options) => moves.push({ method: 'setView', animate: options.animate }),
+    // Leaflet calls it by itself to bring a popup into view.
+    panBy: (offset, options) => moves.push({ method: 'panBy', animate: options?.animate !== false }),
     invalidateSize: () => {
       map.resizeCount += 1;
     },
@@ -46,6 +50,7 @@ export function createLeaflet() {
   const createMarker = (position, options) => {
     const marker = layer({
       title: options.title,
+      options,
       isPopupOpen: false,
       bindPopup: (html) => {
         marker.popupHtml = html;
@@ -67,7 +72,10 @@ export function createLeaflet() {
 
   return {
     L: {
-      map: () => map,
+      map: (id, options) => {
+        map.options = options;
+        return map;
+      },
       control: { zoom: () => layer() },
       tileLayer: (url) => layer({ tileHost: new URL(url).hostname }),
       circle: () => layer(),
@@ -81,6 +89,13 @@ export function createLeaflet() {
       layerGroups
         .flatMap((group) => group.children)
         .filter((child) => child.icon?.className === 'pmr-pin-wrapper'),
+    originMarkers: () =>
+      layerGroups
+        .flatMap((group) => group.children)
+        .filter((child) => child.icon?.className === 'origin-pin-wrapper'),
+    moves,
+    options: () => map.options,
+    autoPan: () => map.panBy([0, -40]),
     tileHosts: () => map.children.filter((child) => child.tileHost).map((child) => child.tileHost),
     resizeCount: () => map.resizeCount,
     move: () => {

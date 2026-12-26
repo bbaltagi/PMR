@@ -109,7 +109,7 @@ function setGlobals(t, values) {
  * the user made before ('granted' | 'prompt' | 'denied'). To reload a page, open it again with
  * its `address()`, as the browser keeps the state of the history.
  */
-export async function openPage(t, { search = '', historyState = null, gpsPermission = 'prompt', ignoreAborts = false } = {}) {
+export async function openPage(t, { search = '', historyState = null, gpsPermission = 'prompt', ignoreAborts = false, reducedMotion = false } = {}) {
   t.mock.timers.reset(); // left by a previous page of the same test
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { window } = new JSDOM(HTML, { url: `https://pmr.test/${search}` });
@@ -121,7 +121,9 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
   const leaflet = createLeaflet();
   const copied = [];
 
-  window.Element.prototype.scrollIntoView = () => {}; // not implemented by jsdom
+  const scrolls = [];
+  window.Element.prototype.scrollIntoView = (options) => scrolls.push(options); // not implemented by jsdom
+  window.matchMedia = (query) => ({ matches: reducedMotion && query === '(prefers-reduced-motion: reduce)' });
   setGlobals(t, {
     window,
     document,
@@ -149,6 +151,7 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
     address: () => ({ search: window.location.search, historyState: window.history.state }),
     focused: () => document.activeElement,
     copied,
+    scrolls,
     gps,
     map: leaflet,
     requests: network.requests,

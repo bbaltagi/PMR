@@ -6,6 +6,7 @@
 
 import { formatPlaces } from './format.js';
 import { PARIS_CENTER } from './geo.js';
+import { prefersReducedMotion } from './motion.js';
 import { spotPopupHtml } from './templates.js';
 
 // Stacking order of the markers, from bottom to top.
@@ -83,6 +84,29 @@ function stackingOrder(spot, isSelected) {
 }
 
 /**
+ * Leaflet ignores the setting of the system: its animations are turned off when the map is made,
+ * and the glide that brings a popup into view, which has no option, is turned off at each move.
+ */
+function createMap(containerId) {
+  const animate = !prefersReducedMotion();
+  const map = L.map(containerId, {
+    center: [PARIS_CENTER.lat, PARIS_CENTER.lon],
+    zoom: 15,
+    zoomControl: false,
+    preferCanvas: true,
+    zoomAnimation: animate,
+    fadeAnimation: animate,
+    markerZoomAnimation: animate,
+    inertia: animate,
+  });
+
+  const panBy = map.panBy.bind(map);
+  map.panBy = (offset, options) =>
+    panBy(offset, prefersReducedMotion() ? { ...options, animate: false } : options);
+  return map;
+}
+
+/**
  * Keeps the whole radius visible without zooming in too close on a small one.
  */
 function maxZoomForRadius(radiusMeters) {
@@ -96,12 +120,7 @@ export class PmrMapController {
     this.onMapMovedAway = onMapMovedAway;
     this.onMapClickSearch = onMapClickSearch;
 
-    this.map = L.map(containerId, {
-      center: [PARIS_CENTER.lat, PARIS_CENTER.lon],
-      zoom: 15,
-      zoomControl: false,
-      preferCanvas: true,
-    });
+    this.map = createMap(containerId);
 
     L.control.zoom({ position: 'bottomright' }).addTo(this.map);
 
@@ -196,6 +215,9 @@ export class PmrMapController {
       icon: createOriginIcon(isGps),
       zIndexOffset: STACKING.origin,
       title: isGps ? 'Votre position GPS' : 'Point de recherche',
+      // It only shows a place: neither a button for screen readers nor a stop for the keyboard.
+      interactive: false,
+      keyboard: false,
     }).addTo(this.originLayer);
 
     if (fitToRadius) this.fitRadius(lat, lon, radiusMeters);
@@ -206,7 +228,7 @@ export class PmrMapController {
     this.map.fitBounds(L.latLng(lat, lon).toBounds(radiusMeters * 2), {
       padding: [FIT_PADDING_PX, FIT_PADDING_PX],
       maxZoom: maxZoomForRadius(radiusMeters),
-      animate: true,
+      animate: !prefersReducedMotion(),
     });
   }
 
@@ -251,11 +273,16 @@ export class PmrMapController {
     if (spot && panToSpot) {
       this.suppressMoveEvent = true;
       const targetZoom = Math.max(this.map.getZoom(), STREET_ZOOM);
-      this.map.flyTo([spot.lat, spot.lon], targetZoom, { duration: PAN_DURATION_S });
+      this.moveTo([spot.lat, spot.lon], targetZoom);
     }
     if (spot && openPopup) this.markersById.get(spotId).openPopup();
 
     this.renderVisiblePolygons();
+  }
+
+  moveTo(position, zoom) {
+    if (prefersReducedMotion()) this.map.setView(position, zoom, { animate: false });
+    else this.map.flyTo(position, zoom, { duration: PAN_DURATION_S });
   }
 
   highlightMarker(spotId, isSelected) {

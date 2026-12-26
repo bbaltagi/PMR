@@ -4,6 +4,7 @@
  */
 
 import { describeRemaining } from './messages.js';
+import { prefersReducedMotion } from './motion.js';
 import { LIST_LOADING_LABEL } from './results.js';
 import {
   hideStatusBanner,
@@ -76,7 +77,7 @@ export function showSelection(selectedSpotId) {
 
 export function scrollToSpot(spotId) {
   const card = spotsListEl.querySelector(`[data-spot-id="${CSS.escape(spotId)}"]`);
-  card?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  card?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
 }
 
 /**
