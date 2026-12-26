@@ -156,6 +156,7 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
 
   const find = (selector) => document.querySelector(selector);
   return {
+    window,
     find,
     findAll: (selector) => [...document.querySelectorAll(selector)],
     text: (selector) => find(selector).textContent.replace(/\s+/g, ' ').trim(),
@@ -193,9 +194,11 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
       input.value = text;
       input.dispatchEvent(new window.Event('input'));
     },
-    mouseDown: async (selector) => {
-      find(selector).dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true }));
+    mouseDown: async (selector, button = 0) => {
+      const event = new window.MouseEvent('mousedown', { button, bubbles: true, cancelable: true });
+      find(selector).dispatchEvent(event);
       await settle();
+      return event;
     },
     wait: async (ms) => {
       t.mock.timers.tick(ms);

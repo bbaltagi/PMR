@@ -455,6 +455,19 @@ describe('selecting a spot', () => {
     assert.equal(isVisible(), true);
     await page.wait(TOAST_DURATION_MS);
     assert.equal(isVisible(), false);
+    assert.equal(page.find('#toast').textContent, ''); // or screen readers would still find it
+  });
+
+  test('the same confirmation asked twice is announced twice', async (t) => {
+    const page = await openWithSpots(t);
+    const spoken = [];
+    new page.window.MutationObserver((changes) => {
+      spoken.push(...changes.map(({ addedNodes }) => [...addedNodes].map((node) => node.textContent).join('')));
+    }).observe(page.find('#toast'), { childList: true });
+    await page.click('[data-spot-id="B"] [data-copy-address]');
+    await page.click('[data-spot-id="B"] [data-copy-address]');
+    const message = 'Adresse copiée dans le presse-papiers';
+    assert.deepEqual(spoken, [message, '', message]); // emptied, then filled again
   });
 
   test('a filter that hides the selected spot deselects it', async (t) => {

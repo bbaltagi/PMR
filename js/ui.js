@@ -146,13 +146,30 @@ export function renderSuggestions(listEl, { results, activeIndex, onChoose }) {
     .join('');
 
   listEl.querySelectorAll('[data-ac-index]').forEach((option) => {
+    // Keeps the focus in the field until the click.
     option.addEventListener('mousedown', (evt) => {
-      evt.preventDefault();
-      onChoose(results[Number(option.dataset.acIndex)]);
+      if (evt.button === 0) evt.preventDefault();
     });
+    // The choice waits for the click: screen readers and voice control send it on its own.
+    option.addEventListener('click', () => onChoose(results[Number(option.dataset.acIndex)]));
   });
 
   listEl.hidden = false;
+}
+
+/**
+ * Moves the selection on the options already shown: rendering them again would replace what
+ * screen readers are reading. Returns the selected option, if any.
+ */
+export function markActiveSuggestion(listEl, activeIndex) {
+  let active = null;
+  listEl.querySelectorAll('[data-ac-index]').forEach((option) => {
+    const isActive = Number(option.dataset.acIndex) === activeIndex;
+    option.classList.toggle('is-active', isActive);
+    option.setAttribute('aria-selected', String(isActive));
+    if (isActive) active = option;
+  });
+  return active;
 }
 
 /**
@@ -167,12 +184,27 @@ export function keepTabInside(container, evt) {
   (evt.shiftKey ? focusable.at(-1) : focusable[0]).focus();
 }
 
+/**
+ * Writes in a live region. Emptied first, so that the same text is announced again.
+ */
+export function announce(region, text, onWritten) {
+  region.textContent = '';
+  requestAnimationFrame(() => {
+    region.textContent = text;
+    onWritten?.();
+  });
+}
+
 let toastTimer = null;
 export function showToast(toastEl, text) {
-  toastEl.textContent = text;
-  toastEl.classList.add('is-visible');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    toastEl.classList.remove('is-visible');
-  }, TOAST_DURATION_MS);
+  // The delay starts once the text is there: a hidden tab draws no frame until it is back.
+  announce(toastEl, text, () => {
+    toastEl.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.classList.remove('is-visible');
+      toastEl.textContent = ''; // or screen readers would still find it
+    }, TOAST_DURATION_MS);
+  });
 }

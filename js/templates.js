@@ -98,6 +98,13 @@ function spotDetailsHtml(spot) {
     </div>`;
 }
 
+/** What someone tabbing from spot to spot needs to choose, in the name of its button. */
+function spotTriggerLabel(spot) {
+  const parts = [spot.addressLine, `à ${formatDistance(spot.distanceMeters)}`, formatPlaces(spot.places)];
+  if (spot.isWide) parts.push('place élargie');
+  return parts.join(', ');
+}
+
 export function spotCardHtml(spot, isSelected) {
   return `
     <li class="spot-card ${isSelected ? 'is-selected' : ''}" data-spot-id="${escapeHtml(spot.id)}">
@@ -122,7 +129,7 @@ export function spotCardHtml(spot, isSelected) {
         type="button"
         class="spot-card-trigger"
         aria-expanded="${isSelected}"
-        aria-label="${escapeHtml(spot.addressLine)}"
+        aria-label="${escapeHtml(spotTriggerLabel(spot))}"
       ></button>
       ${spotDetailsHtml(spot)}
     </li>`;

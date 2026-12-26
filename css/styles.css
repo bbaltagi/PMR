@@ -95,6 +95,7 @@
   --z-sidebar: 20;
   --z-view-toggle: 40;
   --z-suggestions: 60;
+  --z-skip-links: 80;
   --z-modal: 100;
   --z-toast: 120;
 
@@ -171,6 +172,28 @@ button {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/* ==========================================================================
+   Skip Links: off screen until the keyboard reaches them
+   ========================================================================== */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  max-width: calc(100vw - 16px);
+  z-index: var(--z-skip-links);
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--text-inverse);
+  font-weight: 700;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(calc(-100% - 40px)); /* its height, its margin and its shadow */
+}
+
+.skip-link:focus-visible {
+  transform: none;
 }
 
 /* ==========================================================================
@@ -538,6 +561,10 @@ button {
 /* ==========================================================================
    Status / Context Banner & Results Summary
    ========================================================================== */
+.status-region {
+  flex-shrink: 0;
+}
+
 .status-banner {
   margin: 10px 18px 0;
   padding: 10px 12px;
@@ -547,7 +574,6 @@ button {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  flex-shrink: 0;
 }
 
 .status-banner--info {
@@ -1281,8 +1307,14 @@ button {
   border-color: var(--border-strong);
 }
 
+/* Opaque: over the tiles, a see-through background gives no sure contrast. */
 .leaflet-container .leaflet-control-attribution {
   font-size: 0.8rem;
+  background: var(--bg-surface);
+}
+
+.leaflet-control-attribution a {
+  color: var(--color-primary);
 }
 
 /* Leaflet Popup Customization */
@@ -1319,6 +1351,7 @@ button {
 }
 
 .popup-card {
+  overflow-wrap: anywhere;
   padding: 14px 15px;
 }
 
@@ -1511,6 +1544,12 @@ button {
     box-shadow: var(--shadow-sm);
   }
 
+  /* The sidebar would keep the suggestions under the Carte / Liste pill. Without its own stacking
+     level while they are open, they go above it, and the rest of the sidebar stays below. */
+  .sidebar:has(.search-input[aria-expanded='true']) {
+    z-index: auto;
+  }
+
   .sidebar-header {
     padding: 12px 14px 10px;
   }
@@ -1693,7 +1732,6 @@ button {
     font-family: var(--font-display);
     font-size: 0.85rem;
     font-weight: 700;
-    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1728,6 +1766,13 @@ button {
 
   .leaflet-control-attribution {
     max-width: 72vw;
+  }
+}
+
+/* A window too narrow for its text: the label of the pill may take two lines. */
+@media (max-width: 12em) {
+  :root {
+    --view-toggle-top: calc(28px + max(44px, 2.55rem + 18px));
   }
 }
 

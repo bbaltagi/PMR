@@ -7,6 +7,7 @@ import { describeRemaining } from './messages.js';
 import { prefersReducedMotion } from './motion.js';
 import { LOADING_LIST_BUTTON } from './results.js';
 import {
+  announce,
   focusFirst,
   hideStatusBanner,
   markSelectedSpot,
@@ -156,7 +157,7 @@ export function showDescription(description, { originLabel, remaining, isLoading
     updateList(() => renderEmptyState(spotsListEl, emptyState, () => onAction(emptyState.action)));
   }
   showRemaining(remaining, isLoadingMore);
-  announce(announcement);
+  announce(srLive, announcement);
 }
 
 /** Without a label, the button is named by its visible text. */
@@ -179,14 +180,4 @@ function showRemaining(count, isLoadingMore) {
   if (count <= 0) return;
   btnLoadMore.textContent = isLoadingMore ? LOADING_MORE_LABEL : describeRemaining(count);
   setButtonUnavailable(btnLoadMore, isLoadingMore);
-}
-
-/**
- * Clears the live region first, so that the same text is announced again.
- */
-function announce(text) {
-  srLive.textContent = '';
-  requestAnimationFrame(() => {
-    srLive.textContent = text;
-  });
 }

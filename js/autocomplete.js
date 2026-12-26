@@ -3,7 +3,7 @@
  */
 
 import { MIN_QUERY_LENGTH, searchParisPlaces } from './api.js';
-import { renderSuggestions } from './ui.js';
+import { markActiveSuggestion, renderSuggestions } from './ui.js';
 
 const TYPING_PAUSE_MS = 220; // waits for a pause before asking the service
 const BLUR_DELAY_MS = 160; // lets a click on a suggestion happen before the list closes
@@ -129,6 +129,11 @@ export class AddressSearch {
     }
     this.results = results;
     this.input.setAttribute('aria-expanded', 'true');
+    renderSuggestions(this.list, {
+      results,
+      activeIndex: 0,
+      onChoose: (place) => this.choose(place),
+    });
     this.activate(0);
   }
 
@@ -137,13 +142,8 @@ export class AddressSearch {
    */
   activate(index) {
     this.activeIndex = index;
-    renderSuggestions(this.list, {
-      results: this.results,
-      activeIndex: index,
-      onChoose: (place) => this.choose(place),
-    });
+    const selected = markActiveSuggestion(this.list, index);
     // The focus stays in the field: this tells screen readers which option the arrows reached.
-    const selected = this.list.querySelector('[aria-selected="true"]');
     if (selected) this.input.setAttribute('aria-activedescendant', selected.id);
     else this.input.removeAttribute('aria-activedescendant');
   }
