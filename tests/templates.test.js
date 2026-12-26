@@ -66,9 +66,18 @@ for (const [name, render] of [
 }
 
 describe('spotCardHtml', () => {
-  test('exposes whether the spot is selected', () => {
-    assert.match(spotCardHtml(SPOT, true), /aria-pressed="true"/);
-    assert.match(spotCardHtml(SPOT, false), /aria-pressed="false"/);
+  const trigger = (html) => html.match(/<button[^>]*class="spot-card-trigger"[\s\S]*?<\/button>/)?.[0];
+
+  test('exposes on its button whether the spot is expanded', () => {
+    assert.match(trigger(spotCardHtml(SPOT, true)), /aria-expanded="true"/);
+    assert.match(trigger(spotCardHtml(SPOT, false)), /aria-expanded="false"/);
+  });
+
+  test('selects through a native button that holds neither links nor headings', () => {
+    const html = spotCardHtml(SPOT, false);
+    assert.match(trigger(html), /^<button\s+type="button"/);
+    assert.doesNotMatch(trigger(html), /<a\b|<h2/);
+    assert.doesNotMatch(html, /role="button"|tabindex/);
   });
 
   test('says when the dimensions, the signage or the date are unknown', () => {
@@ -107,5 +116,12 @@ describe('suggestionHtml', () => {
     const html = suggestionHtml({ label: HOSTILE, kind: HOSTILE }, 2, false);
     assert.match(html, /aria-selected="false"/);
     assert.ok(!html.includes('<img'));
+  });
+
+  test('makes the option itself the target, with an id and nothing interactive inside', () => {
+    const html = suggestionHtml({ label: 'Gare', kind: 'Lieu' }, 2, false);
+    assert.match(html, /<li\s+role="option"\s+id="autocomplete-option-2"/);
+    assert.match(html, /data-ac-index="2"/);
+    assert.doesNotMatch(html, /<button|<a\b|tabindex/);
   });
 });

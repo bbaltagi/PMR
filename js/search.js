@@ -17,6 +17,7 @@ import {
   showDescription,
   showLoading,
   showLoadingMore,
+  showSelection,
   showSpots,
 } from './results-view.js';
 import { RADIUS_OPTIONS, countRemaining, describeResults } from './results.js';
@@ -70,16 +71,12 @@ function getFilteredSpots() {
   return filterSpots(state.allSpots, state.filter);
 }
 
-function renderList(spots) {
-  showSpots(spots, { selectedSpotId: state.selectedSpotId, onSelectSpot: toggleSpot });
-}
-
 function renderResults() {
   const visible = getFilteredSpots();
   // The selected spot may have been filtered out.
   if (!visible.some((spot) => spot.id === state.selectedSpotId)) state.selectedSpotId = null;
 
-  renderList(visible);
+  showSpots(visible, { selectedSpotId: state.selectedSpotId, onSelectSpot: toggleSpot });
   showDescription(
     describeResults({ ...state, visible, loadedCount: state.allSpots.length }),
     {
@@ -114,7 +111,8 @@ function runAction(action) {
 function toggleSpot(spotId) {
   if (state.selectedSpotId === spotId) {
     state.selectedSpotId = null;
-    renderResults();
+    showSelection(null);
+    mapController.renderSpots(getFilteredSpots(), null); // closes the popup of the spot
     return;
   }
   selectSpot(spotId, { panToSpot: true, openPopup: true });
@@ -122,7 +120,7 @@ function toggleSpot(spotId) {
 
 function selectSpot(spotId, { panToSpot, openPopup }) {
   state.selectedSpotId = spotId;
-  renderList(getFilteredSpots());
+  showSelection(spotId);
   mapController.selectSpot(spotId, { panToSpot, openPopup });
 }
 

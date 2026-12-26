@@ -342,8 +342,8 @@ describe('loading more spots', () => {
 });
 
 describe('selecting a spot', () => {
-  const isSelected = (page, id) =>
-    page.find(`[data-spot-id="${id}"]`).getAttribute('aria-pressed') === 'true';
+  const triggerOf = (id) => `[data-spot-id="${id}"] .spot-card-trigger`;
+  const isSelected = (page, id) => page.find(triggerOf(id)).getAttribute('aria-expanded') === 'true';
 
   test('a click on a card opens its popup, a second click deselects it', async (t) => {
     const page = await openWithSpots(t);
@@ -366,12 +366,38 @@ describe('selecting a spot', () => {
     assert.match(second.icon.html, /pmr-pin--selected/);
   });
 
-  test('Enter and Space work like a click', async (t) => {
+  // A native button turns Enter and Space into a click: jsdom does not, so the test clicks it.
+  test('the button of a card selects the spot once, then deselects it', async (t) => {
     const page = await openWithSpots(t);
-    await page.press('[data-spot-id="A"]', 'Enter');
+    assert.equal(page.find(triggerOf('A')).tagName, 'BUTTON');
+    await page.click(triggerOf('A'));
     assert.equal(isSelected(page, 'A'), true);
-    await page.press('[data-spot-id="A"]', ' ');
+    await page.click(triggerOf('A'));
     assert.equal(isSelected(page, 'A'), false);
+  });
+
+  test('keeps the focus on the button after selecting and deselecting', async (t) => {
+    const page = await openWithSpots(t);
+    const button = page.find(triggerOf('B'));
+    button.focus();
+    for (const expected of [true, false]) {
+      await page.click(triggerOf('B'));
+      assert.equal(isSelected(page, 'B'), expected);
+      assert.equal(page.focused(), button);
+    }
+  });
+
+  test('puts the links and the copy button outside any button, in a plain list item', async (t) => {
+    const page = await openWithSpots(t);
+    assert.equal(page.findAll('.spot-card a, .spot-card [data-copy-address]').length, 10);
+    assert.equal(page.findAll('.spot-card[role], .spot-card[tabindex]').length, 0);
+    assert.equal(page.findAll('[role="button"] a, button a, button button').length, 0);
+  });
+
+  test('a click on a navigation link does not select the spot', async (t) => {
+    const page = await openWithSpots(t);
+    await page.click('[data-spot-id="B"] .nav-btn--waze');
+    assert.equal(isSelected(page, 'B'), false);
   });
 
   test('a click on a marker selects the card', async (t) => {

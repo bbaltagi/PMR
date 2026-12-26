@@ -391,15 +391,13 @@ button {
 }
 
 .autocomplete-item {
-  width: 100%;
-  text-align: left;
   padding: 10px 12px;
-  border: none;
   border-radius: var(--radius-sm);
-  background: transparent;
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  line-height: normal;
+  cursor: pointer;
   transition: background var(--transition-fast);
 }
 
@@ -633,6 +631,7 @@ button {
 }
 
 .spot-card {
+  position: relative;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -652,6 +651,18 @@ button {
   border-color: var(--color-primary);
   background: var(--bg-selected);
   box-shadow: 0 0 0 2px var(--color-primary-soft), var(--shadow-sm);
+}
+
+/* What the keyboard and screen readers use to select a spot. It covers the card, so that its focus
+   ring goes around it, and leaves the clicks to the card, links and text included. */
+.spot-card-trigger {
+  position: absolute;
+  inset: -1px; /* over the border of the card */
+  padding: 0;
+  border: none;
+  border-radius: inherit;
+  background: none;
+  pointer-events: none;
 }
 
 .spot-card-top {

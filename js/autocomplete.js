@@ -58,6 +58,7 @@ export class AddressSearch {
     this.list.hidden = true;
     this.list.replaceChildren();
     this.input.setAttribute('aria-expanded', 'false');
+    this.input.removeAttribute('aria-activedescendant');
   }
 
   choose(place) {
@@ -131,6 +132,9 @@ export class AddressSearch {
       activeIndex: index,
       onChoose: (place) => this.choose(place),
     });
+    // The focus stays in the field: this tells screen readers which option the arrows reached.
+    const { id } = this.list.querySelector('[aria-selected="true"]');
+    this.input.setAttribute('aria-activedescendant', id);
   }
 
   handleKeydown(evt) {

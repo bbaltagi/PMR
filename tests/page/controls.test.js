@@ -198,6 +198,30 @@ describe('information window', () => {
     });
   }
 
+  const lastLink = '.modal-body a';
+  const tabs = [
+    ['Tab on the last element goes back to the first', lastLink, false, '#btn-close-info'],
+    ['Shift+Tab on the first element goes to the last', '#btn-close-info', true, lastLink],
+    ['Tab brings back a focus that left the window', '#btn-locate', false, '#btn-close-info'],
+    ['Shift+Tab brings back a focus that left the window', '#btn-locate', true, lastLink],
+  ];
+  for (const [name, from, shiftKey, to] of tabs) {
+    test(name, async (t) => {
+      const page = await openPage(t);
+      await page.click('#btn-open-info');
+      page.find(from).focus();
+      await page.press(from, 'Tab', { shiftKey });
+      assert.equal(page.focused(), page.find(to));
+    });
+  }
+
+  test('leaves Tab alone once the window is closed', async (t) => {
+    const page = await openPage(t);
+    page.find('#btn-locate').focus();
+    await page.press('#btn-locate', 'Tab');
+    assert.equal(page.focused(), page.find('#btn-locate'));
+  });
+
   test('stays open after a click inside', async (t) => {
     const page = await openPage(t);
     await page.click('#btn-open-info');

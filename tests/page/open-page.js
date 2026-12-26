@@ -159,8 +159,8 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
       find(selector).click();
       await settle();
     },
-    press: async (selector, key) => {
-      const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    press: async (selector, key, modifiers) => {
+      const event = new window.KeyboardEvent('keydown', { key, ...modifiers, bubbles: true, cancelable: true });
       find(selector).dispatchEvent(event);
       await settle();
     },
