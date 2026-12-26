@@ -48,7 +48,9 @@ export class AddressSearch {
    */
   cancelPending() {
     clearTimeout(this.typingTimer);
+    this.typingTimer = null;
     this.request?.abort();
+    this.request = null;
   }
 
   close() {
@@ -71,7 +73,7 @@ export class AddressSearch {
   handleBlur() {
     if (document.activeElement === this.input) return;
     // Enter asked for this search: leaving the field, to close a phone keyboard, must not drop it.
-    if (this.enterSignal && !this.enterSignal.aborted) return;
+    if (this.request && this.request.signal === this.enterSignal) return;
     this.close();
   }
 
@@ -85,6 +87,8 @@ export class AddressSearch {
       this.close();
       return;
     }
+    // The listed places answer another text: Enter must not choose one of them.
+    if (this.results.length) this.activate(-1);
     this.typingTimer = setTimeout(() => this.suggest(query), TYPING_PAUSE_MS);
   }
 
@@ -94,14 +98,17 @@ export class AddressSearch {
    */
   async lookUp(query) {
     this.cancelPending();
-    this.request = new AbortController();
-    const { signal } = this.request;
+    const request = new AbortController();
+    this.request = request;
+    const { signal } = request;
     try {
       const places = await searchParisPlaces(query, signal);
       return signal.aborted ? null : places;
     } catch (err) {
       if (signal.aborted) return null;
       throw err;
+    } finally {
+      if (this.request === request) this.request = null;
     }
   }
 
@@ -125,6 +132,9 @@ export class AddressSearch {
     this.activate(0);
   }
 
+  /**
+   * An index of -1 leaves the listed places without a selection.
+   */
   activate(index) {
     this.activeIndex = index;
     renderSuggestions(this.list, {
@@ -133,25 +143,36 @@ export class AddressSearch {
       onChoose: (place) => this.choose(place),
     });
     // The focus stays in the field: this tells screen readers which option the arrows reached.
-    const { id } = this.list.querySelector('[aria-selected="true"]');
-    this.input.setAttribute('aria-activedescendant', id);
+    const selected = this.list.querySelector('[aria-selected="true"]');
+    if (selected) this.input.setAttribute('aria-activedescendant', selected.id);
+    else this.input.removeAttribute('aria-activedescendant');
   }
 
   handleKeydown(evt) {
-    if (!this.results.length) {
-      if (evt.key === 'Enter') this.searchTypedText(evt);
-      return;
-    }
+    if (evt.key === 'Escape') this.dismiss(evt);
+    else if (evt.key === 'Enter' && this.activeIndex < 0) this.searchTypedText(evt);
+    else if (this.results.length) this.handleListKey(evt);
+  }
 
+  dismiss(evt) {
+    // Chrome empties a search field on Escape: keep the text when there is something else to drop.
+    if (this.results.length || this.typingTimer !== null || this.request) evt.preventDefault();
+    this.close();
+  }
+
+  handleListKey(evt) {
     const count = this.results.length;
+    // An arrow picks a listed place: new suggestions must not replace the list under the user.
+    const move = (index) => {
+      this.cancelPending();
+      this.activate(index);
+    };
     const actions = {
-      ArrowDown: () => this.activate((this.activeIndex + 1) % count),
-      ArrowUp: () => this.activate((this.activeIndex - 1 + count) % count),
+      ArrowDown: () => move((this.activeIndex + 1) % count),
+      ArrowUp: () => move(this.activeIndex > 0 ? this.activeIndex - 1 : count - 1),
       Enter: () => this.choose(this.results[this.activeIndex]),
     };
-    if (evt.key === 'Escape') {
-      this.close();
-    } else if (Object.hasOwn(actions, evt.key)) {
+    if (Object.hasOwn(actions, evt.key)) {
       evt.preventDefault();
       actions[evt.key]();
     }
@@ -165,6 +186,7 @@ export class AddressSearch {
     if (query.length < MIN_QUERY_LENGTH) return;
     evt.preventDefault();
     this.onSubmit();
+    this.close(); // suggestions for an earlier text must not stay under the answer
     let places;
     try {
       const pending = this.lookUp(query);

@@ -14,8 +14,8 @@ const BLUR_DELAY_MS = 160;
 const GEOCODE_TIMEOUT_MS = 6000;
 const FAILURE_MESSAGE = 'La recherche d’adresse a échoué. Réessayez dans un instant.';
 
-async function openWithSuggestions(t) {
-  const page = await openPage(t);
+async function openWithSuggestions(t, options) {
+  const page = await openPage(t, options);
   page.type('gare');
   await page.wait(TYPING_PAUSE_MS);
   await page.lastRequest().reply(PLACES);
@@ -25,6 +25,14 @@ async function openWithSuggestions(t) {
 const activeOption = (page) => page.text('[aria-selected="true"] .autocomplete-item-main');
 const isOpen = (page) => page.find('#search-input').getAttribute('aria-expanded') === 'true';
 const addressRequests = (page) => page.requests.filter((request) => request.params.has('text'));
+
+// A new text is typed over open suggestions, before the pause ends or before the service answers.
+async function editOpenSuggestions(t, { sent = false, ...options } = {}) {
+  const page = await openWithSuggestions(t, options);
+  page.type('gare du nord');
+  if (sent) await page.wait(TYPING_PAUSE_MS);
+  return page;
+}
 
 async function openWithEnterPending(t, options) {
   const page = await openPage(t, options);
@@ -279,4 +287,131 @@ describe('address search', () => {
       assert.notEqual(page.text('#sr-live'), FAILURE_MESSAGE); // announced once, by the toast
     });
   }
+
+  for (const [moment, sent] of [
+    ['during the typing pause', false],
+    ['before the service answers', true],
+  ]) {
+    test(`Enter ${moment} of a new text searches that text`, async (t) => {
+      const page = await editOpenSuggestions(t, { sent });
+      await page.press('#search-input', 'Enter');
+      assert.equal(page.lastRequest().params.get('text'), 'gare du nord');
+      assert.equal(isOpen(page), false);
+      assert.equal(page.text('#search-origin-pill').includes('Gare de Lyon'), false);
+      await page.lastRequest().reply({ results: [PLACES.results[1]] });
+      assert.equal(page.text('#search-origin-pill'), 'Gare du Nord, 75010 Paris');
+    });
+  }
+
+  test('no suggestion stays selected once the text changes, until the new ones arrive', async (t) => {
+    const page = await editOpenSuggestions(t, { sent: true });
+    assert.equal(isOpen(page), true);
+    assert.equal(page.findAll('[role="option"][aria-selected="true"]').length, 0);
+    assert.equal(page.find('#search-input').getAttribute('aria-activedescendant'), null);
+    await page.lastRequest().reply(PLACES);
+    assert.equal(activeOption(page), 'Gare de Lyon, 75012 Paris');
+  });
+
+  test('Enter after a text changed and put back searches it again', async (t) => {
+    const page = await editOpenSuggestions(t);
+    page.type('gare');
+    await page.press('#search-input', 'Enter');
+    assert.equal(page.lastRequest().params.get('text'), 'gare');
+    assert.equal(addressRequests(page).length, 2);
+  });
+
+  for (const [key, expected] of [
+    ['ArrowDown', 'Gare de Lyon, 75012 Paris'],
+    ['ArrowUp', 'Gare du Nord, 75010 Paris'],
+  ]) {
+    for (const sent of [false, true]) {
+      test(`${key} on outdated suggestions${sent ? ' with a request sent' : ''} keeps the list for Enter`, async (t) => {
+        const page = await editOpenSuggestions(t, { sent, ignoreAborts: true });
+        await page.press('#search-input', key);
+        assert.equal(activeOption(page), expected);
+        if (sent) await page.lastRequest().reply({ results: [PLACES.results[0]] });
+        await page.wait(TYPING_PAUSE_MS);
+        assert.equal(addressRequests(page).length, sent ? 2 : 1);
+        assert.equal(activeOption(page), expected);
+        await page.press('#search-input', 'Enter');
+        assert.equal(page.text('#search-origin-pill'), expected);
+      });
+    }
+  }
+
+  test('Escape during the typing pause keeps the list closed and the text', async (t) => {
+    const page = await openPage(t);
+    page.type('gare');
+    const escape = await page.press('#search-input', 'Escape');
+    await page.wait(TYPING_PAUSE_MS);
+    assert.equal(addressRequests(page).length, 0);
+    assert.equal(isOpen(page), false);
+    assert.equal(escape.defaultPrevented, true);
+  });
+
+  test('Escape before the service answers keeps the list closed and the text', async (t) => {
+    const page = await openPage(t, { ignoreAborts: true });
+    page.type('gare');
+    await page.wait(TYPING_PAUSE_MS);
+    const escape = await page.press('#search-input', 'Escape');
+    await page.lastRequest().reply(PLACES);
+    assert.equal(isOpen(page), false);
+    assert.equal(escape.defaultPrevented, true);
+  });
+
+  test('Escape drops the new suggestions still awaited over an open list', async (t) => {
+    const page = await editOpenSuggestions(t, { sent: true, ignoreAborts: true });
+    await page.press('#search-input', 'Escape');
+    await page.lastRequest().reply(PLACES);
+    assert.equal(isOpen(page), false);
+  });
+
+  test('typing again after Escape brings the suggestions back', async (t) => {
+    const page = await openPage(t);
+    page.type('gare');
+    await page.press('#search-input', 'Escape');
+    page.type('gare d');
+    await page.wait(TYPING_PAUSE_MS);
+    await page.lastRequest().reply(PLACES);
+    assert.equal(isOpen(page), true);
+  });
+
+  test('Escape cancels the search started with Enter', async (t) => {
+    const { page, enterRequest } = await openWithEnterPending(t, { ignoreAborts: true });
+    const origin = page.text('#search-origin-pill');
+    await page.press('#search-input', 'Escape');
+    await enterRequest.reply(PLACES);
+    assert.equal(page.text('#search-origin-pill'), origin);
+  });
+
+  for (const [state, prepare] of [
+    ['on an untouched field', async () => {}],
+    ['after the suggestions are closed', async (page) => {
+      page.type('gare');
+      await page.press('#search-input', 'Escape');
+    }],
+    ['after an answer with no address', async (page) => {
+      page.type('zzzz');
+      await page.wait(TYPING_PAUSE_MS);
+      await page.lastRequest().reply({ results: [] });
+    }],
+  ]) {
+    test(`Escape ${state} is left to the browser, which empties the field`, async (t) => {
+      const page = await openPage(t);
+      await prepare(page);
+      const escape = await page.press('#search-input', 'Escape');
+      assert.equal(escape.defaultPrevented, false);
+    });
+  }
+
+  test('leaving the field closes the suggestions after a failed Enter and more typing', async (t) => {
+    const { page, enterRequest } = await openWithEnterPending(t);
+    await enterRequest.fail();
+    page.type('gare');
+    await page.wait(TYPING_PAUSE_MS);
+    await page.lastRequest().reply(PLACES);
+    page.leaveAddressField();
+    await page.wait(BLUR_DELAY_MS);
+    assert.equal(isOpen(page), false);
+  });
 });
