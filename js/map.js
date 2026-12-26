@@ -141,7 +141,7 @@ export class PmrMapController {
     this.selectedSpotId = null;
     this.lastOrigin = null;
     this.suppressMoveEvent = false;
-    this.isResizing = false;
+    this.isAdjusting = false;
     this.pendingPopupId = null; // spot whose popup waits for the map to be still and displayed
 
     this.listenToMap();
@@ -149,8 +149,8 @@ export class PmrMapController {
 
   listenToMap() {
     this.map.on('moveend', () => {
-      // Neither a move the app asked for nor a new size of the map is the user looking elsewhere.
-      const isFromUser = !this.suppressMoveEvent && !this.isResizing;
+      // Neither a move the app asked for nor an adjustment of its own is the user looking elsewhere.
+      const isFromUser = !this.suppressMoveEvent && !this.isAdjusting;
       this.suppressMoveEvent = false;
       if (isFromUser) this.offerIfMovedAway();
       this.showPendingPopup();
@@ -199,11 +199,26 @@ export class PmrMapController {
 
   invalidateSize() {
     setTimeout(() => {
-      this.isResizing = true;
-      this.map.invalidateSize();
-      this.isResizing = false;
+      this.adjustView(() => this.map.invalidateSize());
       this.showPendingPopup(); // Leaflet tells nothing when the size has not changed
     }, LAYOUT_DELAY_MS);
+  }
+
+  /** Runs a change of the view whose `moveend` events, fired at once, are not moves of the user. */
+  adjustView(change) {
+    this.isAdjusting = true;
+    change();
+    this.isAdjusting = false;
+  }
+
+  /**
+   * Ends a movement under way before starting another, which would otherwise take its `moveend`
+   * for its own. Not `map.stop()`, which may animate the zoom back to a whole level.
+   */
+  stopMoving() {
+    this.adjustView(() =>
+      this.map.setView(this.map.getCenter(), this.map.getZoom(), { animate: false })
+    );
   }
 
   setOrigin({ lat, lon, isGps }, { radiusMeters, fitToRadius }) {
@@ -290,6 +305,8 @@ export class PmrMapController {
     this.highlightMarker(spotId, true);
 
     const spot = this.spotsById.get(spotId);
+    this.pendingPopupId = null; // the movement stopped below must not open a popup
+    if (spot && panToSpot) this.stopMoving();
     this.pendingPopupId = spot && openPopup ? spotId : null;
     if (this.pendingPopupId) this.map.closePopup();
     if (spot && panToSpot) {
@@ -315,7 +332,7 @@ export class PmrMapController {
     if (!this.pendingPopupId || !this.isDisplayed()) return;
     const marker = this.markersById.get(this.pendingPopupId);
     this.pendingPopupId = null;
-    marker.openPopup();
+    marker?.openPopup();
   }
 
   moveTo(position, zoom) {

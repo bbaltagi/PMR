@@ -60,6 +60,17 @@ describe('a spot chosen in the list, next to the map', () => {
     assert.equal(page.map.openedPopups.length, 0);
   });
 
+  test('waits for its own move when the choice cuts short a movement under way', async (t) => {
+    const page = await openWithSpots(t);
+    page.map.endMove(); // the map centres on the search
+    page.map.startPan(); // a popup being brought into view, or a drag still gliding
+    await page.click(triggerOf('A'));
+    assert.equal(page.map.openedPopups.length, 0);
+    page.map.endMove();
+    assert.deepEqual(openPopups(page), [page.map.spotMarkers()[0]]);
+    assert.equal(page.find('#btn-search-area').hidden, true);
+  });
+
   test('does not offer to search the area the popup moved the map to', async (t) => {
     const page = await openWithSpots(t);
     page.map.endMove(); // the map centres on the search

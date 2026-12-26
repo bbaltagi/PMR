@@ -6,6 +6,13 @@ export function createLeaflet() {
   const mapHandlers = {};
   const view = { lat: 48.86, lng: 2.34 };
   const moves = []; // every movement of the view asked to the map
+  let isPanning = false;
+  // As Leaflet does before a new movement: the one under way ends at once.
+  const stopPan = () => {
+    if (!isPanning) return;
+    isPanning = false;
+    mapHandlers.moveend();
+  };
   let zoomButtons; // made with the map, once the page is there
   const openedPopups = []; // in order, with the options they were opened with
   const size = { width: 860, height: 800, hidden: false };
@@ -54,8 +61,16 @@ export function createLeaflet() {
       map.children = map.children.filter((child) => child !== removed);
     },
     fitBounds: (bounds, options) => moves.push({ method: 'fitBounds', animate: options.animate }),
-    flyTo: () => moves.push({ method: 'flyTo', animate: true }),
-    setView: (center, zoom, options) => moves.push({ method: 'setView', animate: options.animate }),
+    flyTo: () => {
+      stopPan();
+      moves.push({ method: 'flyTo', animate: true });
+    },
+    setView: (center, zoom, options) => {
+      stopPan();
+      // Asked for the view it already shows, Leaflet moves nothing but still says it has moved.
+      if (center === view) mapHandlers.moveend();
+      else moves.push({ method: 'setView', animate: options.animate });
+    },
     // Leaflet calls it by itself to bring a popup into view.
     panBy: (offset, options) => moves.push({ method: 'panBy', animate: options?.animate !== false }),
     // As Leaflet does when the new size differs from the one it knew.
@@ -132,6 +147,9 @@ export function createLeaflet() {
     options: () => map.options,
     autoPan: () => map.panBy([0, -40]),
     openedPopups,
+    startPan: () => {
+      isPanning = true;
+    },
     zoomButtons: () => zoomButtons,
     endMove: () => mapHandlers.moveend(),
     autoPanStart: () => mapHandlers.autopanstart(),
