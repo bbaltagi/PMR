@@ -486,7 +486,7 @@ describe('searching from the map', () => {
     page.map.move();
     assert.equal(page.find('#btn-search-area').hidden, false);
     await page.click('#btn-search-area');
-    assert.deepEqual(placeOf(page.lastRequest()), ['2.340000', '48.860000']);
+    assert.deepEqual(placeOf(page.lastRequest()), ['2.354000', '48.860000']);
     assert.equal(page.find('#btn-search-area').hidden, true);
   });
 

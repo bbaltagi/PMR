@@ -55,8 +55,14 @@ export function createLeaflet() {
   const view = { lat: 48.86, lng: 2.34 };
   const moves = []; // every movement of the view asked to the map
   let isPanning = false;
-  // As Leaflet does before a new movement: the one under way ends at once.
+  let isFlying = false;
+  let pansDuringFlight = 0;
+  let measuresWhileHidden = 0; // Leaflet would take the size of a hidden map for (0, 0)
+  const observers = new Set();
+  // As Leaflet does before a new movement: a flight stops where it is, without a word, and a
+  // glide ends at once.
   const stopPan = () => {
+    isFlying = false;
     if (!isPanning) return;
     isPanning = false;
     mapHandlers.moveend();
@@ -66,10 +72,15 @@ export function createLeaflet() {
   const openedPopups = []; // in order, with the options they were opened with
   const size = { width: 860, height: 800, hidden: false };
   let zoom = 15;
+  const goTo = ([lat, lng]) => Object.assign(view, { lat, lng });
   const container = {
     get clientWidth() {
       return size.hidden ? 0 : size.width;
     },
+    get clientHeight() {
+      return size.hidden ? 0 : size.height;
+    },
+    addEventListener: (...args) => globalThis.document.getElementById('map').addEventListener(...args),
     getBoundingClientRect: () =>
       size.hidden
         ? { top: 0, bottom: 0, height: 0, left: 0, right: 0, width: 0 }
@@ -112,20 +123,34 @@ export function createLeaflet() {
     },
     getCenter: () => view,
     getZoom: () => zoom,
-    distance: () => 500, // always far enough to offer a search in the visible area
+    // Close enough to the real one at the latitude of Paris.
+    distance: (from, to) => {
+      const [a, b] = [from, to].map((point) => (Array.isArray(point) ? point : [point.lat, point.lng]));
+      return Math.hypot((b[0] - a[0]) * 111_200, (b[1] - a[1]) * 73_200);
+    },
     removeLayer: (removed) => {
       map.children = map.children.filter((child) => child !== removed);
     },
-    fitBounds: (bounds, options) => moves.push({ method: 'fitBounds', animate: options.animate }),
-    flyTo: () => {
+    fitBounds: (bounds, options) => {
+      if (size.hidden) measuresWhileHidden += 1;
       stopPan();
+      moves.push({ method: 'fitBounds', animate: options.animate });
+      if (!options.animate) mapHandlers.moveend(); // without an animation, at once
+    },
+    flyTo: (position) => {
+      stopPan();
+      goTo(position);
+      isFlying = true;
       moves.push({ method: 'flyTo', animate: true });
     },
     setView: (center, zoom, options) => {
       stopPan();
       // Asked for the view it already shows, Leaflet moves nothing but still says it has moved.
       if (center === view) mapHandlers.moveend();
-      else moves.push({ method: 'setView', animate: options.animate });
+      else {
+        goTo(center);
+        moves.push({ method: 'setView', animate: options.animate });
+      }
     },
     // Leaflet calls it by itself to bring a popup into view.
     panBy: (offset, options) => moves.push({ method: 'panBy', animate: options?.animate !== false }),
@@ -133,6 +158,7 @@ export function createLeaflet() {
     // once, unless it is asked to be delayed until the size stops changing.
     invalidateSize: ({ debounceMoveend = false } = {}) => {
       map.resizeCount += 1;
+      if (size.hidden) measuresWhileHidden += 1;
       if (debounceMoveend) {
         clearTimeout(sizeTimer);
         sizeTimer = setTimeout(() => mapHandlers.moveend(), SIZE_DEBOUNCE_MS);
@@ -192,18 +218,41 @@ export function createLeaflet() {
         marker.popup.element = createPopupElement(marker.popupHtml, marker.closePopup);
         openedPopups.push(marker);
         marker.popup.handlers.contentupdate?.(); // Leaflet fires it before sizing the popup
-        marker.fire('popupopen');
         if (pansAtOnce) {
+          if (isFlying) pansDuringFlight += 1;
           mapHandlers.autopanstart();
           mapHandlers.moveend();
         }
+        marker.fire('popupopen');
       },
     });
     marker.icon = options.icon;
     return marker;
   };
 
+  const endMove = () => {
+    isFlying = false;
+    mapHandlers.moveend();
+  };
+  // A move of the user, about 1 km to the east.
+  const drag = () => {
+    stopPan();
+    view.lng += 0.014;
+    mapHandlers.moveend();
+  };
+
+  class ResizeObserver {
+    constructor(callback) {
+      this.callback = callback;
+    }
+
+    observe() {
+      observers.add(this.callback);
+    }
+  }
+
   return {
+    ResizeObserver,
     L: {
       map: (id, options) => {
         map.options = options;
@@ -260,7 +309,12 @@ export function createLeaflet() {
     zoomOptions: () => zoomOptions,
     // A click on the map itself closes the open popup.
     click: () => map.closePopup(),
-    endMove: () => mapHandlers.moveend(),
+    endMove,
+    drag,
+    isFlying: () => isFlying,
+    pansDuringFlight: () => pansDuringFlight,
+    measuresWhileHidden: () => measuresWhileHidden,
+    resizeMap: () => observers.forEach((callback) => callback()),
     autoPanStart: () => mapHandlers.autopanstart(),
     resizeWindow: () => globalThis.window.dispatchEvent(new globalThis.window.Event('resize')),
     setHidden: (hidden) => {
@@ -275,8 +329,8 @@ export function createLeaflet() {
     tileHosts: () => map.children.filter((child) => child.tileHost).map((child) => child.tileHost),
     resizeCount: () => map.resizeCount,
     move: () => {
-      mapHandlers.moveend(); // the first move comes from the app itself, which centres the map
-      mapHandlers.moveend();
+      endMove(); // the first move comes from the app itself, which centres the map
+      drag();
     },
     rightClick: (lat, lng) => mapHandlers.contextmenu({ latlng: { lat, lng } }),
   };

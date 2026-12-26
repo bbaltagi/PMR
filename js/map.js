@@ -21,6 +21,8 @@ const INITIAL_ZOOM = 15;
 const FIT_MAX_ZOOM = { upTo250m: 17, upTo500m: 16, wider: 15 };
 const ORIGIN_PIN_SIZE_PX = 22; // same size as .origin-pin
 const MOVED_AWAY_METERS = 160; // farther than this, offer to search the visible area
+// A zoom around the centre leaves it in place, give or take the rounding to whole pixels.
+const PANNED_METERS = 5;
 const LAYOUT_DELAY_MS = 60; // lets the map become visible before measuring it
 
 /**
@@ -114,12 +116,7 @@ class PmrMapController {
     this.spotMarkers = new SpotMarkers(this.markersLayer, {
       onPopupOpen: (spotId) => this.followOpenedPopup(spotId),
       onPopupClose: (spotId) => this.followClosedPopup(spotId),
-      onPopupContent: (popup) =>
-        fitPopup(popup, {
-          ...this.controls,
-          mapElement: this.map.getContainer(),
-          zoomButtons: this.zoomControl.getContainer(),
-        }),
+      onPopupContent: (popup) => this.preparePopup(popup),
     });
     this.selectedSpotId = null;
     this.lastOrigin = null;
@@ -127,35 +124,71 @@ class PmrMapController {
     this.isAdjusting = false;
     this.isFlying = false; // on the way to a chosen spot
     this.pendingPopupId = null; // spot whose popup waits for the map to be still and displayed
+    this.pendingFit = null; // radius to show once the map is displayed
+    this.sizeTimer = null;
+    this.lastCenter = { ...this.map.getCenter() }; // where the last movement left the map
 
     this.listenToMap();
   }
 
   listenToMap() {
     this.map.on('moveend', () => {
+      const previousCenter = this.lastCenter;
+      // Copied: what Leaflet returns may be the object it goes on moving.
+      this.lastCenter = { ...this.map.getCenter() };
       // An adjustment says nothing about the user, nor about a movement still under way.
       if (this.isAdjusting) return;
       this.isFlying = false;
       // A move the app asked for is not the user looking elsewhere.
       const isFromUser = !this.suppressMoveEvent;
       this.suppressMoveEvent = false;
-      if (isFromUser) this.offerIfMovedAway();
+      if (isFromUser) this.offerIfMovedAway(previousCenter);
       this.showPendingPopup();
     });
     // Leaflet moves the map by itself to bring a popup into view.
     this.map.on('autopanstart', () => {
       this.suppressMoveEvent = true;
     });
-    window.addEventListener('resize', () => this.applyNewSize());
-
-    // Long-press / right-click on map to search that exact location
-    this.map.on('contextmenu', (evt) => {
-      this.onMapClickSearch?.({ lat: evt.latlng.lat, lon: evt.latlng.lng });
-    });
+    this.followSize();
+    this.listenToContextMenu();
 
     // Show curb polygons automatically when zoomed in close
     this.map.on('zoomend', () => {
       this.renderVisiblePolygons();
+    });
+  }
+
+  /** The messages and suggestions above the map change its size without resizing the window. */
+  followSize() {
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', () => this.applyNewSize());
+    } else new ResizeObserver(() => this.applyNewSize()).observe(this.map.getContainer());
+  }
+
+  /** A long press or a right click on the map searches that exact location. */
+  listenToContextMenu() {
+    // The keyboard asks for a context menu too (Shift+F10, Menu key), but points at no place:
+    // the browser then gives the middle or a corner of the map.
+    let isFromKeyboard = false;
+    const container = this.map.getContainer();
+    const noteInput = (evt) => {
+      isFromKeyboard = evt.type === 'keydown';
+    };
+    container.addEventListener('keydown', noteInput, true);
+    container.addEventListener('pointerdown', noteInput, true);
+    this.map.on('contextmenu', (evt) => {
+      if (!isFromKeyboard) this.onMapClickSearch?.({ lat: evt.latlng.lat, lon: evt.latlng.lng });
+    });
+  }
+
+  /** Called before Leaflet sizes a popup and moves the map to it. */
+  preparePopup(popup) {
+    // A marker clicked during a flight: it would go on, away from the popup.
+    if (this.isFlying) this.stopMoving();
+    fitPopup(popup, {
+      ...this.controls,
+      mapElement: this.map.getContainer(),
+      zoomButtons: this.zoomControl.getContainer(),
     });
   }
 
@@ -169,9 +202,11 @@ class PmrMapController {
     if (spotId === this.selectedSpotId) this.onSelectSpot?.(null);
   }
 
-  offerIfMovedAway() {
+  offerIfMovedAway(previousCenter) {
     if (!this.lastOrigin) return;
     const center = this.map.getCenter();
+    // A zoom alone shows the same place closer: the user has not looked elsewhere.
+    if (this.map.distance(previousCenter, center) <= PANNED_METERS) return;
     const movedMeters = this.map.distance(
       [this.lastOrigin.lat, this.lastOrigin.lon],
       [center.lat, center.lng]
@@ -194,11 +229,18 @@ class PmrMapController {
   }
 
   invalidateSize() {
-    setTimeout(() => this.applyNewSize(), LAYOUT_DELAY_MS);
+    clearTimeout(this.sizeTimer);
+    this.sizeTimer = setTimeout(() => this.applyNewSize(), LAYOUT_DELAY_MS);
   }
 
   applyNewSize() {
-    this.adjustView(() => this.map.invalidateSize());
+    // Leaflet would keep the size of a hidden map, 0 by 0, and compute its next views from it.
+    if (!this.isDisplayed()) return;
+    this.adjustView(() => {
+      this.map.invalidateSize();
+      if (this.pendingFit) this.showRadius(this.pendingFit, { animate: false });
+      this.pendingFit = null;
+    });
     // A wider window may bring back a map that was hidden. Once the adjustment is over: opening
     // the popup may move the map at once.
     this.showPendingPopup();
@@ -217,6 +259,7 @@ class PmrMapController {
    */
   stopMoving() {
     this.isFlying = false; // a flight cut short says nothing
+    this.suppressMoveEvent = false; // nor will it say that it has ended
     this.adjustView(() =>
       this.map.setView(this.map.getCenter(), this.map.getZoom(), { animate: false })
     );
@@ -248,14 +291,27 @@ class PmrMapController {
     }).addTo(this.originLayer);
 
     if (fitToRadius) this.fitRadius(lat, lon, radiusMeters);
+    else {
+      this.pendingFit = null;
+      if (this.isFlying) this.stopMoving();
+    }
   }
 
   fitRadius(lat, lon, radiusMeters) {
+    this.stopMoving(); // or the end of the movement under way would pass for the end of this one
+    const fit = { lat, lon, radiusMeters };
+    // A hidden map has no size to fit a radius in: it waits until the map shows.
+    this.pendingFit = this.isDisplayed() ? null : fit;
+    if (this.pendingFit) return;
     this.suppressMoveEvent = true;
+    this.showRadius(fit, { animate: !prefersReducedMotion() });
+  }
+
+  showRadius({ lat, lon, radiusMeters }, { animate }) {
     this.map.fitBounds(L.latLng(lat, lon).toBounds(radiusMeters * 2), {
       padding: [FIT_PADDING_PX, FIT_PADDING_PX],
       maxZoom: maxZoomForRadius(radiusMeters),
-      animate: !prefersReducedMotion(),
+      animate,
     });
   }
 
@@ -266,6 +322,7 @@ class PmrMapController {
     // Before any popup is closed: without its fade, it leaves the page and the focus with it.
     const losesFocus = this.spotMarkers.show(spots, selectedSpotId);
     if (selectedSpotId !== previousSelectedId) {
+      if (selectedSpotId === null && this.isFlying) this.stopMoving(); // to a spot given up
       this.map.closePopup();
       this.spotMarkers.highlight(previousSelectedId, false);
       this.spotMarkers.highlight(selectedSpotId, true);
@@ -281,7 +338,10 @@ class PmrMapController {
 
     const spot = this.spotMarkers.spotsById.get(spotId);
     this.pendingPopupId = null; // the movement stopped below must not open a popup
-    if (spot && panToSpot) this.stopMoving();
+    if (spot && panToSpot) {
+      this.pendingFit = null; // the spot chosen last wins over the radius
+      this.stopMoving();
+    }
     this.pendingPopupId = spot && openPopup ? spotId : null;
     if (this.pendingPopupId) this.map.closePopup();
     if (spot && panToSpot) {
@@ -297,7 +357,8 @@ class PmrMapController {
 
   /** A phone on the list does not display the map. */
   isDisplayed() {
-    return this.map.getContainer().clientWidth > 0;
+    const { clientWidth, clientHeight } = this.map.getContainer();
+    return clientWidth > 0 && clientHeight > 0;
   }
 
   /**
