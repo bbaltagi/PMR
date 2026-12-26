@@ -12,6 +12,13 @@ const SPOT_WORDS = ['emplacement', 'emplacements']; // singular, plural
 export const LIST_LOADING_LABEL = 'Liste (recherche en cours)';
 
 /**
+ * How many records of the search are still to be asked for.
+ */
+export function countRemaining({ totalCount, receivedCount }) {
+  return Math.max(0, totalCount - receivedCount);
+}
+
+/**
  * Describes the results on screen: `visible` holds the loaded spots that pass the filter.
  */
 export function describeResults(search) {
@@ -37,12 +44,12 @@ export function describeResults(search) {
 /**
  * Splits the summary into the number of spots, shown in bold, and the text after it.
  */
-function summarize({ visible, loadedCount, totalCount, filter, radiusMeters }) {
+function summarize({ visible, totalCount, receivedCount, filter, radiusMeters }) {
   const spotCount = visible.length;
   const places = formatPlaces(visible.reduce((sum, spot) => sum + spot.places, 0));
   const radius = formatRadius(radiusMeters);
 
-  if (filter === 'all' && totalCount > loadedCount) {
+  if (filter === 'all' && countRemaining({ totalCount, receivedCount }) > 0) {
     const total = formatCount(totalCount, ...SPOT_WORDS);
     return { count: spotCount, text: ` sur ${total} (${places} · ${radius})` };
   }

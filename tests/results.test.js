@@ -6,6 +6,7 @@ import { describeResults } from '../js/results.js';
 const search = (overrides = {}) => ({
   visible: [{ places: 2 }, { places: 1 }],
   loadedCount: 2,
+  receivedCount: 2,
   totalCount: 2,
   filter: 'all',
   radiusMeters: 500,
@@ -13,7 +14,7 @@ const search = (overrides = {}) => ({
   searchFailed: false,
   ...overrides,
 });
-const noSpot = (overrides) => search({ visible: [], loadedCount: 0, totalCount: 0, ...overrides });
+const noSpot = (overrides) => search({ visible: [], loadedCount: 0, receivedCount: 0, totalCount: 0, ...overrides });
 
 describe('describeResults', () => {
   test('counts the spots and their places when everything is loaded', () => {
@@ -54,6 +55,11 @@ describe('describeResults', () => {
   test('keeps the singular when the only spot in the area is not loaded', () => {
     const { summary } = describeResults(noSpot({ totalCount: 1 }));
     assert.deepEqual(summary, { count: 0, text: ' sur 1 emplacement (0 place · 500 m)' });
+  });
+
+  test('does not show a total once every record is received, even if some gave no spot', () => {
+    const { summary } = describeResults(search({ receivedCount: 3, totalCount: 3 }));
+    assert.deepEqual(summary, { count: 2, text: ' emplacements · 3 places (500 m)' });
   });
 
   test('names the list button after a failure, without the lone dash', () => {

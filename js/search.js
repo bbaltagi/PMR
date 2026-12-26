@@ -19,7 +19,7 @@ import {
   showLoadingMore,
   showSpots,
 } from './results-view.js';
-import { RADIUS_OPTIONS, describeResults } from './results.js';
+import { RADIUS_OPTIONS, countRemaining, describeResults } from './results.js';
 import { describeOrigin } from './startup.js';
 import { setPressedButtons } from './ui.js';
 
@@ -30,7 +30,8 @@ const state = {
   radiusMeters: 500,
   filter: 'all', // 'all' | 'wide' | 'multi' | 'compliant'
   allSpots: [],
-  totalCount: 0,
+  totalCount: 0, // records that match on the service
+  receivedCount: 0, // records received so far: more than the spots if some were dropped
   selectedSpotId: null,
   isLoading: false, // waiting for the first page: there is nothing to show yet
   searchFailed: false, // the last search ended in an error: its result is unknown
@@ -83,7 +84,7 @@ function renderResults() {
     describeResults({ ...state, visible, loadedCount: state.allSpots.length }),
     {
       originLabel: state.origin.label,
-      remaining: state.totalCount - state.allSpots.length,
+      remaining: countRemaining(state),
       isLoadingMore: state.loadingMore,
       onAction: runAction,
     }
@@ -166,6 +167,7 @@ export async function searchAround(request) {
     origin: { lat, lon, label, isGps },
     allSpots: [],
     totalCount: 0,
+    receivedCount: 0,
     selectedSpotId: null,
     isLoading: true,
     searchFailed: false,
@@ -179,9 +181,9 @@ export async function searchAround(request) {
   showLoading(label);
 
   try {
-    const { totalCount, spots } = await fetchPage(0, signal);
+    const { totalCount, receivedCount, spots } = await fetchPage(0, signal);
     if (signal.aborted) return;
-    Object.assign(state, { allSpots: spots, totalCount, isLoading: false });
+    Object.assign(state, { allSpots: spots, totalCount, receivedCount, isLoading: false });
     renderResults();
     if (!spots.length && !keepBanner) await suggestClosestSpot(signal);
   } catch {
@@ -209,7 +211,7 @@ async function suggestClosestSpot(signal) {
 }
 
 function showSearchFailure(retry) {
-  Object.assign(state, { searchFailed: true, isLoading: false, allSpots: [], totalCount: 0 });
+  Object.assign(state, { searchFailed: true, isLoading: false, allSpots: [], totalCount: 0, receivedCount: 0 });
   showBanner({
     type: 'error',
     message:
@@ -232,14 +234,17 @@ export function searchVisibleArea() {
 }
 
 export async function loadMoreSpots() {
-  if (state.loadingMore || state.allSpots.length >= state.totalCount) return;
+  if (state.loadingMore || countRemaining(state) === 0) return;
   state.loadingMore = true;
   showLoadingMore();
   const { signal } = currentSearch;
 
   try {
-    const { spots } = await fetchPage(state.allSpots.length, signal);
+    const { receivedCount, spots } = await fetchPage(state.receivedCount, signal);
     if (signal.aborted) return;
+    state.receivedCount += receivedCount;
+    // An empty page is the end, whatever total was announced: asking again would not progress.
+    if (!receivedCount) state.totalCount = state.receivedCount;
     const knownIds = new Set(state.allSpots.map((spot) => spot.id));
     state.allSpots.push(...spots.filter((spot) => !knownIds.has(spot.id)));
   } catch {
