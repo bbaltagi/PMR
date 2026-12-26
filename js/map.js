@@ -7,6 +7,7 @@
 import { formatPlaces } from './format.js';
 import { PARIS_CENTER } from './geo.js';
 import { prefersReducedMotion } from './motion.js';
+import { fitPopup } from './popup-fit.js';
 import { originPinHtml, spotPinHtml, spotPopupHtml } from './templates.js';
 
 // Stacking order of the markers, from bottom to top.
@@ -19,7 +20,6 @@ const INITIAL_ZOOM = 15;
 const FIT_MAX_ZOOM = { upTo250m: 17, upTo500m: 16, wider: 15 };
 const SPOT_PIN_SIZE_PX = 34; // same size as .pmr-pin
 const ORIGIN_PIN_SIZE_PX = 22; // same size as .origin-pin
-const POPUP_PAN_PADDING_PX = 24; // room left around a popup when the map moves to show it
 const MOVED_AWAY_METERS = 160; // farther than this, offer to search the visible area
 const POPUP_WIDTH_PX = 290;
 const LAYOUT_DELAY_MS = 60; // lets the map become visible before measuring it
@@ -108,14 +108,16 @@ function maxZoomForRadius(radiusMeters) {
 }
 
 export class PmrMapController {
-  constructor(containerId, { onSelectSpot, onMapMovedAway, onMapClickSearch }) {
+  /** `controls` are the elements floating over the map: `topControls` and `bottomControls`. */
+  constructor(containerId, { controls, onSelectSpot, onMapMovedAway, onMapClickSearch }) {
+    this.controls = controls;
     this.onSelectSpot = onSelectSpot;
     this.onMapMovedAway = onMapMovedAway;
     this.onMapClickSearch = onMapClickSearch;
 
     this.map = createMap(containerId);
 
-    L.control.zoom({ position: 'bottomright' }).addTo(this.map);
+    this.zoomControl = L.control.zoom({ position: 'bottomright' }).addTo(this.map);
 
     this.tileLayers = {
       osm: L.tileLayer(TILE_LAYERS.osm.url, TILE_LAYERS.osm.options),
@@ -139,26 +141,26 @@ export class PmrMapController {
     this.selectedSpotId = null;
     this.lastOrigin = null;
     this.suppressMoveEvent = false;
+    this.isAdjusting = false;
+    this.pendingPopupId = null; // spot whose popup waits for the map to be still and displayed
 
     this.listenToMap();
   }
 
   listenToMap() {
     this.map.on('moveend', () => {
-      if (this.suppressMoveEvent) {
-        this.suppressMoveEvent = false;
-        return;
-      }
-      if (!this.lastOrigin) return;
-      const center = this.map.getCenter();
-      const movedMeters = this.map.distance(
-        [this.lastOrigin.lat, this.lastOrigin.lon],
-        [center.lat, center.lng]
-      );
-      if (movedMeters > MOVED_AWAY_METERS) {
-        this.onMapMovedAway?.({ lat: center.lat, lon: center.lng });
-      }
+      // Neither a move the app asked for nor an adjustment of its own is the user looking elsewhere.
+      const isFromUser = !this.suppressMoveEvent && !this.isAdjusting;
+      this.suppressMoveEvent = false;
+      if (isFromUser) this.offerIfMovedAway();
+      this.showPendingPopup();
     });
+    // Leaflet moves the map by itself to bring a popup into view.
+    this.map.on('autopanstart', () => {
+      this.suppressMoveEvent = true;
+    });
+    // A wider window may bring back a map that was hidden.
+    this.map.on('resize', () => this.showPendingPopup());
 
     // Long-press / right-click on map to search that exact location
     this.map.on('contextmenu', (evt) => {
@@ -169,6 +171,18 @@ export class PmrMapController {
     this.map.on('zoomend', () => {
       this.renderVisiblePolygons();
     });
+  }
+
+  offerIfMovedAway() {
+    if (!this.lastOrigin) return;
+    const center = this.map.getCenter();
+    const movedMeters = this.map.distance(
+      [this.lastOrigin.lat, this.lastOrigin.lon],
+      [center.lat, center.lng]
+    );
+    if (movedMeters > MOVED_AWAY_METERS) {
+      this.onMapMovedAway?.({ lat: center.lat, lon: center.lng });
+    }
   }
 
   setTileStyle(styleKey) {
@@ -184,7 +198,27 @@ export class PmrMapController {
   }
 
   invalidateSize() {
-    setTimeout(() => this.map.invalidateSize(), LAYOUT_DELAY_MS);
+    setTimeout(() => {
+      this.adjustView(() => this.map.invalidateSize());
+      this.showPendingPopup(); // Leaflet tells nothing when the size has not changed
+    }, LAYOUT_DELAY_MS);
+  }
+
+  /** Runs a change of the view whose `moveend` events, fired at once, are not moves of the user. */
+  adjustView(change) {
+    this.isAdjusting = true;
+    change();
+    this.isAdjusting = false;
+  }
+
+  /**
+   * Ends a movement under way before starting another, which would otherwise take its `moveend`
+   * for its own. Not `map.stop()`, which may animate the zoom back to a whole level.
+   */
+  stopMoving() {
+    this.adjustView(() =>
+      this.map.setView(this.map.getCenter(), this.map.getZoom(), { animate: false })
+    );
   }
 
   setOrigin({ lat, lon, isGps }, { radiusMeters, fitToRadius }) {
@@ -229,6 +263,7 @@ export class PmrMapController {
     this.markersById.clear();
     this.spotsById.clear();
     this.selectedSpotId = selectedSpotId;
+    if (this.pendingPopupId !== selectedSpotId) this.pendingPopupId = null;
 
     for (const spot of spots) {
       this.spotsById.set(spot.id, spot);
@@ -242,8 +277,16 @@ export class PmrMapController {
       marker.bindPopup(spotPopupHtml(spot), {
         minWidth: POPUP_WIDTH_PX - 1, // Leaflet adds 1px
         maxWidth: POPUP_WIDTH_PX - 1,
-        autoPanPadding: [POPUP_PAN_PADDING_PX, POPUP_PAN_PADDING_PX],
       });
+      const popup = marker.getPopup();
+      // Fired before Leaflet sizes the popup and moves the map to it, however it was opened.
+      popup.on('contentupdate', () =>
+        fitPopup(popup, {
+          ...this.controls,
+          mapElement: this.map.getContainer(),
+          zoomButtons: this.zoomControl.getContainer(),
+        })
+      );
 
       marker.on('click', () => {
         this.onSelectSpot?.(spot.id, { fromMap: true });
@@ -262,18 +305,39 @@ export class PmrMapController {
     this.highlightMarker(spotId, true);
 
     const spot = this.spotsById.get(spotId);
+    this.pendingPopupId = null; // the movement stopped below must not open a popup
+    if (spot && panToSpot) this.stopMoving();
+    this.pendingPopupId = spot && openPopup ? spotId : null;
+    if (this.pendingPopupId) this.map.closePopup();
     if (spot && panToSpot) {
       this.suppressMoveEvent = true;
       const targetZoom = Math.max(this.map.getZoom(), STREET_ZOOM);
       this.moveTo([spot.lat, spot.lon], targetZoom);
+    } else {
+      this.showPendingPopup();
     }
-    if (spot && openPopup) this.markersById.get(spotId).openPopup();
 
     this.renderVisiblePolygons();
   }
 
+  /** A phone on the list does not display the map. */
+  isDisplayed() {
+    return this.map.getContainer().clientWidth > 0;
+  }
+
+  /**
+   * Leaflet can only place a popup in view on a map that is displayed and no longer moving.
+   */
+  showPendingPopup() {
+    if (!this.pendingPopupId || !this.isDisplayed()) return;
+    const marker = this.markersById.get(this.pendingPopupId);
+    this.pendingPopupId = null;
+    marker?.openPopup();
+  }
+
   moveTo(position, zoom) {
-    if (prefersReducedMotion()) this.map.setView(position, zoom, { animate: false });
+    // Without an animation on a hidden map, which would otherwise still run when it shows.
+    if (prefersReducedMotion() || !this.isDisplayed()) this.map.setView(position, zoom, { animate: false });
     else this.map.flyTo(position, zoom, { duration: PAN_DURATION_S });
   }
 

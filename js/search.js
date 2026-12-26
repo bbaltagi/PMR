@@ -49,6 +49,10 @@ let currentSearch = null; // AbortController of the last search
 let searchStartListener = () => {};
 
 export const mapController = new PmrMapController('map', {
+  controls: {
+    topControls: document.querySelector('.map-floating-top'),
+    bottomControls: document.querySelector('.mobile-view-toggle'),
+  },
   onSelectSpot: (spotId) => {
     selectSpot(spotId, { panToSpot: false, openPopup: false });
     scrollToSpot(spotId);

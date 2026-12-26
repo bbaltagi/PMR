@@ -1137,6 +1137,15 @@ button {
   background: var(--color-wide);
 }
 
+/* On a short map, an open popup takes the room of the controls: they come back once it is closed.
+   In em, as the controls grow with the text. */
+@container (max-height: 26em) {
+  .map-stage:has(.leaflet-popup) .map-floating-top,
+  .map-stage:has(.leaflet-popup) .leaflet-control-zoom {
+    visibility: hidden;
+  }
+}
+
 .map-hint {
   position: absolute;
   bottom: calc(1.5rem + 4px); /* above the attribution, whatever the size of the text */
