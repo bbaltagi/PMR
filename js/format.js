@@ -26,8 +26,10 @@ function formatDecimal(value) {
  */
 export function formatDistance(meters) {
   if (!Number.isFinite(meters)) return '—';
-  if (meters < 1000) {
-    return `${Math.round(meters)} m`;
+  // Round before picking the unit, or 999.6 would read "1000 m".
+  const rounded = Math.round(meters);
+  if (rounded < 1000) {
+    return `${rounded} m`;
   }
   return `${formatDecimal(meters / 1000)} km`;
 }
