@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { STANDARD, WIDE, openWithSpots, record, triggerOf } from './open-page.js';
+import { STANDARD, WIDE, openPage, openWithSpots, record, triggerOf } from './open-page.js';
 
 const THIRD = record('C');
 const POPUP_FADE_MS = 200;
@@ -84,8 +84,9 @@ describe('the focus of a marker that leaves the map', () => {
   }
 
   // Leaflet makes the map a stop for the keyboard.
-  async function openWithFocusableMap(t) {
-    const page = await openWithSpots(t);
+  async function openWithFocusableMap(t, options) {
+    const page = await openPage(t, options);
+    await page.replyWith([WIDE, STANDARD]);
     page.find('#map').tabIndex = 0;
     return page;
   }
@@ -96,13 +97,16 @@ describe('the focus of a marker that leaves the map', () => {
     assert.equal(page.focused(), page.find('#map'));
   });
 
-  test('goes to the map when it was in the popup, which is still fading out', async (t) => {
-    const page = await openWithFocusableMap(t);
-    await openPopupOf(page, 'A');
-    const link = markerOf(page, 'A').getPopup().getElement().querySelector('.nav-btn--waze');
-    await locateWithFocusOn(page, link);
-    assert.equal(page.focused(), page.find('#map'));
-  });
+  const closings = { 'is still fading out': false, 'closes at once with reduced motion': true };
+  for (const [closing, reducedMotion] of Object.entries(closings)) {
+    test(`goes to the map when it was in the popup, which ${closing}`, async (t) => {
+      const page = await openWithFocusableMap(t, { reducedMotion });
+      await openPopupOf(page, 'A');
+      const link = markerOf(page, 'A').getPopup().getElement().querySelector('.nav-btn--waze');
+      await locateWithFocusOn(page, link);
+      assert.equal(page.focused(), page.find('#map'));
+    });
+  }
 
   test('goes to the results when the map is not on screen', async (t) => {
     const page = await openWithFocusableMap(t);

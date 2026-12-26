@@ -1,5 +1,5 @@
 const SIZE_DEBOUNCE_MS = 200; // Leaflet's own delay after a resize of the window
-const POPUP_FADE_MS = 200; // a closed popup stays in the page until it has faded out
+const POPUP_FADE_MS = 200; // a closed popup stays in the page until it has faded out, if it fades
 
 /** An element of the map, as Leaflet puts it in the page: it can take the focus. */
 function createMapElement(className, html = '') {
@@ -147,7 +147,8 @@ export function createLeaflet() {
         if (!marker.isPopupOpen) return;
         marker.isPopupOpen = false;
         const { element } = marker.popup;
-        setTimeout(() => element.remove(), POPUP_FADE_MS);
+        if (map.options.fadeAnimation === false) element.remove();
+        else setTimeout(() => element.remove(), POPUP_FADE_MS);
       },
       openPopup: () => {
         map.closePopup();

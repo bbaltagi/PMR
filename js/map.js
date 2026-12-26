@@ -242,14 +242,16 @@ export class PmrMapController {
   }
 
   renderSpots(spots, selectedSpotId) {
-    if (selectedSpotId !== this.selectedSpotId) {
-      this.map.closePopup();
-      this.spotMarkers.highlight(this.selectedSpotId, false);
-      this.spotMarkers.highlight(selectedSpotId, true);
-    }
+    const previousSelectedId = this.selectedSpotId;
     this.selectedSpotId = selectedSpotId;
     if (this.pendingPopupId !== selectedSpotId) this.pendingPopupId = null;
+    // Before any popup is closed: without its fade, it leaves the page and the focus with it.
     const losesFocus = this.spotMarkers.show(spots, selectedSpotId);
+    if (selectedSpotId !== previousSelectedId) {
+      this.map.closePopup();
+      this.spotMarkers.highlight(previousSelectedId, false);
+      this.spotMarkers.highlight(selectedSpotId, true);
+    }
     this.renderVisiblePolygons();
     if (losesFocus) this.onFocusLost?.();
   }
