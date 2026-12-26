@@ -8,9 +8,9 @@ import { PARIS_CENTER, maxZoomForRadius } from './geo.js';
 import { MissingMap } from './missing-map.js';
 import { prefersReducedMotion } from './motion.js';
 import { fitPopup } from './popup-fit.js';
-import { STACKING, SpotMarkers } from './spot-markers.js';
+import { drawSearchOrigin } from './search-origin.js';
+import { SpotMarkers } from './spot-markers.js';
 import { drawSpotOutlines } from './spot-outlines.js';
-import { originPinHtml } from './templates.js';
 import { TILE_LAYERS } from './tile-layers.js';
 
 const FIT_PADDING_PX = 36; // keeps the radius away from the edges of the map
@@ -18,7 +18,6 @@ const PAN_DURATION_S = 0.45;
 const STREET_ZOOM = 17; // close enough to see the outline of a spot on the road
 const INITIAL_ZOOM = 15;
 const MIN_ZOOM = 11; // the whole city and its surroundings: the app has nothing to show farther out
-const ORIGIN_PIN_SIZE_PX = 22; // same size as .origin-pin
 const MOVED_AWAY_METERS = 160; // farther than this, offer to search the visible area
 // A zoom around the centre leaves it in place, give or take the rounding to whole pixels.
 const PANNED_METERS = 5;
@@ -29,15 +28,6 @@ const LAYOUT_DELAY_MS = 60; // lets the map become visible before measuring it
  */
 function readColor(name) {
   return window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-}
-
-function createOriginIcon(isGps) {
-  return L.divIcon({
-    className: 'origin-pin-wrapper',
-    html: originPinHtml(isGps),
-    iconSize: [ORIGIN_PIN_SIZE_PX, ORIGIN_PIN_SIZE_PX],
-    iconAnchor: [ORIGIN_PIN_SIZE_PX / 2, ORIGIN_PIN_SIZE_PX / 2],
-  });
 }
 
 /**
@@ -266,28 +256,8 @@ class PmrMapController {
 
   setOrigin({ lat, lon, isGps }, { radiusMeters, fitToRadius }) {
     this.lastOrigin = { lat, lon };
-    this.originLayer.clearLayers();
-    this.radiusLayer.clearLayers();
-
-    const color = isGps ? this.colors.primary : this.colors.manualOrigin;
-    L.circle([lat, lon], {
-      radius: radiusMeters,
-      color,
-      weight: 1.5,
-      opacity: 0.55,
-      fillColor: color,
-      fillOpacity: 0.06,
-      dashArray: '6 6',
-      interactive: false,
-    }).addTo(this.radiusLayer);
-
-    L.marker([lat, lon], {
-      icon: createOriginIcon(isGps),
-      zIndexOffset: STACKING.origin,
-      // It only shows a place: neither a button for screen readers nor a stop for the keyboard.
-      interactive: false,
-      keyboard: false,
-    }).addTo(this.originLayer);
+    const { radiusLayer, originLayer, colors } = this;
+    drawSearchOrigin({ radiusLayer, originLayer }, { lat, lon, isGps }, { radiusMeters, colors });
 
     if (fitToRadius) this.fitRadius(lat, lon, radiusMeters);
     else {

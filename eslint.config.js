@@ -47,6 +47,7 @@ const LAYERS = [
   'popup-keyboard',
   'spot-markers',
   'spot-outlines',
+  'search-origin',
   'missing-map',
   'map',
   'ui',
@@ -165,7 +166,7 @@ export default [
     rules: noNetwork,
   },
   {
-    files: ['js/map.js', 'js/spot-markers.js', 'js/spot-outlines.js'],
+    files: ['js/map.js', 'js/spot-markers.js', 'js/spot-outlines.js', 'js/search-origin.js'],
     languageOptions: { globals: { L: 'readonly' } }, // Leaflet, loaded by index.html
   },
   {
