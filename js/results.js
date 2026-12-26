@@ -8,8 +8,11 @@ export const RADIUS_OPTIONS = [250, 500, 1000, 2000]; // same values as the .rad
 
 const SPOT_WORDS = ['emplacement', 'emplacements']; // singular, plural
 
-/** Replaces the label of a failed search while the next one is loading. */
-export const LIST_LOADING_LABEL = 'Liste (recherche en cours)';
+/** The list button while a search is loading: the previous count would pass for the new one. */
+export const LOADING_LIST_BUTTON = {
+  listCount: '…',
+  listLabel: 'Liste (recherche en cours)', // the ellipsis alone is read badly, or not at all
+};
 
 /**
  * How many records of the search are still to be asked for.

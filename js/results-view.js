@@ -5,7 +5,7 @@
 
 import { describeRemaining } from './messages.js';
 import { prefersReducedMotion } from './motion.js';
-import { LIST_LOADING_LABEL } from './results.js';
+import { LOADING_LIST_BUTTON } from './results.js';
 import {
   hideStatusBanner,
   markSelectedSpot,
@@ -47,7 +47,7 @@ export function offerAreaSearch() {
 export function showLoading(originLabel) {
   btnSearchArea.hidden = true;
   loadMoreWrap.hidden = true;
-  if (mobileListButton.hasAttribute('aria-label')) labelListButton(LIST_LOADING_LABEL);
+  showListButton(LOADING_LIST_BUTTON);
   renderLoadingSkeletons(spotsListEl);
   resultsCountEl.textContent = 'Recherche des places PMR…';
   searchOriginPill.textContent = originLabel;
@@ -88,16 +88,16 @@ export function showDescription(description, { originLabel, remaining, isLoading
   showSummary(summary);
   searchOriginPill.textContent = originLabel;
   searchOriginPill.title = originLabel;
-  mobileListCount.textContent = listCount;
-  labelListButton(listLabel);
+  showListButton({ listCount, listLabel });
   if (emptyState) renderEmptyState(spotsListEl, emptyState, () => onAction(emptyState.action));
   showRemaining(remaining, isLoadingMore);
   announce(announcement);
 }
 
 /** Without a label, the button is named by its visible text. */
-function labelListButton(label) {
-  if (label) mobileListButton.setAttribute('aria-label', label);
+function showListButton({ listCount, listLabel }) {
+  mobileListCount.textContent = listCount;
+  if (listLabel) mobileListButton.setAttribute('aria-label', listLabel);
   else mobileListButton.removeAttribute('aria-label');
 }
 
