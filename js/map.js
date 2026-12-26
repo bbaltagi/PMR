@@ -5,6 +5,7 @@
  */
 
 import { PARIS_CENTER } from './geo.js';
+import { MissingMap } from './missing-map.js';
 import { prefersReducedMotion } from './motion.js';
 import { fitPopup } from './popup-fit.js';
 import { STACKING, SpotMarkers } from './spot-markers.js';
@@ -71,7 +72,9 @@ function maxZoomForRadius(radiusMeters) {
   return radiusMeters <= 500 ? FIT_MAX_ZOOM.upTo500m : FIT_MAX_ZOOM.wider;
 }
 
-export class PmrMapController {
+class PmrMapController {
+  isAvailable = true;
+
   /**
    * `controls` are the elements floating over the map: `topControls` and `bottomControls`.
    * `onFocusLost` is called when the marker that had the focus, or its popup, leaves the map.
@@ -310,7 +313,13 @@ export class PmrMapController {
       const isSelected = spot.id === this.selectedSpotId;
       if (!spot.geoShape || (!isSelected && zoom < STREET_ZOOM)) continue;
 
-      const color = spot.isWide ? this.colors.wide : this.colors.primary;
+      this.drawPolygon(spot, isSelected);
+    }
+  }
+
+  drawPolygon(spot, isSelected) {
+    const color = spot.isWide ? this.colors.wide : this.colors.primary;
+    try {
       L.geoJSON(spot.geoShape, {
         style: {
           color,
@@ -320,6 +329,16 @@ export class PmrMapController {
         },
         interactive: false,
       }).addTo(this.polygonLayer);
+    } catch {
+      // A malformed shape in the open data only costs its own outline: the spot keeps its marker,
+      // and the error must not reach the search, which would report the service as unreachable.
     }
   }
+}
+
+/**
+ * The map of the page, or a stand-in when Leaflet, loaded from a CDN, is missing.
+ */
+export function createMapController(containerId, options) {
+  return typeof L === 'undefined' ? new MissingMap() : new PmrMapController(containerId, options);
 }

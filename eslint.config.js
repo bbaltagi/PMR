@@ -45,6 +45,7 @@ const LAYERS = [
   'motion',
   'popup-fit',
   'spot-markers',
+  'missing-map',
   'map',
   'ui',
   'results-view',

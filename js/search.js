@@ -6,7 +6,7 @@ import { fetchClosestPmrSpot, fetchNearbyPmrSpots } from './api.js';
 import { filterSpots } from './filters.js';
 import { formatCoordinate } from './format.js';
 import { PARIS_CENTER } from './geo.js';
-import { PmrMapController } from './map.js';
+import { createMapController } from './map.js';
 import { describeClosestSpot } from './messages.js';
 import {
   focusMap,
@@ -49,7 +49,7 @@ const state = {
 let currentSearch = null; // AbortController of the last search
 let searchStartListener = () => {};
 
-export const mapController = new PmrMapController('map', {
+export const mapController = createMapController('map', {
   controls: {
     topControls: document.querySelector('.map-floating-top'),
     bottomControls: document.querySelector('.mobile-view-toggle'),
@@ -65,8 +65,11 @@ export const mapController = new PmrMapController('map', {
   },
 });
 
+/**
+ * A search starts with the page: there is one to keep, even without a spot, unless it failed.
+ */
 export function hasSearch() {
-  return state.isLoading || state.allSpots.length > 0;
+  return !state.searchFailed;
 }
 
 /**

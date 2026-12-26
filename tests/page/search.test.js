@@ -345,6 +345,26 @@ describe('loading more spots', () => {
     assert.equal(page.find('#btn-load-more').hasAttribute('aria-disabled'), false);
   });
 
+  test('keeps saying that it loads after a change of filter', async (t) => {
+    const page = await openWithSpots(t, [WIDE, STANDARD], 3);
+    await page.click('#btn-load-more');
+    await page.click('[data-filter="wide"]');
+    assert.equal(page.text('#btn-load-more'), 'Chargement…');
+    await page.replyWith([record('C')], 3);
+    assert.equal(page.find('#load-more-wrap').hidden, true);
+  });
+
+  test('does not claim that no spot matches a filter while some are not loaded', async (t) => {
+    const page = await openWithSpots(t, [STANDARD], 2);
+    await page.click('[data-filter="wide"]');
+    assert.match(page.text('.empty-state'), /Le seul emplacement PMR chargé ne correspond pas/);
+    await page.click('#btn-load-more');
+    await page.replyWith([record('C')], 2);
+    await page.click('[data-filter="compliant"]');
+    await page.click('[data-filter="wide"]');
+    assert.match(page.text('.empty-state'), /2 emplacements PMR existent dans ce rayon/);
+  });
+
   test('cannot be asked twice, even after a change of filter', async (t) => {
     const page = await openWithSpots(t, [WIDE, STANDARD], 3);
     await page.click('#btn-load-more');
@@ -476,5 +496,68 @@ describe('changing the radius', () => {
 
     assert.equal(page.lastRequest(), before);
     assert.equal(button.getAttribute('aria-pressed'), 'false');
+  });
+});
+
+describe('unexpected data from Open Data Paris', () => {
+  const SHAPE = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [] } };
+  const records = [
+    record('BAD', { geo_shape: { type: 'broken' } }),
+    record('GOOD', { geo_shape: SHAPE }),
+  ];
+  const drawn = (page) => page.map.polygons().map((polygon) => polygon.shape);
+
+  test('a shape that cannot be drawn hides neither the spots nor the other shapes', async (t) => {
+    const page = await openPage(t);
+    page.map.zoomTo(17);
+    await page.replyWith(records);
+    assert.deepEqual(idsOf(page), ['BAD', 'GOOD']);
+    assert.equal(page.find('#status-banner').hidden, true);
+    assert.deepEqual(drawn(page), [SHAPE]);
+  });
+
+  test('a spot with such a shape can still be selected', async (t) => {
+    const page = await openWithSpots(t, records);
+    await page.click(triggerOf('BAD'));
+    assert.equal(page.find(triggerOf('BAD')).getAttribute('aria-expanded'), 'true');
+    page.map.zoomTo(17);
+    assert.deepEqual(drawn(page), [SHAPE]);
+  });
+
+  test('a spot with a numeric id can be selected', async (t) => {
+    const page = await openWithSpots(t, [record(12)]);
+    await page.click(triggerOf('12'));
+    page.map.endMove();
+    assert.equal(page.map.spotMarkers()[0].isPopupOpen, true);
+  });
+
+  test('a repeated or empty record does not add a card', async (t) => {
+    const page = await openWithSpots(t, [WIDE, null, WIDE]);
+    assert.deepEqual(idsOf(page), ['A']);
+  });
+});
+
+describe('a map library that did not load', () => {
+  const open = (t, options) => openPage(t, { withoutLeaflet: true, ...options });
+
+  test('says so, and still lists the spots', async (t) => {
+    const page = await open(t);
+    assert.match(page.text('#status-banner'), /La carte n’a pas pu être chargée/);
+    await page.replyWith([WIDE, STANDARD]);
+    assert.match(page.text('#status-banner'), /La carte n’a pas pu être chargée/);
+    assert.deepEqual(idsOf(page), ['A', 'B']);
+    await page.click(triggerOf('A'));
+    await page.click(triggerOf('A'));
+    await page.click('[data-radius="1000"]');
+    await page.click('[data-mobile-view-btn="map"]');
+    await page.click('[data-tile-style="ign"]');
+    await page.wait(1000);
+    await page.replyWith([STANDARD]);
+    assert.deepEqual(idsOf(page), ['B']);
+  });
+
+  test('says so on a shared link too', async (t) => {
+    const page = await open(t, { search: '?lat=48.87&lon=2.33' });
+    assert.match(page.text('#status-banner'), /La carte n’a pas pu être chargée/);
   });
 });
