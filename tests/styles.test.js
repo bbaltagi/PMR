@@ -150,6 +150,14 @@ describe('style sheet', () => {
     assert.ok(Number(variables.get('--z-suggestions')) > Number(variables.get('--z-view-toggle')));
   });
 
+  test('the scrolled list leaves room above its first card for the focus ring', () => {
+    const ring = declarationsOf(':focus-visible');
+    const width = Number(ring.match(/outline: (\d+)px/)[1]);
+    const offset = Number(ring.match(/outline-offset: (\d+)px/)[1]);
+    const paddingTop = Number(declarationsOf('.spots-list-container').match(/padding: (\d+)px/)[1]);
+    assert.ok(paddingTop >= width + offset, `${paddingTop}px for a ring of ${width + offset}px`);
+  });
+
   test('long words and large texts wrap in the popup and the Carte / Liste pill', () => {
     assert.match(declarationsOf('.popup-card'), /overflow-wrap: anywhere;/);
     assert.doesNotMatch(declarationsOf('.mobile-toggle-btn'), /nowrap/);

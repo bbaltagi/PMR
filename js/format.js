@@ -2,6 +2,8 @@
  * Pure text formatting shared by every module: no DOM, no network, no state.
  */
 
+const WALKING_METERS_PER_MINUTE = 65; // gentle pace, about 4 km/h
+
 /**
  * Escapes a value for insertion into an HTML template.
  */
@@ -35,11 +37,11 @@ export function formatDistance(meters) {
 }
 
 /**
- * Estimates gentle walking time (~4 km/h ≈ 65 m/min) for accessibility context.
+ * Estimates gentle walking time for accessibility context.
  */
 export function formatWalkTime(meters) {
   if (!Number.isFinite(meters)) return '';
-  const mins = Math.max(1, Math.round(meters / 65));
+  const mins = Math.max(1, Math.round(meters / WALKING_METERS_PER_MINUTE));
   if (mins >= 60) {
     const h = Math.floor(mins / 60);
     const m = mins % 60;

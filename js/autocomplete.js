@@ -26,7 +26,7 @@ export class AddressSearch {
 
     this.input.addEventListener('input', () => this.handleInput());
     this.input.addEventListener('keydown', (evt) => this.handleKeydown(evt));
-    this.input.addEventListener('blur', () => setTimeout(() => this.handleBlur(), BLUR_DELAY_MS));
+    this.input.addEventListener('blur', () => this.scheduleBlur());
     this.clearBtn.addEventListener('click', () => {
       this.clear();
       this.focus();
@@ -68,6 +68,11 @@ export class AddressSearch {
     this.clearBtn.hidden = false;
     this.close();
     this.onChoose(place);
+  }
+
+  /** Without a list to click on, nothing is worth waiting for: the pending request is dropped. */
+  scheduleBlur() {
+    setTimeout(() => this.handleBlur(), this.results.length ? BLUR_DELAY_MS : 0);
   }
 
   handleBlur() {
@@ -123,6 +128,8 @@ export class AddressSearch {
   }
 
   show(results) {
+    // An answer that beats the delayed blur must not flash a list under a field already left.
+    if (document.activeElement !== this.input) return;
     if (!results.length) {
       this.close();
       return;

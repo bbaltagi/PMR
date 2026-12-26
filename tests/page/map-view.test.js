@@ -41,6 +41,13 @@ async function changeRadiusOnTheList(t, options) {
   return page;
 }
 
+describe('zooming out', () => {
+  test('stops at the city, far from a view of the whole world', async (t) => {
+    const page = await openPage(t);
+    assert.equal(page.map.options().minZoom, 11);
+  });
+});
+
 describe('a map that is not displayed', () => {
   test('is neither measured nor fitted to the new radius', async (t) => {
     const page = await changeRadiusOnTheList(t);

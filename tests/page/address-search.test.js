@@ -301,6 +301,35 @@ describe('address search', () => {
     assert.equal(addressRequests(page).length, 0);
   });
 
+  test('leaving the field late in the pause sends no request at all', async (t) => {
+    const page = await openPage(t);
+    page.type('gare');
+    await page.wait(TYPING_PAUSE_MS - 1);
+    page.find('#search-input').blur();
+    await page.wait(0);
+    await page.wait(TYPING_PAUSE_MS);
+    assert.equal(addressRequests(page).length, 0);
+  });
+
+  test('leaving the field with no list open aborts the pending request at once', async (t) => {
+    const page = await openPage(t);
+    page.type('gare');
+    await page.wait(TYPING_PAUSE_MS);
+    page.find('#search-input').blur();
+    await page.wait(0);
+    assert.equal(page.lastRequest().isAborted(), true);
+  });
+
+  test('suggestions answered after the field is left do not open the list', async (t) => {
+    const page = await openPage(t);
+    page.type('gare');
+    await page.wait(TYPING_PAUSE_MS);
+    page.find('#search-input').blur();
+    await page.lastRequest().reply(PLACES);
+    assert.equal(isOpen(page), false);
+    assert.equal(page.find('#autocomplete-list').hidden, true);
+  });
+
   test('coming back to the field at once keeps the suggestions coming', async (t) => {
     const page = await openPage(t);
     page.type('gare');

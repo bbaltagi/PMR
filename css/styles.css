@@ -624,7 +624,7 @@ button {
 }
 
 .results-bar {
-  padding: 10px 18px 8px;
+  padding: 10px 18px 6px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -656,7 +656,7 @@ button {
 .spots-list-container {
   flex: 1;
   overflow-y: auto;
-  padding: 4px 14px 20px;
+  padding: 6px 14px 20px; /* at the top, room for the focus ring of the first card */
   min-height: 12rem; /* with a large text, the sidebar scrolls instead of crushing the list */
   scroll-behavior: smooth;
 }

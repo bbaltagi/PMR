@@ -189,7 +189,6 @@ export function normalizeSpot(record, origin, index) {
     isWide: isWideSpot(record.regpar),
     typsta: record.typsta || 'Non précisé',
     locsta: record.locsta || 'Voie publique',
-    locnum: record.locnum || null,
     // Open Data Paris names spot length and width in meters `lon` and `lar` (not longitude).
     lengthM: toPositiveNumberOrNull(record.lon),
     widthM: toPositiveNumberOrNull(record.lar),

@@ -117,6 +117,24 @@ function setGlobals(t, values) {
 }
 
 /**
+ * Tells which event types still have a capture listener on the document.
+ */
+function watchCaptureListeners(document) {
+  const listeners = new Map();
+  const add = document.addEventListener.bind(document);
+  const remove = document.removeEventListener.bind(document);
+  document.addEventListener = (type, listener, options) => {
+    if (options?.capture) listeners.set(listener, [...(listeners.get(listener) ?? []), type]);
+    add(type, listener, options);
+  };
+  document.removeEventListener = (type, listener, options) => {
+    if (options?.capture) listeners.set(listener, (listeners.get(listener) ?? []).filter((added) => added !== type));
+    remove(type, listener, options);
+  };
+  return () => [...listeners.values()].flat();
+}
+
+/**
  * Opens the page for one test. `search` is the query string, `gpsPermission` the choice
  * the user made before ('granted' | 'prompt' | 'denied'). To reload a page, open it again with
  * its `address()`, as the browser keeps the state of the history. `resizeObserver` gives the
@@ -134,6 +152,7 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
   const leaflet = createLeaflet();
   const copied = [];
 
+  const watched = watchCaptureListeners(document);
   const scrolls = [];
   const scrolled = []; // the elements brought into view, in order
   // Not implemented by jsdom.
@@ -171,6 +190,7 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
     address: () => ({ search: window.location.search, historyState: window.history.state }),
     focused: () => document.activeElement,
     copied,
+    captureListeners: watched,
     scrolls,
     scrolled,
     gps,
@@ -199,6 +219,7 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
     },
     type: (text) => {
       const input = find('#search-input');
+      input.focus(); // text is only typed in a focused field
       input.value = text;
       input.dispatchEvent(new window.Event('input'));
     },
