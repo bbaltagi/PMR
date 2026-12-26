@@ -111,7 +111,7 @@ describe('a spot chosen in the list, on a phone where the map is hidden', () => 
     const page = await openOnTheList(t);
     await page.click(triggerOf('A'));
     page.map.setHidden(false);
-    page.map.resize();
+    page.map.resizeWindow();
     assert.equal(openPopups(page).length, 1);
   });
 
@@ -136,6 +136,78 @@ describe('a spot chosen in the list, on a phone where the map is hidden', () => 
     await page.click('[data-filter="wide"]');
     await showTheMap(page);
     assert.equal(openPopups(page).length, 1);
+  });
+});
+
+describe('a window resized after a spot was chosen far from the search', () => {
+  // Leaflet delays some `moveend` events after a resize: this waits them all out.
+  const AFTER_RESIZE_MS = 500;
+
+  async function openFarFromTheSearch(t) {
+    const page = await openWithSpots(t);
+    page.map.endMove(); // the map centres on the search
+    await page.click(triggerOf('A'));
+    page.map.endMove(); // the map arrives on the spot
+    return page;
+  }
+
+  test('does not offer to search the visible area', async (t) => {
+    const page = await openFarFromTheSearch(t);
+    page.map.setWidth(390);
+    page.map.resizeWindow();
+    await page.wait(AFTER_RESIZE_MS);
+    assert.equal(page.find('#btn-search-area').hidden, true);
+  });
+
+  test('does not offer it after several quick resizes', async (t) => {
+    const page = await openFarFromTheSearch(t);
+    for (const width of [500, 700, 900, 390]) {
+      page.map.setWidth(width);
+      page.map.resizeWindow();
+    }
+    await page.wait(AFTER_RESIZE_MS);
+    assert.equal(page.find('#btn-search-area').hidden, true);
+  });
+
+  test('does not offer it when the resize happens while the map moves to the spot', async (t) => {
+    const page = await openWithSpots(t);
+    page.map.endMove();
+    await page.click(triggerOf('A'));
+    page.map.resizeWindow();
+    await page.wait(AFTER_RESIZE_MS);
+    page.map.endMove(); // the map arrives on the spot
+    assert.equal(page.find('#btn-search-area').hidden, true);
+  });
+
+  test('waits for the map to arrive before opening the popup of a spot', async (t) => {
+    const page = await openWithSpots(t);
+    page.map.endMove();
+    await page.click(triggerOf('A'));
+    page.map.resizeWindow();
+    assert.equal(page.map.openedPopups.length, 0);
+    page.map.endMove(); // the map arrives on the spot
+    assert.deepEqual(openPopups(page), [page.map.spotMarkers()[0]]);
+  });
+
+  test('offers it after a popup opened by the resize moved the map at once', async (t) => {
+    const page = await openOnTheList(t);
+    page.map.endMove(); // the map centres on the search
+    await page.click(triggerOf('A'));
+    page.map.endMove(); // the map arrives on the spot
+    page.map.panPopupsAtOnce();
+    page.map.setHidden(false);
+    page.map.resizeWindow();
+    assert.equal(openPopups(page).length, 1);
+    assert.equal(page.find('#btn-search-area').hidden, true);
+    page.map.endMove(); // the user moves the map
+    assert.equal(page.find('#btn-search-area').hidden, false);
+  });
+
+  test('offers it as soon as the user moves the map', async (t) => {
+    const page = await openFarFromTheSearch(t);
+    page.map.resizeWindow();
+    page.map.endMove(); // a drag or an arrow key, right after the resize
+    assert.equal(page.find('#btn-search-area').hidden, false);
   });
 });
 

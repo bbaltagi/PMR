@@ -71,6 +71,9 @@ function createMap(containerId) {
     fadeAnimation: animate,
     markerZoomAnimation: animate,
     inertia: animate,
+    // The controller follows the window itself: Leaflet would fire a late `moveend`, taken for a
+    // move of the user.
+    trackResize: false,
   });
 
   const panBy = map.panBy.bind(map);
@@ -122,6 +125,7 @@ export class PmrMapController {
     this.lastOrigin = null;
     this.suppressMoveEvent = false;
     this.isAdjusting = false;
+    this.isFlying = false; // on the way to a chosen spot
     this.pendingPopupId = null; // spot whose popup waits for the map to be still and displayed
 
     this.listenToMap();
@@ -129,8 +133,11 @@ export class PmrMapController {
 
   listenToMap() {
     this.map.on('moveend', () => {
-      // Neither a move the app asked for nor an adjustment of its own is the user looking elsewhere.
-      const isFromUser = !this.suppressMoveEvent && !this.isAdjusting;
+      // An adjustment says nothing about the user, nor about a movement still under way.
+      if (this.isAdjusting) return;
+      this.isFlying = false;
+      // A move the app asked for is not the user looking elsewhere.
+      const isFromUser = !this.suppressMoveEvent;
       this.suppressMoveEvent = false;
       if (isFromUser) this.offerIfMovedAway();
       this.showPendingPopup();
@@ -139,8 +146,7 @@ export class PmrMapController {
     this.map.on('autopanstart', () => {
       this.suppressMoveEvent = true;
     });
-    // A wider window may bring back a map that was hidden.
-    this.map.on('resize', () => this.showPendingPopup());
+    window.addEventListener('resize', () => this.applyNewSize());
 
     // Long-press / right-click on map to search that exact location
     this.map.on('contextmenu', (evt) => {
@@ -178,10 +184,14 @@ export class PmrMapController {
   }
 
   invalidateSize() {
-    setTimeout(() => {
-      this.adjustView(() => this.map.invalidateSize());
-      this.showPendingPopup(); // Leaflet tells nothing when the size has not changed
-    }, LAYOUT_DELAY_MS);
+    setTimeout(() => this.applyNewSize(), LAYOUT_DELAY_MS);
+  }
+
+  applyNewSize() {
+    this.adjustView(() => this.map.invalidateSize());
+    // A wider window may bring back a map that was hidden. Once the adjustment is over: opening
+    // the popup may move the map at once.
+    this.showPendingPopup();
   }
 
   /** Runs a change of the view whose `moveend` events, fired at once, are not moves of the user. */
@@ -196,6 +206,7 @@ export class PmrMapController {
    * for its own. Not `map.stop()`, which may animate the zoom back to a whole level.
    */
   stopMoving() {
+    this.isFlying = false; // a flight cut short says nothing
     this.adjustView(() =>
       this.map.setView(this.map.getCenter(), this.map.getZoom(), { animate: false })
     );
@@ -309,7 +320,8 @@ export class PmrMapController {
    * Leaflet can only place a popup in view on a map that is displayed and no longer moving.
    */
   showPendingPopup() {
-    if (!this.pendingPopupId || !this.isDisplayed()) return;
+    // The window may be resized while the map flies.
+    if (!this.pendingPopupId || this.isFlying || !this.isDisplayed()) return;
     const marker = this.markersById.get(this.pendingPopupId);
     this.pendingPopupId = null;
     marker?.openPopup();
@@ -318,7 +330,10 @@ export class PmrMapController {
   moveTo(position, zoom) {
     // Without an animation on a hidden map, which would otherwise still run when it shows.
     if (prefersReducedMotion() || !this.isDisplayed()) this.map.setView(position, zoom, { animate: false });
-    else this.map.flyTo(position, zoom, { duration: PAN_DURATION_S });
+    else {
+      this.isFlying = true;
+      this.map.flyTo(position, zoom, { duration: PAN_DURATION_S });
+    }
   }
 
   highlightMarker(spotId, isSelected) {
