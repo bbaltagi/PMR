@@ -98,11 +98,21 @@ function spotDetailsHtml(spot) {
     </div>`;
 }
 
+/** What tells one spot from another, in the names read by assistive technologies. */
+function spotTraits(spot) {
+  const traits = [formatPlaces(spot.places)];
+  if (spot.isWide) traits.push('place élargie');
+  return traits.join(', ');
+}
+
 /** What someone tabbing from spot to spot needs to choose, in the name of its button. */
 function spotTriggerLabel(spot) {
-  const parts = [spot.addressLine, `à ${formatDistance(spot.distanceMeters)}`, formatPlaces(spot.places)];
-  if (spot.isWide) parts.push('place élargie');
-  return parts.join(', ');
+  return `${spot.addressLine}, à ${formatDistance(spot.distanceMeters)}, ${spotTraits(spot)}`;
+}
+
+/** Plain text, not HTML: the name of the marker of a spot, also shown on hover. */
+export function spotMarkerTitle(spot) {
+  return `${spot.addressLine} (${spotTraits(spot)})`;
 }
 
 export function spotCardHtml(spot, isSelected) {
@@ -142,7 +152,7 @@ export function spotPopupHtml(spot) {
   return `
     <div class="popup-card">
       <div class="popup-header">
-        <h3 class="popup-title">${escapeHtml(spot.addressLine)}</h3>
+        <h2 class="popup-title">${escapeHtml(spot.addressLine)}</h2>
         <p class="popup-subtitle">${escapeHtml(spot.arrondissementLabel)} · <strong>${distance}</strong> (${walkTime})</p>
       </div>
       <div class="popup-badges">
@@ -167,7 +177,8 @@ export function spotPinHtml(spot, isSelected) {
   const selectedClass = isSelected ? 'pmr-pin--selected' : '';
   const countBadge =
     spot.places > 1
-      ? `<span class="pmr-pin-count" title="${escapeHtml(formatPlaces(spot.places))}">${escapeHtml(spot.places)}</span>`
+      ? // Hidden: read, it would replace the whole name of the marker, which gives it too.
+        `<span class="pmr-pin-count" aria-hidden="true">${escapeHtml(spot.places)}</span>`
       : '';
   return `<div class="pmr-pin ${wideClass} ${selectedClass}">${WHEELCHAIR_SVG}${countBadge}</div>`;
 }
