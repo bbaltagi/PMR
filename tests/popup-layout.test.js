@@ -41,6 +41,14 @@ describe('popup layout', () => {
   });
 });
 
+describe('popup layout on a map that runs past the window', () => {
+  test('keeps the popup in the part of the map that the window shows', () => {
+    // Reaches are counted from the edges of that part.
+    const layout = popupLayout({ mapHeight: 500, hiddenTop: 40, hiddenBottom: 60, topReach: 50, bottomReach: 70 });
+    assert.deepEqual(layout, { paddingTop: 98, paddingBottom: 138, maxContentHeight: 222 });
+  });
+});
+
 describe('popup sides', () => {
   const sides = { popupWidth: 292, leftReach: 0, rightReach: 0 };
 
@@ -54,9 +62,17 @@ describe('popup sides', () => {
   });
 
   test('ignores a control that the popup cannot avoid on a narrow map', () => {
-    assert.deepEqual(popupSides({ ...sides, mapWidth: 320, leftReach: 58 }), {
+    assert.deepEqual(popupSides({ ...sides, mapWidth: 360, leftReach: 58 }), {
       paddingLeft: 24,
       paddingRight: 24,
     });
+  });
+
+  test('centres the popup on a map too narrow for the usual margins', () => {
+    assert.deepEqual(popupSides({ ...sides, mapWidth: 320 }), { paddingLeft: 14, paddingRight: 14 });
+  });
+
+  test('gives no margin on a map narrower than the popup', () => {
+    assert.deepEqual(popupSides({ ...sides, mapWidth: 280 }), { paddingLeft: 0, paddingRight: 0 });
   });
 });

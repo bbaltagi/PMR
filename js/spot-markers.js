@@ -2,7 +2,7 @@
  * The markers of the spots on the map: their pin, their place in the stack and their popup.
  */
 
-import { connectKeyboard, labelPopup } from './popup-keyboard.js';
+import { connectKeyboard, keepPopupFocus, labelPopup } from './popup-keyboard.js';
 import { spotMarkerTitle, spotPinHtml, spotPopupHtml } from './templates.js';
 
 // Stacking order of the markers, from bottom to top.
@@ -115,6 +115,18 @@ export class SpotMarkers {
     };
     element.addEventListener('focus', () => restack(true));
     element.addEventListener('blur', () => restack(false));
+  }
+
+  /**
+   * Fits the popup of a spot again, if it is open: the room it was given may have changed.
+   * `reveal` first brings the map back into a page that scrolls, as after a rotation.
+   */
+  refitPopup(spotId, { reveal }) {
+    const marker = this.markersById.get(spotId);
+    const popup = marker?.getPopup();
+    if (!popup?.isOpen()) return;
+    if (reveal) marker.getElement().closest('#map').scrollIntoView({ block: 'nearest' });
+    keepPopupFocus(popup, () => popup.update());
   }
 
   highlight(spotId, isSelected) {

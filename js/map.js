@@ -69,7 +69,8 @@ class PmrMapController {
   isAvailable = true;
 
   /**
-   * `controls` are the elements floating over the map: `topControls` and `bottomControls`.
+   * `controls` are the elements floating over the map: `topControls`, and the list of
+   * `bottomControls`, to which the map adds its own credits.
    * `onSelectSpot` receives the spot whose popup the user opens, or `null` when they close it.
    * `onFocusLost` is called when the marker that had the focus, or its popup, leaves the map.
    */
@@ -116,6 +117,7 @@ class PmrMapController {
     this.pendingPopupId = null; // spot whose popup waits for the map to be still and displayed
     this.pendingFit = null; // radius to show once the map is displayed
     this.sizeTimer = null;
+    this.width = this.map.getContainer().clientWidth; // to tell a rotation from another resize
     this.lastCenter = { ...this.map.getCenter() }; // where the last movement left the map
 
     this.listenToMap();
@@ -175,8 +177,10 @@ class PmrMapController {
   preparePopup(popup) {
     // A marker clicked during a flight: it would go on, away from the popup.
     if (this.isFlying) this.stopMoving();
+    const { topControls, bottomControls } = this.controls;
     fitPopup(popup, {
-      ...this.controls,
+      topControls,
+      bottomControls: [...bottomControls, this.map.attributionControl.getContainer()],
       mapElement: this.map.getContainer(),
       zoomButtons: this.zoomControl.getContainer(),
     });
@@ -231,8 +235,11 @@ class PmrMapController {
       if (this.pendingFit) this.showRadius(this.pendingFit, { animate: false });
       this.pendingFit = null;
     });
-    // A wider window may bring back a map that was hidden. Once the adjustment is over: opening
-    // the popup may move the map at once.
+    // Once the adjustment is over: fitting or opening a popup may move the map at once, which
+    // Leaflet announces (`autopanstart`). A wider window may bring back a map that was hidden.
+    const { clientWidth } = this.map.getContainer();
+    this.spotMarkers.refitPopup(this.selectedSpotId, { reveal: clientWidth !== this.width });
+    this.width = clientWidth;
     this.showPendingPopup();
   }
 

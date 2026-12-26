@@ -69,3 +69,14 @@ export function connectKeyboard(marker) {
   marker.on('popupopen', () => marker.getPopup().getElement().addEventListener('keydown', onPopupKey));
   returnFocusOnClose(marker);
 }
+
+/**
+ * Runs `update`, for which Leaflet makes the content of the popup again: the focus goes back to
+ * the control that had it.
+ */
+export function keepPopupFocus(popup, update) {
+  const controls = () => [...popup.getElement().querySelectorAll('a, button')];
+  const position = controls().indexOf(document.activeElement);
+  update();
+  if (position >= 0) controls()[position]?.focus({ preventScroll: true });
+}

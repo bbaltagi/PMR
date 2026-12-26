@@ -59,6 +59,8 @@ export function focusMap() {
 
 export function showBanner(options) {
   updateKeepingFocus(statusBanner, () => showStatusBanner(statusBanner, options), focusResults);
+  // On a small screen, what is above the message may leave it no room in the sidebar.
+  statusBanner.scrollIntoView({ block: 'nearest' });
 }
 
 export function hideBanner() {
