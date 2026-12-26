@@ -45,6 +45,12 @@ function focusResults() {
   focusFirst([resultsCountEl, document.querySelector('.radius-btn[aria-pressed="true"]')]);
 }
 
+/** For a marker that leaves the map with the focus: the map, unless it is not on screen. */
+export function focusMap() {
+  mapEl.focus();
+  if (document.activeElement !== mapEl) focusResults();
+}
+
 export function showBanner(options) {
   updateKeepingFocus(statusBanner, () => showStatusBanner(statusBanner, options), focusResults);
 }

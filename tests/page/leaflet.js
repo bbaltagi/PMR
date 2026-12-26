@@ -1,4 +1,15 @@
 const SIZE_DEBOUNCE_MS = 200; // Leaflet's own delay after a resize of the window
+const POPUP_FADE_MS = 200; // a closed popup stays in the page until it has faded out
+
+/** An element of the map, as Leaflet puts it in the page: it can take the focus. */
+function createMapElement(className, html = '') {
+  const element = globalThis.document.createElement('div');
+  element.className = className;
+  element.tabIndex = 0;
+  element.innerHTML = html;
+  globalThis.document.getElementById('map').append(element);
+  return element;
+}
 
 /**
  * Stand-in for the Leaflet map: remembers what it shows and lets a test act on it.
@@ -34,6 +45,7 @@ export function createLeaflet() {
     const self = {
       addTo: (parent) => {
         parent.children?.push(self);
+        self.onAdd?.();
         return self;
       },
       ...methods,
@@ -43,7 +55,12 @@ export function createLeaflet() {
 
   const createLayerGroup = () => {
     const children = [];
-    const group = layer({ children, clearLayers: () => children.splice(0) });
+    const removeLayer = (removed) => {
+      children.splice(children.indexOf(removed), 1);
+      removed.onRemove?.();
+    };
+    const clearLayers = () => [...children].forEach(removeLayer);
+    const group = layer({ children, removeLayer, clearLayers });
     layerGroups.push(group);
     return group;
   };
@@ -56,7 +73,7 @@ export function createLeaflet() {
     },
     getContainer: () => container,
     closePopup: () => {
-      for (const marker of openedPopups) marker.isPopupOpen = false;
+      for (const marker of openedPopups) marker.closePopup();
     },
     getCenter: () => view,
     getZoom: () => 15,
@@ -100,6 +117,7 @@ export function createLeaflet() {
         marker.popup = {
           options: { ...popupOptions },
           handlers,
+          getElement: () => marker.popup.element,
           on: (event, handler) => {
             handlers[event] = handler;
           },
@@ -112,10 +130,32 @@ export function createLeaflet() {
       setIcon: (icon) => {
         marker.icon = icon;
       },
-      setZIndexOffset: () => {},
+      setZIndexOffset: (offset) => {
+        options.zIndexOffset = offset;
+      },
+      onAdd: () => {
+        if (options.icon.className !== 'pmr-pin-wrapper') return;
+        marker.element = createMapElement(options.icon.className);
+        marker.element.title = options.title;
+      },
+      onRemove: () => {
+        marker.closePopup();
+        marker.element?.remove();
+      },
+      getElement: () => marker.element,
+      closePopup: () => {
+        if (!marker.isPopupOpen) return;
+        marker.isPopupOpen = false;
+        const { element } = marker.popup;
+        setTimeout(() => element.remove(), POPUP_FADE_MS);
+      },
       openPopup: () => {
         map.closePopup();
         marker.isPopupOpen = true;
+        marker.popup.element = createMapElement(
+          'leaflet-popup',
+          `<a class="leaflet-popup-close-button" href="#close">×</a>${marker.popupHtml}`
+        );
         openedPopups.push(marker);
         marker.popup.handlers.contentupdate?.(); // Leaflet fires it before sizing the popup
         if (pansAtOnce) {

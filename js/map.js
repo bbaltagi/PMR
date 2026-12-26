@@ -72,9 +72,13 @@ function maxZoomForRadius(radiusMeters) {
 }
 
 export class PmrMapController {
-  /** `controls` are the elements floating over the map: `topControls` and `bottomControls`. */
-  constructor(containerId, { controls, onSelectSpot, onMapMovedAway, onMapClickSearch }) {
+  /**
+   * `controls` are the elements floating over the map: `topControls` and `bottomControls`.
+   * `onFocusLost` is called when the marker that had the focus, or its popup, leaves the map.
+   */
+  constructor(containerId, { controls, onSelectSpot, onMapMovedAway, onMapClickSearch, onFocusLost }) {
     this.controls = controls;
+    this.onFocusLost = onFocusLost;
     this.onSelectSpot = onSelectSpot;
     this.onMapMovedAway = onMapMovedAway;
     this.onMapClickSearch = onMapClickSearch;
@@ -238,10 +242,16 @@ export class PmrMapController {
   }
 
   renderSpots(spots, selectedSpotId) {
+    if (selectedSpotId !== this.selectedSpotId) {
+      this.map.closePopup();
+      this.spotMarkers.highlight(this.selectedSpotId, false);
+      this.spotMarkers.highlight(selectedSpotId, true);
+    }
     this.selectedSpotId = selectedSpotId;
     if (this.pendingPopupId !== selectedSpotId) this.pendingPopupId = null;
-    this.spotMarkers.show(spots, selectedSpotId);
+    const losesFocus = this.spotMarkers.show(spots, selectedSpotId);
     this.renderVisiblePolygons();
+    if (losesFocus) this.onFocusLost?.();
   }
 
   selectSpot(spotId, { panToSpot, openPopup }) {
