@@ -17,6 +17,7 @@ const FIT_PADDING_PX = 36; // keeps the radius away from the edges of the map
 const PAN_DURATION_S = 0.45;
 const STREET_ZOOM = 17; // close enough to see the outline of a spot on the road
 const INITIAL_ZOOM = 15;
+const MIN_ZOOM = 11; // the whole city and its surroundings: the app has nothing to show farther out
 const ORIGIN_PIN_SIZE_PX = 22; // same size as .origin-pin
 const MOVED_AWAY_METERS = 160; // farther than this, offer to search the visible area
 // A zoom around the centre leaves it in place, give or take the rounding to whole pixels.
@@ -48,6 +49,7 @@ function createMap(containerId) {
   const map = L.map(containerId, {
     center: [PARIS_CENTER.lat, PARIS_CENTER.lon],
     zoom: INITIAL_ZOOM,
+    minZoom: MIN_ZOOM,
     zoomControl: false,
     preferCanvas: true,
     zoomAnimation: animate,
@@ -206,7 +208,7 @@ class PmrMapController {
       [center.lat, center.lng]
     );
     if (movedMeters > MOVED_AWAY_METERS) {
-      this.onMapMovedAway?.({ lat: center.lat, lon: center.lng });
+      this.onMapMovedAway?.();
     }
   }
 
