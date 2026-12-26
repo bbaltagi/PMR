@@ -1,7 +1,10 @@
+const SIZE_DEBOUNCE_MS = 200; // Leaflet's own delay after a resize of the window
+
 /**
  * Stand-in for the Leaflet map: remembers what it shows and lets a test act on it.
  */
 export function createLeaflet() {
+  let sizeTimer;
   const layerGroups = [];
   const mapHandlers = {};
   const view = { lat: 48.86, lng: 2.34 };
@@ -73,10 +76,15 @@ export function createLeaflet() {
     },
     // Leaflet calls it by itself to bring a popup into view.
     panBy: (offset, options) => moves.push({ method: 'panBy', animate: options?.animate !== false }),
-    // As Leaflet does when the new size differs from the one it knew.
-    invalidateSize: () => {
+    // As Leaflet does when the new size differs from the one it knew: `moveend` comes first, at
+    // once, unless it is asked to be delayed until the size stops changing.
+    invalidateSize: ({ debounceMoveend = false } = {}) => {
       map.resizeCount += 1;
-      mapHandlers.moveend();
+      if (debounceMoveend) {
+        clearTimeout(sizeTimer);
+        sizeTimer = setTimeout(() => mapHandlers.moveend(), SIZE_DEBOUNCE_MS);
+      } else mapHandlers.moveend();
+      mapHandlers.resize();
     },
   };
 
@@ -119,6 +127,10 @@ export function createLeaflet() {
     L: {
       map: (id, options) => {
         map.options = options;
+        // Unless told not to, Leaflet follows the size of the window by itself.
+        if (options.trackResize !== false) {
+          globalThis.window.addEventListener('resize', () => map.invalidateSize({ debounceMoveend: true }));
+        }
         return map;
       },
       control: {
@@ -153,7 +165,7 @@ export function createLeaflet() {
     zoomButtons: () => zoomButtons,
     endMove: () => mapHandlers.moveend(),
     autoPanStart: () => mapHandlers.autopanstart(),
-    resize: () => mapHandlers.resize(),
+    resizeWindow: () => globalThis.window.dispatchEvent(new globalThis.window.Event('resize')),
     setHidden: (hidden) => {
       size.hidden = hidden;
     },
