@@ -5,7 +5,7 @@
 import { AddressSearch } from './autocomplete.js';
 import { isWithinParis } from './geo.js';
 import { getGpsPosition } from './geolocation.js';
-import { notify, showBanner } from './results-view.js';
+import { notify, notifyError, showBanner } from './results-view.js';
 import {
   hasSearch,
   loadMoreSpots,
@@ -33,6 +33,7 @@ const btnCloseInfo = document.getElementById('btn-close-info');
 const addressSearch = new AddressSearch({
   onChoose: ({ lat, lon, label }) => searchAround({ lat, lon, label }),
   onNoResult: () => notify('Aucune adresse trouvée à Paris'),
+  onError: () => notifyError('La recherche d’adresse a échoué. Réessayez dans un instant.'),
 });
 
 /* ==========================================================================

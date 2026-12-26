@@ -13,6 +13,8 @@ const GEOCODE_COMPLETION_URL = 'https://data.geopf.fr/geocodage/completion/';
 
 // Maximum wait for a complete response (headers and body) from Open Data Paris.
 const SPOTS_TIMEOUT_MS = 12000;
+// Shorter for the address service: the user is waiting with the keyboard open.
+const GEOCODE_TIMEOUT_MS = 6000;
 
 // Shortest text worth sending to the address autocomplete.
 export const MIN_QUERY_LENGTH = 3;
@@ -190,7 +192,7 @@ export async function searchParisPlaces(query, signal) {
   const data = await fetchJson(
     GEOCODE_COMPLETION_URL,
     { text: trimmed, terr: '75', maximumResponses: String(MAX_SUGGESTIONS) },
-    { service: 'géocodage', signal }
+    { service: 'géocodage', signal, timeoutMs: GEOCODE_TIMEOUT_MS }
   );
   const results = Array.isArray(data.results) ? data.results : [];
 
