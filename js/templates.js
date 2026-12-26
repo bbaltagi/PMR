@@ -13,6 +13,14 @@ import {
   formatWalkTime,
 } from './format.js';
 
+const WHEELCHAIR_SVG = `
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <circle cx="12.5" cy="4.5" r="2.2"/>
+    <path d="M11 8.5h3.8a1.1 1.1 0 0 1 0 2.2h-2.3l.5 2.5h4.2a1.3 1.3 0 0 1 1.2.8l1.4 3.4a1.15 1.15 0 1 1-2.1.9l-1.1-2.7h-4.7a1.3 1.3 0 0 1-1.25-1.02L9.7 9.9a1.25 1.25 0 0 1 1.3-1.4Z"/>
+    <path d="M9.1 11.9a5.4 5.4 0 1 0 6.7 6.8 1.15 1.15 0 1 0-2.16-.78 3.1 3.1 0 1 1-3.85-3.85 1.15 1.15 0 1 0-.69-2.17Z"/>
+  </svg>
+`;
+
 /**
  * Lists the navigation services, with the link that opens each of them at the spot.
  */
@@ -145,6 +153,20 @@ export function spotPopupHtml(spot) {
         })}
       </div>
     </div>`;
+}
+
+export function spotPinHtml(spot, isSelected) {
+  const wideClass = spot.isWide ? 'pmr-pin--wide' : '';
+  const selectedClass = isSelected ? 'pmr-pin--selected' : '';
+  const countBadge =
+    spot.places > 1
+      ? `<span class="pmr-pin-count" title="${escapeHtml(formatPlaces(spot.places))}">${escapeHtml(spot.places)}</span>`
+      : '';
+  return `<div class="pmr-pin ${wideClass} ${selectedClass}">${WHEELCHAIR_SVG}${countBadge}</div>`;
+}
+
+export function originPinHtml(isGps) {
+  return `<div class="origin-pin ${isGps ? '' : 'origin-pin--manual'}"><span class="origin-pin-pulse"></span><span class="origin-pin-core"></span></div>`;
 }
 
 export function emptyStateHtml({ title, message, actionLabel }) {

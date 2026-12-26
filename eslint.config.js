@@ -86,7 +86,16 @@ const HTML_SINK_SELECTORS = [
   `MemberExpression[property.quasis.0.value.cooked=${HTML_SINKS}][property.expressions.length=0]`,
 ];
 
-// Only the rendering module turns the templates into page content.
+// Leaflet methods that parse strings as HTML only accept calls to *Html template functions.
+const LEAFLET_HTML_METHODS =
+  '/^(bindPopup|bindTooltip|setContent|setPopupContent|setTooltipContent)$/';
+const LEAFLET_HTML_SINK_SELECTORS = [
+  ":matches(CallExpression[callee.property.name='divIcon'], NewExpression[callee.property.name='DivIcon']) Property:matches([key.name='html'], [key.value='html']):not([value.type='CallExpression'][value.callee.name=/Html$/])",
+  "CallExpression[callee.property.name=/^(popup|tooltip)$/] Property:matches([key.name='content'], [key.value='content']):not([value.type='CallExpression'][value.callee.name=/Html$/])",
+  `CallExpression:matches([callee.property.name=${LEAFLET_HTML_METHODS}], [callee.property.value=${LEAFLET_HTML_METHODS}]):not([arguments.0.type='CallExpression'][arguments.0.callee.name=/Html$/])`,
+];
+
+// Only js/ui.js writes innerHTML, and Leaflet HTML sinks only accept *Html calls (see js/templates.js).
 const noInnerHtml = {
   files: PAGE_MODULES,
   ignores: ['js/ui.js'],
@@ -96,6 +105,10 @@ const noInnerHtml = {
       ...HTML_SINK_SELECTORS.map((selector) => ({
         selector,
         message: 'Utiliser textContent, ou une fonction de rendu de js/ui.js.',
+      })),
+      ...LEAFLET_HTML_SINK_SELECTORS.map((selector) => ({
+        selector,
+        message: 'Passer par un gabarit *Html de js/templates.js.',
       })),
     ],
   },
@@ -116,7 +129,7 @@ export default [
       'no-shadow': 'error',
       'no-var': 'error',
       'prefer-const': 'error',
-      // Limits recommended by ESLint: beyond them, split the function or the file.
+      // Default ESLint limits: beyond them, check whether the function or file mixes roles.
       complexity: 'error',
       'max-depth': 'error',
       'max-lines': ['error', { skipBlankLines: true, skipComments: true }],

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 
 import {
   emptyStateHtml,
+  originPinHtml,
   spotCardHtml,
+  spotPinHtml,
   spotPopupHtml,
   statusBannerHtml,
   suggestionHtml,
@@ -123,5 +125,28 @@ describe('suggestionHtml', () => {
     assert.match(html, /<li\s+role="option"\s+id="autocomplete-option-2"/);
     assert.match(html, /data-ac-index="2"/);
     assert.doesNotMatch(html, /<button|<a\b|tabindex/);
+  });
+});
+
+describe('spotPinHtml', () => {
+  test('marks wide and selected pins and shows the place count only above one', () => {
+    const wideSelected = spotPinHtml(SPOT, true);
+    assert.match(wideSelected, /class="pmr-pin pmr-pin--wide pmr-pin--selected"/);
+    assert.match(wideSelected, /class="pmr-pin-count" title="2 places">2</);
+
+    const singleStandard = spotPinHtml({ ...SPOT, isWide: false, places: 1 }, false);
+    assert.doesNotMatch(singleStandard, /pmr-pin--wide|pmr-pin--selected|pmr-pin-count/);
+  });
+
+  test('escapes a hostile place count if one ever reaches the template', () => {
+    const html = spotPinHtml({ ...SPOT, places: { valueOf: () => 2, toString: () => HOSTILE } }, false);
+    assert.ok(!html.includes('<img'));
+  });
+});
+
+describe('originPinHtml', () => {
+  test('distinguishes a manual search point from a GPS position', () => {
+    assert.doesNotMatch(originPinHtml(true), /origin-pin--manual/);
+    assert.match(originPinHtml(false), /origin-pin--manual/);
   });
 });
