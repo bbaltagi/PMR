@@ -9,6 +9,7 @@ import { PARIS_CENTER } from './geo.js';
 import { prefersReducedMotion } from './motion.js';
 import { fitPopup } from './popup-fit.js';
 import { originPinHtml, spotPinHtml, spotPopupHtml } from './templates.js';
+import { TILE_LAYERS } from './tile-layers.js';
 
 // Stacking order of the markers, from bottom to top.
 const STACKING = { standard: 100, wide: 250, selected: 700, origin: 800 };
@@ -23,27 +24,6 @@ const ORIGIN_PIN_SIZE_PX = 22; // same size as .origin-pin
 const MOVED_AWAY_METERS = 160; // farther than this, offer to search the visible area
 const POPUP_WIDTH_PX = 290;
 const LAYOUT_DELAY_MS = 60; // lets the map become visible before measuring it
-
-const TILE_LAYERS = {
-  osm: {
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    options: {
-      maxZoom: 20,
-      maxNativeZoom: 19,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Données <a href="https://opendata.paris.fr/explore/datasets/stationnement-sur-voie-publique-emprises/" target="_blank" rel="noopener">Open Data Paris</a>',
-    },
-  },
-  ign: {
-    url: 'https://data.geopf.fr/wmts?REQUEST=GetTile&SERVICE=WMTS&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
-    options: {
-      maxZoom: 20,
-      maxNativeZoom: 19,
-      attribution:
-        '&copy; <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN — Plan IGN</a> · Données <a href="https://opendata.paris.fr/explore/datasets/stationnement-sur-voie-publique-emprises/" target="_blank" rel="noopener">Open Data Paris</a>',
-    },
-  },
-};
 
 /**
  * Leaflet draws the shapes itself: it needs the colors of the style sheet as plain values.
