@@ -41,6 +41,7 @@ const LAYERS = [
   'templates',
   'api',
   'popup-layout',
+  'tile-layers',
   'motion',
   'popup-fit',
   'map',
