@@ -166,6 +166,7 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
       const event = new window.KeyboardEvent('keydown', { key, ...modifiers, bubbles: true, cancelable: true });
       find(selector).dispatchEvent(event);
       await settle();
+      return event;
     },
     fire: async (selector, type) => {
       find(selector).dispatchEvent(new window.Event(type, { bubbles: true }));
