@@ -52,6 +52,16 @@ describe('describeResults', () => {
     });
   }
 
+  for (const [loadedCount, message] of [
+    [1, 'Le seul emplacement PMR chargé ne correspond pas au filtre actif. D’autres restent à charger.'],
+    [100, 'Aucun des 100 emplacements PMR chargés ne correspond au filtre actif. D’autres restent à charger.'],
+  ]) {
+    test(`only speaks for the ${loadedCount} loaded spots while some are not loaded`, () => {
+      const filtered = search({ visible: [], filter: 'wide', loadedCount, receivedCount: loadedCount, totalCount: 250 });
+      assert.equal(describeResults(filtered).emptyState.message, message);
+    });
+  }
+
   test('keeps the singular when the only spot in the area is not loaded', () => {
     const { summary } = describeResults(noSpot({ totalCount: 1 }));
     assert.deepEqual(summary, { count: 0, text: ' sur 1 emplacement (0 place · 500 m)' });
