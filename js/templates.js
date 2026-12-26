@@ -92,13 +92,7 @@ function spotDetailsHtml(spot) {
 
 export function spotCardHtml(spot, isSelected) {
   return `
-    <li
-      class="spot-card ${isSelected ? 'is-selected' : ''}"
-      data-spot-id="${escapeHtml(spot.id)}"
-      tabindex="0"
-      role="button"
-      aria-pressed="${isSelected}"
-    >
+    <li class="spot-card ${isSelected ? 'is-selected' : ''}" data-spot-id="${escapeHtml(spot.id)}">
       <div class="spot-card-top">
         <div class="spot-address-block">
           <h2 class="spot-address">${escapeHtml(spot.addressLine)}</h2>
@@ -116,6 +110,12 @@ export function spotCardHtml(spot, isSelected) {
         ${badgeHtml('meta', spot.typsta)}
         ${signageBadge(spot, 'Conforme')}
       </div>
+      <button
+        type="button"
+        class="spot-card-trigger"
+        aria-expanded="${isSelected}"
+        aria-label="${escapeHtml(spot.addressLine)}"
+      ></button>
       ${spotDetailsHtml(spot)}
     </li>`;
 }
@@ -190,17 +190,21 @@ export function statusBannerHtml(message, actionLabels) {
 
 export function suggestionHtml(place, index, isActive) {
   return `
-    <li role="option" aria-selected="${isActive}">
-      <button type="button" class="autocomplete-item ${isActive ? 'is-active' : ''}" data-ac-index="${index}">
-        <span class="autocomplete-item-icon" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
-          </svg>
-        </span>
-        <span>
-          <span class="autocomplete-item-main">${escapeHtml(place.label)}</span>
-          <span class="autocomplete-item-sub">${escapeHtml(place.kind)}</span>
-        </span>
-      </button>
+    <li
+      role="option"
+      id="autocomplete-option-${index}"
+      class="autocomplete-item ${isActive ? 'is-active' : ''}"
+      aria-selected="${isActive}"
+      data-ac-index="${index}"
+    >
+      <span class="autocomplete-item-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+        </svg>
+      </span>
+      <span>
+        <span class="autocomplete-item-main">${escapeHtml(place.label)}</span>
+        <span class="autocomplete-item-sub">${escapeHtml(place.kind)}</span>
+      </span>
     </li>`;
 }

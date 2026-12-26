@@ -72,6 +72,18 @@ describe('address search', () => {
     assert.match(page.lastRequest().params.get('where'), /POINT\(2.355000 48.880000\)/);
   });
 
+  test('points the field to the active suggestion, until the list closes', async (t) => {
+    const page = await openWithSuggestions(t);
+    const described = () => page.find('#search-input').getAttribute('aria-activedescendant');
+    for (const key of [null, 'ArrowDown', 'ArrowUp']) {
+      if (key) await page.press('#search-input', key);
+      assert.equal(described(), page.find('[role="option"][aria-selected="true"]').id);
+    }
+    assert.equal(page.findAll('[role="option"] :is(button, a, [tabindex])').length, 0);
+    await page.press('#search-input', 'Escape');
+    assert.equal(described(), null);
+  });
+
   test('a suggestion can be chosen with the mouse', async (t) => {
     const page = await openWithSuggestions(t);
     await page.mouseDown('[data-ac-index="0"]');

@@ -19,7 +19,7 @@ import {
   setRadius,
 } from './search.js';
 import { pointToOpen } from './startup.js';
-import { setPressedButtons } from './ui.js';
+import { keepTabInside, setPressedButtons } from './ui.js';
 
 // A click made by a screen reader comes without a pointer, and a dictated text without a key.
 const FIRST_ACTIONS = ['pointerdown', 'wheel', 'click', 'keydown', 'input'];
@@ -159,7 +159,9 @@ function connectControls() {
     if (evt.target === infoModal) setInfoModalOpen(false);
   });
   document.addEventListener('keydown', (evt) => {
-    if (evt.key === 'Escape' && !infoModal.hidden) setInfoModalOpen(false);
+    if (infoModal.hidden) return;
+    if (evt.key === 'Escape') setInfoModalOpen(false);
+    else if (evt.key === 'Tab') keepTabInside(infoModal, evt);
   });
 }
 

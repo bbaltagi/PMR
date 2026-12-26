@@ -7,6 +7,7 @@ import { describeRemaining } from './messages.js';
 import { LIST_LOADING_LABEL } from './results.js';
 import {
   hideStatusBanner,
+  markSelectedSpot,
   renderEmptyState,
   renderLoadingSkeletons,
   renderSpotsList,
@@ -67,6 +68,10 @@ async function copyAddress(address) {
 
 export function showSpots(spots, { selectedSpotId, onSelectSpot }) {
   renderSpotsList(spotsListEl, spots, { selectedSpotId, onSelectSpot, onCopyAddress: copyAddress });
+}
+
+export function showSelection(selectedSpotId) {
+  markSelectedSpot(spotsListEl, selectedSpotId);
 }
 
 export function scrollToSpot(spotId) {
