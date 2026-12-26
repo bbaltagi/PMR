@@ -66,23 +66,30 @@ function createNetwork({ ignoreAborts }) {
   return { requests, fetch };
 }
 
+/**
+ * Stand-in for the GPS: `locate` and `refuse` answer the last request, `requests` any of them.
+ */
 function createGps() {
-  let answer;
+  const requests = [];
   const codes = { PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 };
   return {
     api: {
       getCurrentPosition: (onSuccess, onError) => {
-        answer = { onSuccess, onError };
+        requests.push({
+          locate: async (latitude, longitude) => {
+            onSuccess({ coords: { latitude, longitude } });
+            await settle();
+          },
+          refuse: async () => {
+            onError({ code: codes.PERMISSION_DENIED, ...codes });
+            await settle();
+          },
+        });
       },
     },
-    locate: async (latitude, longitude) => {
-      answer.onSuccess({ coords: { latitude, longitude } });
-      await settle();
-    },
-    refuse: async () => {
-      answer.onError({ code: codes.PERMISSION_DENIED, ...codes });
-      await settle();
-    },
+    requests,
+    locate: (latitude, longitude) => requests.at(-1).locate(latitude, longitude),
+    refuse: () => requests.at(-1).refuse(),
   };
 }
 

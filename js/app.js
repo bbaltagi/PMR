@@ -31,7 +31,10 @@ const infoModal = document.getElementById('info-modal');
 const btnOpenInfo = document.getElementById('btn-open-info');
 const btnCloseInfo = document.getElementById('btn-close-info');
 
+let gpsRequest = null; // AbortController of the last click on « Me localiser »
+
 const addressSearch = new AddressSearch({
+  onSubmit: abandonGpsRequest,
   onChoose: ({ lat, lon, label }) => searchAround({ lat, lon, label }),
   onNoResult: () => notify('Aucune adresse trouvée à Paris'),
   onError: () => notify('La recherche d’adresse a échoué. Réessayez dans un instant.'),
@@ -46,14 +49,27 @@ function setLocateLoading(isLoading) {
   locateLabel.textContent = isLoading ? 'Localisation en cours…' : 'Me localiser';
 }
 
+/**
+ * The browser cannot cancel a position request: its answer is ignored once abandoned.
+ */
+function abandonGpsRequest() {
+  gpsRequest?.abort();
+  setLocateLoading(false);
+}
+
 async function locateUser() {
+  addressSearch.close(); // an address still being looked up must not replace the position
+  gpsRequest = new AbortController();
+  const { signal } = gpsRequest;
   setLocateLoading(true);
   try {
-    searchAroundGps(await getGpsPosition());
+    const position = await getGpsPosition();
+    if (!signal.aborted) searchAroundGps(position);
   } catch (err) {
-    showBanner({ type: 'warn', message: err.message });
+    if (!signal.aborted) showBanner({ type: 'warn', message: err.message });
   } finally {
-    setLocateLoading(false);
+    // Once abandoned, the button is already reset, or waits for a newer request.
+    if (!signal.aborted) setLocateLoading(false);
   }
 }
 
@@ -152,8 +168,11 @@ function connectControls() {
    ========================================================================== */
 function start() {
   connectControls();
-  // An address still being looked up must not replace a search started meanwhile.
-  onSearchStart(() => addressSearch.close());
+  // A late address or GPS position must not replace a search started meanwhile.
+  onSearchStart(() => {
+    addressSearch.close();
+    abandonGpsRequest();
+  });
 
   const params = new URLSearchParams(window.location.search);
   restoreRadius(Number(params.get('r')));
