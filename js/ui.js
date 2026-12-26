@@ -167,6 +167,16 @@ export function keepTabInside(container, evt) {
   (evt.shiftKey ? focusable.at(-1) : focusable[0]).focus();
 }
 
+/**
+ * Writes in a live region. Emptied first, so that the same text is announced again.
+ */
+export function announce(region, text) {
+  region.textContent = '';
+  requestAnimationFrame(() => {
+    region.textContent = text;
+  });
+}
+
 let toastTimer = null;
 export function showToast(toastEl, text) {
   toastEl.textContent = text;
