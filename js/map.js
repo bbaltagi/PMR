@@ -7,7 +7,7 @@
 import { formatPlaces } from './format.js';
 import { PARIS_CENTER } from './geo.js';
 import { prefersReducedMotion } from './motion.js';
-import { spotPopupHtml } from './templates.js';
+import { originPinHtml, spotPinHtml, spotPopupHtml } from './templates.js';
 
 // Stacking order of the markers, from bottom to top.
 const STACKING = { standard: 100, wide: 250, selected: 700, origin: 800 };
@@ -23,14 +23,6 @@ const POPUP_PAN_PADDING_PX = 24; // room left around a popup when the map moves 
 const MOVED_AWAY_METERS = 160; // farther than this, offer to search the visible area
 const POPUP_WIDTH_PX = 290;
 const LAYOUT_DELAY_MS = 60; // lets the map become visible before measuring it
-
-const WHEELCHAIR_SVG = `
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="12.5" cy="4.5" r="2.2"/>
-    <path d="M11 8.5h3.8a1.1 1.1 0 0 1 0 2.2h-2.3l.5 2.5h4.2a1.3 1.3 0 0 1 1.2.8l1.4 3.4a1.15 1.15 0 1 1-2.1.9l-1.1-2.7h-4.7a1.3 1.3 0 0 1-1.25-1.02L9.7 9.9a1.25 1.25 0 0 1 1.3-1.4Z"/>
-    <path d="M9.1 11.9a5.4 5.4 0 1 0 6.7 6.8 1.15 1.15 0 1 0-2.16-.78 3.1 3.1 0 1 1-3.85-3.85 1.15 1.15 0 1 0-.69-2.17Z"/>
-  </svg>
-`;
 
 const TILE_LAYERS = {
   osm: {
@@ -61,14 +53,9 @@ function readColor(name) {
 }
 
 function createPinIcon(spot, isSelected) {
-  const wideClass = spot.isWide ? 'pmr-pin--wide' : '';
-  const selectedClass = isSelected ? 'pmr-pin--selected' : '';
-  const countBadge =
-    spot.places > 1 ? `<span class="pmr-pin-count" title="${formatPlaces(spot.places)}">${spot.places}</span>` : '';
-
   return L.divIcon({
     className: 'pmr-pin-wrapper',
-    html: `<div class="pmr-pin ${wideClass} ${selectedClass}">${WHEELCHAIR_SVG}${countBadge}</div>`,
+    html: spotPinHtml(spot, isSelected),
     iconSize: [SPOT_PIN_SIZE_PX, SPOT_PIN_SIZE_PX],
     iconAnchor: [SPOT_PIN_SIZE_PX / 2, SPOT_PIN_SIZE_PX], // the tip, at the bottom centre
     popupAnchor: [0, -SPOT_PIN_SIZE_PX],
@@ -78,7 +65,7 @@ function createPinIcon(spot, isSelected) {
 function createOriginIcon(isGps) {
   return L.divIcon({
     className: 'origin-pin-wrapper',
-    html: `<div class="origin-pin ${isGps ? '' : 'origin-pin--manual'}"><span class="origin-pin-pulse"></span><span class="origin-pin-core"></span></div>`,
+    html: originPinHtml(isGps),
     iconSize: [ORIGIN_PIN_SIZE_PX, ORIGIN_PIN_SIZE_PX],
     iconAnchor: [ORIGIN_PIN_SIZE_PX / 2, ORIGIN_PIN_SIZE_PX / 2],
   });

@@ -32,20 +32,17 @@ Si un contrôle échoue, corriger le code : ne pas relever un seuil, ajouter une
 
 - Site statique, sans étape de build ni bibliothèque npm dans l'application. Demander avant d'ajouter une dépendance, même de développement.
 - Séparer ce qui décide de ce qui affiche : un calcul, un texte ou un choix va dans un module sans DOM ni réseau, pas dans le code de la page.
-- Une fonction ou un fichier qui dépasse une limite d'ESLint fait trop de choses : le découper selon ses rôles, pas couper au hasard.
+- Quand une limite d'ESLint est dépassée, vérifier si la fonction ou le fichier mêle plusieurs rôles et le découper selon ses rôles plutôt qu'au hasard.
 - ESLint vérifie l'accès au réseau et au DOM, et le sens des imports. Un nouveau module s'ajoute à `LAYERS` dans `eslint.config.js`.
 - Un nombre dont le sens n'est pas évident a un nom (`TOAST_DURATION_MS`).
 - Une annulation (`AbortError`) est ignorée. Toute autre erreur est signalée à l'utilisateur. Un `catch` qui ne fait rien explique pourquoi en commentaire.
-- Du texte s'insère avec `textContent`. `innerHTML` est réservé à `js/ui.js`, avec les gabarits de `js/templates.js` où toute donnée passe par `escapeHtml`.
+- Du texte s'insère avec `textContent`. Toute chaîne HTML construite avec des données vient d'un gabarit de `js/templates.js` (où toute donnée passe par `escapeHtml`) et n'est injectée que par `js/ui.js` ou par les méthodes Leaflet de `js/map.js`.
 
 ## Feuille de style
 
-- Couleurs, ombres et ordre d'empilement (`--z-*`) sont définis une seule fois, dans `:root`, et utilisés avec `var()`. `js/map.js` lit ses couleurs avec `readColor`.
-- Avant d'ajouter une variable, chercher celle qui a déjà ce rôle.
-- Cibler des classes en minuscules avec tirets (`.badge--wide`), jamais un identifiant ni avec `!important`.
-- Ne pas retirer `outline` : le focus reste visible partout.
-- Tailles de texte en `rem`, jamais en `px`.
+- Les couleurs, ombres et `--z-*` sont définis dans `:root` (`js/map.js` les lit via `readColor`). Avant d'ajouter une variable, chercher celle qui a déjà ce rôle.
 - Placer une règle dans la section commentée de son composant, et supprimer celles qui ne servent plus.
+- Stylelint et `tests/styles.test.js` contrôlent le reste (classes en minuscules avec tirets et variantes `--`, ni identifiant ni `!important`, focus visible, tailles de texte en `rem`, contrastes et classes inutilisées).
 
 ## Accessibilité
 
