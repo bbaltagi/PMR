@@ -40,6 +40,7 @@ const LAYERS = [
   'results',
   'templates',
   'api',
+  'motion',
   'map',
   'ui',
   'results-view',
@@ -58,7 +59,7 @@ if (unknownModules.length) {
 }
 
 // Modules allowed to use the page. The others are pure, and can be tested without a browser.
-const PAGE_MODULES = LAYERS.slice(LAYERS.indexOf('map')).map((name) => `js/${name}.js`);
+const PAGE_MODULES = LAYERS.slice(LAYERS.indexOf('motion')).map((name) => `js/${name}.js`);
 
 const importsGoDown = LAYERS.slice(0, -1).map((name, index) => ({
   files: [`js/${name}.js`],
