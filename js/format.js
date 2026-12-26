@@ -56,10 +56,24 @@ export function formatRadius(meters) {
 }
 
 /**
+ * Picks the form that agrees with a count. In French, 0 and 1 take the singular.
+ */
+export function agree(count, singular, plural) {
+  return count > 1 ? plural : singular;
+}
+
+/**
+ * Writes a count followed by the word that agrees with it (e.g. "1 emplacement").
+ */
+export function formatCount(count, singular, plural) {
+  return `${count} ${agree(count, singular, plural)}`;
+}
+
+/**
  * Formats a number of parking places (e.g. "1 place", "3 places").
  */
 export function formatPlaces(count) {
-  return `${count} place${count > 1 ? 's' : ''}`;
+  return formatCount(count, 'place', 'places');
 }
 
 /**

@@ -23,6 +23,14 @@ describe('describeClosestSpot', () => {
 });
 
 describe('describeRemaining', () => {
+  test('uses the plural from two spots left', () => {
+    assert.equal(describeRemaining(2), 'Charger plus d’emplacements (2 restants)');
+  });
+
+  test('uses the singular for one spot left', () => {
+    assert.equal(describeRemaining(1), 'Charger plus d’emplacements (1 restant)');
+  });
+
   test('gives the number of spots left to load', () => {
     assert.equal(describeRemaining(30), 'Charger plus d’emplacements (30 restants)');
   });

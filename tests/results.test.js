@@ -29,6 +29,42 @@ describe('describeResults', () => {
     assert.deepEqual(summary, { count: 1, text: ' emplacement · 1 place (500 m)' });
   });
 
+  for (const [count, announced] of [
+    [0, '0 emplacement PMR trouvé'],
+    [1, '1 emplacement PMR trouvé'],
+    [2, '2 emplacements PMR trouvés'],
+  ]) {
+    test(`agrees the announcement with a count of ${count}`, () => {
+      const visible = Array.from({ length: count }, () => ({ places: 1 }));
+      const { announcement } = describeResults(search({ visible }));
+      assert.equal(announcement, `${announced} autour de Hôtel de Ville, Paris`);
+    });
+  }
+
+  for (const [loadedCount, message] of [
+    [1, '1 emplacement PMR existe dans ce rayon, mais aucun ne correspond au filtre actif.'],
+    [2, '2 emplacements PMR existent dans ce rayon, mais aucun ne correspond au filtre actif.'],
+  ]) {
+    test(`agrees the filter explanation with a count of ${loadedCount}`, () => {
+      const filtered = search({ visible: [], filter: 'wide', loadedCount, totalCount: loadedCount });
+      assert.equal(describeResults(filtered).emptyState.message, message);
+    });
+  }
+
+  test('keeps the singular when the only spot in the area is not loaded', () => {
+    const { summary } = describeResults(noSpot({ totalCount: 1 }));
+    assert.deepEqual(summary, { count: 0, text: ' sur 1 emplacement (0 place · 500 m)' });
+  });
+
+  test('names the list button after a failure, without the lone dash', () => {
+    const { listLabel } = describeResults(noSpot({ searchFailed: true }));
+    assert.equal(listLabel, 'Liste (recherche impossible)');
+  });
+
+  test('lets the visible count name the list button after a success', () => {
+    assert.equal(describeResults(search()).listLabel, null);
+  });
+
   test('shows the total while some spots are not loaded yet', () => {
     const { summary } = describeResults(search({ totalCount: 130, radiusMeters: 1000 }));
     assert.deepEqual(summary, { count: 2, text: ' sur 130 emplacements (3 places · 1 km)' });

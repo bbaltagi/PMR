@@ -4,6 +4,7 @@
  */
 
 import { describeRemaining } from './messages.js';
+import { LIST_LOADING_LABEL } from './results.js';
 import {
   hideStatusBanner,
   renderEmptyState,
@@ -21,6 +22,7 @@ const loadMoreWrap = document.getElementById('load-more-wrap');
 const btnLoadMore = document.getElementById('btn-load-more');
 const btnSearchArea = document.getElementById('btn-search-area');
 const mobileListCount = document.getElementById('mobile-list-count');
+const mobileListButton = mobileListCount.closest('button');
 const srLive = document.getElementById('sr-live');
 const toastEl = document.getElementById('toast');
 
@@ -43,6 +45,7 @@ export function offerAreaSearch() {
 export function showLoading(originLabel) {
   btnSearchArea.hidden = true;
   loadMoreWrap.hidden = true;
+  if (mobileListButton.hasAttribute('aria-label')) labelListButton(LIST_LOADING_LABEL);
   renderLoadingSkeletons(spotsListEl);
   resultsCountEl.textContent = 'Recherche des places PMR…';
   searchOriginPill.textContent = originLabel;
@@ -75,14 +78,21 @@ export function scrollToSpot(spotId) {
  * Shows everything around the list. `description` comes from describeResults.
  */
 export function showDescription(description, { originLabel, remaining, isLoadingMore, onAction }) {
-  const { summary, listCount, announcement, emptyState } = description;
+  const { summary, listCount, listLabel, announcement, emptyState } = description;
   showSummary(summary);
   searchOriginPill.textContent = originLabel;
   searchOriginPill.title = originLabel;
   mobileListCount.textContent = listCount;
+  labelListButton(listLabel);
   if (emptyState) renderEmptyState(spotsListEl, emptyState, () => onAction(emptyState.action));
   showRemaining(remaining, isLoadingMore);
   announce(announcement);
+}
+
+/** Without a label, the button is named by its visible text. */
+function labelListButton(label) {
+  if (label) mobileListButton.setAttribute('aria-label', label);
+  else mobileListButton.removeAttribute('aria-label');
 }
 
 function showSummary({ count, text }) {
