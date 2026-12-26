@@ -58,6 +58,7 @@ function abandonGpsRequest() {
 }
 
 async function locateUser() {
+  addressSearch.close(); // an address still being looked up must not replace the position
   gpsRequest = new AbortController();
   const { signal } = gpsRequest;
   setLocateLoading(true);

@@ -100,12 +100,35 @@ describe('GPS', () => {
     await page.click('#btn-locate');
     page.type('gare');
     await page.press('#search-input', 'Enter');
+    assertGpsButtonIdle(page);
     await page.gps.locate(...PARIS);
     assert.equal(page.find('#search-input').value, 'gare');
 
     await page.lastRequest().reply({ results: [PLACE] });
     assert.equal(page.text('#search-origin-pill'), 'Gare de Lyon');
   });
+
+  const lateAddressAnswers = {
+    'a match': (request) => request.reply({ results: [PLACE] }),
+    'a failure': (request) => request.fail(),
+  };
+  for (const [name, reply] of Object.entries(lateAddressAnswers)) {
+    test(`drops an address entered before locating, when its lookup ends in ${name}`, async (t) => {
+      const page = await openPage(t, { ignoreAborts: true });
+      page.type('gare');
+      await page.press('#search-input', 'Enter');
+      const lookup = page.lastRequest();
+      await page.click('#btn-locate');
+
+      await reply(lookup);
+      assert.equal(page.find('#toast').classList.contains('is-visible'), false);
+      assert.equal(page.find('#btn-locate').disabled, true);
+
+      await page.gps.locate(...PARIS);
+      assert.equal(page.text('#search-origin-pill'), 'Ma position GPS');
+      assertGpsButtonIdle(page);
+    });
+  }
 
   test('an abandoned answer does not end the wait for a new one', async (t) => {
     const page = await openPage(t);
