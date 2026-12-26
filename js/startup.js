@@ -6,6 +6,9 @@
 
 import { PARIS_CENTER } from './geo.js';
 
+const MAX_LATITUDE = 90;
+const MAX_LONGITUDE = 180;
+
 /**
  * What to keep in the history entry of the page about the current search.
  */
@@ -23,7 +26,8 @@ export function pointToOpen(searchParams, savedOrigin) {
   if (savedOrigin?.isChosen === false) return null;
   const lat = Number(searchParams.get('lat'));
   const lon = Number(searchParams.get('lon'));
-  // A missing parameter reads as 0, which is never in Paris.
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat === 0 || lon === 0) return null;
+  // A missing parameter reads as 0, which is never in Paris. NaN fails both comparisons.
+  const isOnGlobe = Math.abs(lat) <= MAX_LATITUDE && Math.abs(lon) <= MAX_LONGITUDE;
+  if (!isOnGlobe || lat === 0 || lon === 0) return null;
   return { lat, lon, label: savedOrigin?.label ?? 'Position partagée' };
 }
