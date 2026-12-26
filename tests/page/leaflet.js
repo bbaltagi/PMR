@@ -6,6 +6,18 @@ export function createLeaflet() {
   const mapHandlers = {};
   const view = { lat: 48.86, lng: 2.34 };
   const moves = []; // every movement of the view asked to the map
+  let zoomButtons; // made with the map, once the page is there
+  const openedPopups = []; // in order, with the options they were opened with
+  const size = { width: 860, height: 800, hidden: false };
+  const container = {
+    get clientWidth() {
+      return size.hidden ? 0 : size.width;
+    },
+    getBoundingClientRect: () =>
+      size.hidden
+        ? { top: 0, bottom: 0, height: 0, left: 0, right: 0, width: 0 }
+        : { top: 0, bottom: size.height, height: size.height, left: 0, right: size.width, width: size.width },
+  };
 
   const layer = (methods = {}) => {
     const self = {
@@ -31,6 +43,10 @@ export function createLeaflet() {
     on: (event, handler) => {
       mapHandlers[event] = handler;
     },
+    getContainer: () => container,
+    closePopup: () => {
+      for (const marker of openedPopups) marker.isPopupOpen = false;
+    },
     getCenter: () => view,
     getZoom: () => 15,
     distance: () => 500, // always far enough to offer a search in the visible area
@@ -42,8 +58,10 @@ export function createLeaflet() {
     setView: (center, zoom, options) => moves.push({ method: 'setView', animate: options.animate }),
     // Leaflet calls it by itself to bring a popup into view.
     panBy: (offset, options) => moves.push({ method: 'panBy', animate: options?.animate !== false }),
+    // As Leaflet does when the new size differs from the one it knew.
     invalidateSize: () => {
       map.resizeCount += 1;
+      mapHandlers.moveend();
     },
   };
 
@@ -52,9 +70,18 @@ export function createLeaflet() {
       title: options.title,
       options,
       isPopupOpen: false,
-      bindPopup: (html) => {
+      bindPopup: (html, popupOptions) => {
         marker.popupHtml = html;
+        const handlers = {};
+        marker.popup = {
+          options: { ...popupOptions },
+          handlers,
+          on: (event, handler) => {
+            handlers[event] = handler;
+          },
+        };
       },
+      getPopup: () => marker.popup,
       on: (event, handler) => {
         marker[event] = handler;
       },
@@ -63,7 +90,10 @@ export function createLeaflet() {
       },
       setZIndexOffset: () => {},
       openPopup: () => {
+        map.closePopup();
         marker.isPopupOpen = true;
+        openedPopups.push(marker);
+        marker.popup.handlers.contentupdate?.(); // Leaflet fires it before sizing the popup
       },
     });
     marker.icon = options.icon;
@@ -76,7 +106,12 @@ export function createLeaflet() {
         map.options = options;
         return map;
       },
-      control: { zoom: () => layer() },
+      control: {
+        zoom: () => {
+          zoomButtons = globalThis.document.createElement('div');
+          return layer({ getContainer: () => zoomButtons });
+        },
+      },
       tileLayer: (url) => layer({ tileHost: new URL(url).hostname }),
       circle: () => layer(),
       geoJSON: () => layer(),
@@ -96,6 +131,20 @@ export function createLeaflet() {
     moves,
     options: () => map.options,
     autoPan: () => map.panBy([0, -40]),
+    openedPopups,
+    zoomButtons: () => zoomButtons,
+    endMove: () => mapHandlers.moveend(),
+    autoPanStart: () => mapHandlers.autopanstart(),
+    resize: () => mapHandlers.resize(),
+    setHidden: (hidden) => {
+      size.hidden = hidden;
+    },
+    setWidth: (width) => {
+      size.width = width;
+    },
+    setHeight: (height) => {
+      size.height = height;
+    },
     tileHosts: () => map.children.filter((child) => child.tileHost).map((child) => child.tileHost),
     resizeCount: () => map.resizeCount,
     move: () => {

@@ -361,6 +361,7 @@ describe('selecting a spot', () => {
   test('a click on a card opens its popup, a second click deselects it', async (t) => {
     const page = await openWithSpots(t);
     await page.click('[data-spot-id="B"]');
+    page.map.endMove();
     assert.equal(isSelected(page, 'B'), true);
     assert.equal(page.map.spotMarkers()[1].isPopupOpen, true);
     assert.match(page.map.spotMarkers()[1].icon.html, /pmr-pin--selected/);
