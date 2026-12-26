@@ -199,6 +199,7 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
     },
     type: (text) => {
       const input = find('#search-input');
+      input.focus(); // text is only typed in a focused field
       input.value = text;
       input.dispatchEvent(new window.Event('input'));
     },
