@@ -4,7 +4,7 @@
  * exact curb polygons (geo_shape), and spot popups.
  */
 
-import { PARIS_CENTER } from './geo.js';
+import { PARIS_CENTER, maxZoomForRadius } from './geo.js';
 import { MissingMap } from './missing-map.js';
 import { prefersReducedMotion } from './motion.js';
 import { fitPopup } from './popup-fit.js';
@@ -17,8 +17,6 @@ const FIT_PADDING_PX = 36; // keeps the radius away from the edges of the map
 const PAN_DURATION_S = 0.45;
 const STREET_ZOOM = 17; // close enough to see the outline of a spot on the road
 const INITIAL_ZOOM = 15;
-// The closest zoom used to fit a radius, depending on its size.
-const FIT_MAX_ZOOM = { upTo250m: 17, upTo500m: 16, wider: 15 };
 const ORIGIN_PIN_SIZE_PX = 22; // same size as .origin-pin
 const MOVED_AWAY_METERS = 160; // farther than this, offer to search the visible area
 // A zoom around the centre leaves it in place, give or take the rounding to whole pixels.
@@ -65,14 +63,6 @@ function createMap(containerId) {
   map.panBy = (offset, options) =>
     panBy(offset, prefersReducedMotion() ? { ...options, animate: false } : options);
   return map;
-}
-
-/**
- * Keeps the whole radius visible without zooming in too close on a small one.
- */
-function maxZoomForRadius(radiusMeters) {
-  if (radiusMeters <= 250) return FIT_MAX_ZOOM.upTo250m;
-  return radiusMeters <= 500 ? FIT_MAX_ZOOM.upTo500m : FIT_MAX_ZOOM.wider;
 }
 
 class PmrMapController {
