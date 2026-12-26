@@ -102,6 +102,13 @@ describe('fetchNearbyPmrSpots', () => {
     assert.deepEqual(await fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522 }), { totalCount: 0, receivedCount: 0, spots: [] });
   });
 
+  for (const body of [null, { results: 'oops' }, { results: { length: 2 } }]) {
+    test(`returns no spots for the body ${JSON.stringify(body)}`, async () => {
+      respond = () => ({ ok: true, status: 200, body });
+      assert.deepEqual(await fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522 }), { totalCount: 0, receivedCount: 0, spots: [] });
+    });
+  }
+
   test('rejects with the HTTP status when the service fails', async () => {
     respond = () => ({ ok: false, status: 503, body: {} });
     await assert.rejects(fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522 }), /503/);

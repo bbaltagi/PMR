@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { haversineMeters } from '../js/geo.js';
-import { normalizeSpot } from '../js/spots.js';
+import { normalizeSpot, parseSpots } from '../js/spots.js';
 
 const HOTEL_DE_VILLE = { lat: 48.8566, lon: 2.3522 };
 
@@ -82,9 +82,59 @@ describe('normalizeSpot', () => {
     assert.equal(normalizeSpot({ ...base, plarel: 0, placal: 3 }, HOTEL_DE_VILLE, 0).places, 3);
   });
 
+  for (const value of [null, undefined, '', '   ', 0, '0', -2, 'abc', Infinity]) {
+    test(`reads no dimension from ${JSON.stringify(value) ?? 'undefined'}`, () => {
+      const spot = normalizeSpot({ geo_point_2d: SPOT, lon: value, lar: value }, HOTEL_DE_VILLE, 0);
+      assert.deepEqual([spot.lengthM, spot.widthM], [null, null]);
+    });
+  }
+
+  test('turns a numeric record id into a string', () => {
+    assert.equal(normalizeSpot({ geo_point_2d: SPOT, id_old: 1234 }, HOTEL_DE_VILLE, 0).id, '1234');
+  });
+
+  for (const regpar of ['GIG/GIC Élargi', 'Place élargie', 'GIG/GIC E\u0301largi', 'GIG/GIC ELARGI']) {
+    test(`recognizes the wide spot "${regpar}"`, () => {
+      assert.equal(normalizeSpot({ geo_point_2d: SPOT, regpar }, HOTEL_DE_VILLE, 0).isWide, true);
+    });
+  }
+
+  for (const [plarel, placal, places] of [
+    [-1, 3, 3],
+    [-1, -2, 1],
+    ['', '2', 2],
+    [2.6, undefined, 3],
+    [0.2, 4, 1],
+  ]) {
+    test(`counts ${places} places for plarel ${JSON.stringify(plarel)} and placal ${placal}`, () => {
+      assert.equal(normalizeSpot({ geo_point_2d: SPOT, plarel, placal }, HOTEL_DE_VILLE, 0).places, places);
+    });
+  }
+
   test('treats an out-of-range arrondissement as Paris', () => {
     const spot = normalizeSpot({ geo_point_2d: SPOT, arrond: 21 }, HOTEL_DE_VILLE, 0);
     assert.equal(spot.arrondissementLabel, 'Paris');
     assert.equal(spot.fullAddress, 'Voie publique, 75000 Paris');
+  });
+});
+
+describe('parseSpots', () => {
+  const at = { geo_point_2d: { lat: 48.87, lon: 2.32 } };
+
+  test('skips the records that are not objects, and those without coordinates', () => {
+    const spots = parseSpots([null, 'oops', 7, undefined, {}, { ...at, id_old: 'A' }], HOTEL_DE_VILLE, 0);
+    assert.deepEqual(spots.map((spot) => spot.id), ['A']);
+  });
+
+  test('keeps one spot for records that share an id, even written differently', () => {
+    const records = [{ ...at, id_old: '5' }, { ...at, id_old: 5 }, { ...at, id_old: '6' }];
+    assert.deepEqual(parseSpots(records, HOTEL_DE_VILLE, 0).map((spot) => spot.id), ['5', '6']);
+  });
+
+  test('numbers the records without an id from the start of their page', () => {
+    assert.deepEqual(parseSpots([at, at], HOTEL_DE_VILLE, 100).map((spot) => spot.id), [
+      'pmr-48.870000-2.320000-100',
+      'pmr-48.870000-2.320000-101',
+    ]);
   });
 });

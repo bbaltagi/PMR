@@ -4,7 +4,7 @@
  */
 
 import { capitalize, formatCoordinate } from './format.js';
-import { normalizeSpot } from './spots.js';
+import { normalizeSpot, parseSpots } from './spots.js';
 
 const PARIS_API_BASE =
   'https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/stationnement-sur-voie-publique-emprises/records';
@@ -155,13 +155,11 @@ export async function fetchNearbyPmrSpots({
     signal
   );
 
-  const records = data.results || [];
-  const spots = records
-    .map((record, idx) => normalizeSpot(record, { lat, lon }, offset + idx))
-    .filter(Boolean);
+  const records = Array.isArray(data?.results) ? data.results : [];
+  const spots = parseSpots(records, { lat, lon }, offset);
 
   return {
-    totalCount: Number(data.total_count) || spots.length,
+    totalCount: Number(data?.total_count) || spots.length,
     // Pages are counted in records of the service, including those that give no spot.
     receivedCount: records.length,
     spots,
