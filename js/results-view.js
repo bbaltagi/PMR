@@ -13,6 +13,7 @@ import {
   renderEmptyState,
   renderLoadingSkeletons,
   renderSpotsList,
+  setButtonUnavailable,
   showStatusBanner,
   showToast,
   updateKeepingFocus,
@@ -83,14 +84,8 @@ export function showLoading(originLabel) {
   );
 }
 
-/** `disabled` would take the focus away from the button: js/search.js ignores a second request. */
-function setLoadMoreUnavailable(isUnavailable) {
-  if (isUnavailable) btnLoadMore.setAttribute('aria-disabled', 'true');
-  else btnLoadMore.removeAttribute('aria-disabled');
-}
-
 export function showLoadingMore() {
-  setLoadMoreUnavailable(true);
+  setButtonUnavailable(btnLoadMore, true); // js/search.js ignores a second request
   btnLoadMore.textContent = 'Chargement…';
 }
 
@@ -172,7 +167,7 @@ function showRemaining(count, isLoadingMore) {
   loadMoreWrap.hidden = count <= 0;
   if (count <= 0) return;
   btnLoadMore.textContent = describeRemaining(count);
-  setLoadMoreUnavailable(isLoadingMore);
+  setButtonUnavailable(btnLoadMore, isLoadingMore);
 }
 
 /**

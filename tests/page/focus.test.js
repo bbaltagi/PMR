@@ -146,14 +146,6 @@ describe('focus after the button of an empty list', () => {
     await page.click('#empty-state-action');
     assert.equal(page.focused(), page.find('body'));
   });
-
-  // On a phone in map view, the results are hidden by the style sheet and refuse the focus.
-  test('falls back on the chosen radius when the results are not on screen', async (t) => {
-    const page = await openWithSpots(t, []);
-    page.find('#results-count').focus = () => {};
-    await activate(page, '#empty-state-action');
-    assertFocusOn(page, '[data-radius="1000"]');
-  });
 });
 
 describe('focus after a button of the message', () => {
@@ -178,6 +170,15 @@ describe('focus after a button of the message', () => {
     assertFocusOn(page, '#results-count');
     await page.replyWith([THIRD]);
     assertFocusOn(page, '#results-count');
+  });
+
+  // On a phone in map view, the message is shown but the style sheet hides the results, which
+  // then refuse the focus.
+  test('falls back on the chosen radius when the results are not on screen', async (t) => {
+    const page = await openFailed(t);
+    page.find('#results-count').focus = () => {};
+    await activate(page, '[data-banner-action="0"]');
+    assertFocusOn(page, '[data-radius="500"]');
   });
 
   test('leads to the results when another message replaces the buttons', async (t) => {

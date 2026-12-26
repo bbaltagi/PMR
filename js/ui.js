@@ -26,6 +26,15 @@ export function setPressedButtons(selector, isPressed) {
 }
 
 /**
+ * Marks a button as unavailable without `disabled`, which would take the focus away from it:
+ * the caller ignores its clicks in the meantime.
+ */
+export function setButtonUnavailable(button, isUnavailable) {
+  if (isUnavailable) button.setAttribute('aria-disabled', 'true');
+  else button.removeAttribute('aria-disabled');
+}
+
+/**
  * Focuses the first of the candidates that accepts it: a hidden element does not.
  */
 export function focusFirst(candidates) {
@@ -63,7 +72,7 @@ function replaceListContent(listEl, html) {
     ? listEl
         .querySelector(`[data-spot-id="${CSS.escape(card.dataset.spotId)}"]`)
         ?.querySelectorAll('a, button')[position]
-    : listEl.querySelector(`#${CSS.escape(active.id)}`);
+    : active.id && listEl.querySelector(`#${CSS.escape(active.id)}`); // '#' alone is invalid
   successor?.focus({ preventScroll: true });
 }
 
