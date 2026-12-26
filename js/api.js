@@ -155,12 +155,15 @@ export async function fetchNearbyPmrSpots({
     signal
   );
 
-  const spots = (data.results || [])
+  const records = data.results || [];
+  const spots = records
     .map((record, idx) => normalizeSpot(record, { lat, lon }, offset + idx))
     .filter(Boolean);
 
   return {
     totalCount: Number(data.total_count) || spots.length,
+    // Pages are counted in records of the service, including those that give no spot.
+    receivedCount: records.length,
     spots,
   };
 }

@@ -80,9 +80,10 @@ describe('fetchNearbyPmrSpots', () => {
       },
     });
 
-    const { totalCount, spots } = await fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522, offset: 10 });
+    const { totalCount, receivedCount, spots } = await fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522, offset: 10 });
 
     assert.equal(totalCount, 42);
+    assert.equal(receivedCount, 3);
     assert.deepEqual(
       spots.map((s) => s.id),
       ['first', 'pmr-48.858000-2.354000-12'],
@@ -98,7 +99,7 @@ describe('fetchNearbyPmrSpots', () => {
 
   test('returns no spots when results are missing', async () => {
     respond = () => ({ ok: true, status: 200, body: {} });
-    assert.deepEqual(await fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522 }), { totalCount: 0, spots: [] });
+    assert.deepEqual(await fetchNearbyPmrSpots({ lat: 48.8566, lon: 2.3522 }), { totalCount: 0, receivedCount: 0, spots: [] });
   });
 
   test('rejects with the HTTP status when the service fails', async () => {

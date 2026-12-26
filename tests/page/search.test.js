@@ -283,6 +283,47 @@ describe('loading more spots', () => {
     assert.equal(page.find('#load-more-wrap').hidden, true);
   });
 
+  const isComplete = (page) => page.find('#load-more-wrap').hidden;
+
+  test('reaches the end when a record of the first page has no coordinates', async (t) => {
+    const firstPage = Array.from({ length: 99 }, (_, i) => record(`S${i}`));
+    const page = await openWithSpots(t, [...firstPage, record('NOWHERE', { geo_point_2d: null })], 101);
+    assert.match(page.text('#btn-load-more'), /\(1 restant\)/);
+    await page.click('#btn-load-more');
+    assert.equal(page.lastRequest().params.get('offset'), '100');
+
+    await page.replyWith([record('LAST')], 101);
+    assert.equal(idsOf(page).length, 100);
+    assert.equal(isComplete(page), true);
+    assert.equal(page.text('#results-count'), '100 emplacements · 100 places (500 m)');
+  });
+
+  test('reaches the end when the next page repeats a spot', async (t) => {
+    const page = await openWithSpots(t, [WIDE, STANDARD], 3);
+    await page.click('#btn-load-more');
+    await page.replyWith([STANDARD], 3);
+    assert.deepEqual(idsOf(page), ['A', 'B']);
+    assert.equal(isComplete(page), true);
+    assert.equal(page.text('#results-count'), '2 emplacements · 3 places (500 m)');
+  });
+
+  test('asks for the records after those already received, page after page', async (t) => {
+    const page = await openWithSpots(t, [WIDE, record('NOWHERE', { geo_point_2d: null })], 5);
+    await page.click('#btn-load-more');
+    await page.replyWith([WIDE, STANDARD], 5);
+    assert.match(page.text('#btn-load-more'), /\(1 restant\)/);
+    await page.click('#btn-load-more');
+    assert.equal(page.lastRequest().params.get('offset'), '4');
+  });
+
+  test('stops offering more when the next page is empty', async (t) => {
+    const page = await openWithSpots(t, [WIDE], 2);
+    await page.click('#btn-load-more');
+    await page.replyWith([], 2);
+    assert.equal(isComplete(page), true);
+    assert.equal(page.text('#results-count'), '1 emplacement · 2 places (500 m)');
+  });
+
   test('keeps the list and tells the user when it fails', async (t) => {
     const page = await openWithSpots(t, [WIDE], 2);
     await page.click('#btn-load-more');
