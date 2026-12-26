@@ -4,25 +4,21 @@
  * exact curb polygons (geo_shape), and spot popups.
  */
 
-import { formatPlaces } from './format.js';
 import { PARIS_CENTER } from './geo.js';
 import { prefersReducedMotion } from './motion.js';
 import { fitPopup } from './popup-fit.js';
-import { originPinHtml, spotPinHtml, spotPopupHtml } from './templates.js';
+import { STACKING, SpotMarkers } from './spot-markers.js';
+import { originPinHtml } from './templates.js';
 import { TILE_LAYERS } from './tile-layers.js';
 
-// Stacking order of the markers, from bottom to top.
-const STACKING = { standard: 100, wide: 250, selected: 700, origin: 800 };
 const FIT_PADDING_PX = 36; // keeps the radius away from the edges of the map
 const PAN_DURATION_S = 0.45;
 const STREET_ZOOM = 17; // close enough to see the outline of a spot on the road
 const INITIAL_ZOOM = 15;
 // The closest zoom used to fit a radius, depending on its size.
 const FIT_MAX_ZOOM = { upTo250m: 17, upTo500m: 16, wider: 15 };
-const SPOT_PIN_SIZE_PX = 34; // same size as .pmr-pin
 const ORIGIN_PIN_SIZE_PX = 22; // same size as .origin-pin
 const MOVED_AWAY_METERS = 160; // farther than this, offer to search the visible area
-const POPUP_WIDTH_PX = 290;
 const LAYOUT_DELAY_MS = 60; // lets the map become visible before measuring it
 
 /**
@@ -32,16 +28,6 @@ function readColor(name) {
   return window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-function createPinIcon(spot, isSelected) {
-  return L.divIcon({
-    className: 'pmr-pin-wrapper',
-    html: spotPinHtml(spot, isSelected),
-    iconSize: [SPOT_PIN_SIZE_PX, SPOT_PIN_SIZE_PX],
-    iconAnchor: [SPOT_PIN_SIZE_PX / 2, SPOT_PIN_SIZE_PX], // the tip, at the bottom centre
-    popupAnchor: [0, -SPOT_PIN_SIZE_PX],
-  });
-}
-
 function createOriginIcon(isGps) {
   return L.divIcon({
     className: 'origin-pin-wrapper',
@@ -49,11 +35,6 @@ function createOriginIcon(isGps) {
     iconSize: [ORIGIN_PIN_SIZE_PX, ORIGIN_PIN_SIZE_PX],
     iconAnchor: [ORIGIN_PIN_SIZE_PX / 2, ORIGIN_PIN_SIZE_PX / 2],
   });
-}
-
-function stackingOrder(spot, isSelected) {
-  if (isSelected) return STACKING.selected;
-  return spot.isWide ? STACKING.wide : STACKING.standard;
 }
 
 /**
@@ -119,8 +100,15 @@ export class PmrMapController {
       wide: readColor('--color-wide'),
       manualOrigin: readColor('--color-manual-origin'),
     };
-    this.markersById = new Map();
-    this.spotsById = new Map();
+    this.spotMarkers = new SpotMarkers(this.markersLayer, {
+      onClick: (spotId) => this.onSelectSpot?.(spotId, { fromMap: true }),
+      onPopupContent: (popup) =>
+        fitPopup(popup, {
+          ...this.controls,
+          mapElement: this.map.getContainer(),
+          zoomButtons: this.zoomControl.getContainer(),
+        }),
+    });
     this.selectedSpotId = null;
     this.lastOrigin = null;
     this.suppressMoveEvent = false;
@@ -250,52 +238,18 @@ export class PmrMapController {
   }
 
   renderSpots(spots, selectedSpotId) {
-    this.markersLayer.clearLayers();
-    this.markersById.clear();
-    this.spotsById.clear();
     this.selectedSpotId = selectedSpotId;
     if (this.pendingPopupId !== selectedSpotId) this.pendingPopupId = null;
-
-    for (const spot of spots) {
-      this.spotsById.set(spot.id, spot);
-      const isSelected = spot.id === selectedSpotId;
-      const marker = L.marker([spot.lat, spot.lon], {
-        icon: createPinIcon(spot, isSelected),
-        zIndexOffset: stackingOrder(spot, isSelected),
-        title: `${spot.addressLine} (${formatPlaces(spot.places)})`,
-      });
-
-      marker.bindPopup(spotPopupHtml(spot), {
-        minWidth: POPUP_WIDTH_PX - 1, // Leaflet adds 1px
-        maxWidth: POPUP_WIDTH_PX - 1,
-      });
-      const popup = marker.getPopup();
-      // Fired before Leaflet sizes the popup and moves the map to it, however it was opened.
-      popup.on('contentupdate', () =>
-        fitPopup(popup, {
-          ...this.controls,
-          mapElement: this.map.getContainer(),
-          zoomButtons: this.zoomControl.getContainer(),
-        })
-      );
-
-      marker.on('click', () => {
-        this.onSelectSpot?.(spot.id, { fromMap: true });
-      });
-
-      marker.addTo(this.markersLayer);
-      this.markersById.set(spot.id, marker);
-    }
-
+    this.spotMarkers.show(spots, selectedSpotId);
     this.renderVisiblePolygons();
   }
 
   selectSpot(spotId, { panToSpot, openPopup }) {
-    this.highlightMarker(this.selectedSpotId, false);
+    this.spotMarkers.highlight(this.selectedSpotId, false);
     this.selectedSpotId = spotId;
-    this.highlightMarker(spotId, true);
+    this.spotMarkers.highlight(spotId, true);
 
-    const spot = this.spotsById.get(spotId);
+    const spot = this.spotMarkers.spotsById.get(spotId);
     this.pendingPopupId = null; // the movement stopped below must not open a popup
     if (spot && panToSpot) this.stopMoving();
     this.pendingPopupId = spot && openPopup ? spotId : null;
@@ -322,7 +276,7 @@ export class PmrMapController {
   showPendingPopup() {
     // The window may be resized while the map flies.
     if (!this.pendingPopupId || this.isFlying || !this.isDisplayed()) return;
-    const marker = this.markersById.get(this.pendingPopupId);
+    const marker = this.spotMarkers.markersById.get(this.pendingPopupId);
     this.pendingPopupId = null;
     marker?.openPopup();
   }
@@ -336,19 +290,11 @@ export class PmrMapController {
     }
   }
 
-  highlightMarker(spotId, isSelected) {
-    const spot = this.spotsById.get(spotId);
-    if (!spot) return;
-    const marker = this.markersById.get(spotId);
-    marker.setIcon(createPinIcon(spot, isSelected));
-    marker.setZIndexOffset(stackingOrder(spot, isSelected));
-  }
-
   renderVisiblePolygons() {
     this.polygonLayer.clearLayers();
     const zoom = this.map.getZoom();
 
-    for (const spot of this.spotsById.values()) {
+    for (const spot of this.spotMarkers.spotsById.values()) {
       const isSelected = spot.id === this.selectedSpotId;
       if (!spot.geoShape || (!isSelected && zoom < STREET_ZOOM)) continue;
 
