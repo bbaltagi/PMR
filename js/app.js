@@ -19,7 +19,7 @@ import {
   setRadius,
 } from './search.js';
 import { pointToOpen } from './startup.js';
-import { keepTabInside, setPressedButtons } from './ui.js';
+import { keepTabInside, setButtonUnavailable, setPressedButtons } from './ui.js';
 
 // A click made by a screen reader comes without a pointer, and a dictated text without a key.
 const FIRST_ACTIONS = ['pointerdown', 'wheel', 'click', 'keydown', 'input'];
@@ -45,7 +45,7 @@ const addressSearch = new AddressSearch({
    ========================================================================== */
 function setLocateLoading(isLoading) {
   btnLocate.classList.toggle('is-loading', isLoading);
-  btnLocate.disabled = isLoading;
+  setButtonUnavailable(btnLocate, isLoading);
   locateLabel.textContent = isLoading ? 'Localisation en cours…' : 'Me localiser';
 }
 
@@ -58,6 +58,7 @@ function abandonGpsRequest() {
 }
 
 async function locateUser() {
+  if (btnLocate.getAttribute('aria-disabled') === 'true') return; // already locating
   addressSearch.close(); // an address still being looked up must not replace the position
   gpsRequest = new AbortController();
   const { signal } = gpsRequest;

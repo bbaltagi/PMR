@@ -1,21 +1,13 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { openPage, record } from './open-page.js';
+import { STANDARD, WIDE, openPage, openWithSpots, record, triggerOf } from './open-page.js';
 
-const WIDE = record('A', { regpar: 'GIG/GIC Elargi', plarel: 2 });
-const STANDARD = record('B');
 const ANSWER_LIMIT_MS = 12000;
 const TOAST_DURATION_MS = 2400;
 
 const idsOf = (page) => page.findAll('.spot-card').map((card) => card.dataset.spotId);
 const placeOf = (request) => request.params.get('where').match(/POINT\((\S+) (\S+)\)/).slice(1);
-
-async function openWithSpots(t, records = [WIDE, STANDARD], total = records.length) {
-  const page = await openPage(t);
-  await page.replyWith(records, total);
-  return page;
-}
 
 describe('opening the page', () => {
   test('searches around the centre of Paris and shows that it is loading', async (t) => {
@@ -295,7 +287,7 @@ describe('loading more spots', () => {
     const page = await openWithSpots(t, [WIDE, STANDARD], 3);
     assert.match(page.text('#btn-load-more'), /\(1 restant\)/);
     await page.click('#btn-load-more');
-    assert.equal(page.find('#btn-load-more').disabled, true);
+    assert.equal(page.find('#btn-load-more').getAttribute('aria-disabled'), 'true');
     assert.equal(page.lastRequest().params.get('offset'), '2');
 
     await page.replyWith([STANDARD, record('C')], 3);
@@ -350,19 +342,20 @@ describe('loading more spots', () => {
     await page.lastRequest().fail();
     assert.match(page.text('#toast'), /Erreur lors du chargement/);
     assert.deepEqual(idsOf(page), ['A']);
-    assert.equal(page.find('#btn-load-more').disabled, false);
+    assert.equal(page.find('#btn-load-more').hasAttribute('aria-disabled'), false);
   });
 
   test('cannot be asked twice, even after a change of filter', async (t) => {
     const page = await openWithSpots(t, [WIDE, STANDARD], 3);
     await page.click('#btn-load-more');
     await page.click('[data-filter="wide"]');
-    assert.equal(page.find('#btn-load-more').disabled, true);
+    assert.equal(page.find('#btn-load-more').getAttribute('aria-disabled'), 'true');
+    await page.click('#btn-load-more');
+    assert.equal(page.requests.length, 2);
   });
 });
 
 describe('selecting a spot', () => {
-  const triggerOf = (id) => `[data-spot-id="${id}"] .spot-card-trigger`;
   const isSelected = (page, id) => page.find(triggerOf(id)).getAttribute('aria-expanded') === 'true';
 
   test('a click on a card opens its popup, a second click deselects it', async (t) => {

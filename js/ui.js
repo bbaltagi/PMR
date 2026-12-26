@@ -1,6 +1,6 @@
 /**
  * DOM rendering of the reusable components: spots list, status banner, autocomplete suggestions,
- * toggle buttons, focus of a modal window and toast.
+ * toggle buttons, keyboard focus and toast.
  */
 
 import {
@@ -25,6 +25,57 @@ export function setPressedButtons(selector, isPressed) {
   });
 }
 
+/**
+ * Marks a button as unavailable without `disabled`, which would take the focus away from it:
+ * the caller ignores its clicks in the meantime.
+ */
+export function setButtonUnavailable(button, isUnavailable) {
+  if (isUnavailable) button.setAttribute('aria-disabled', 'true');
+  else button.removeAttribute('aria-disabled');
+}
+
+/**
+ * Focuses the first of the candidates that accepts it: a hidden element does not.
+ */
+export function focusFirst(candidates) {
+  for (const element of candidates) {
+    element?.focus();
+    if (element && document.activeElement === element) return;
+  }
+}
+
+/**
+ * Runs `update`, which may remove or hide what has the focus inside `container`: the focus is
+ * then given to `recover` rather than left at the start of the page.
+ */
+export function updateKeepingFocus(container, update, recover) {
+  const hadFocus = container.contains(document.activeElement);
+  update();
+  const active = document.activeElement;
+  // A browser may not have taken the focus off an element that was just hidden.
+  if (hadFocus && (!container.contains(active) || active.closest('[hidden]'))) recover();
+}
+
+/**
+ * Replaces the content of the list, then gives the focus back to the same control of the same
+ * spot, or to the button of the empty state, if it had it.
+ */
+function replaceListContent(listEl, html) {
+  const active = listEl.contains(document.activeElement) ? document.activeElement : null;
+  const card = active?.closest('.spot-card');
+  const position = card ? [...card.querySelectorAll('a, button')].indexOf(active) : -1;
+
+  listEl.innerHTML = html;
+
+  if (!active) return;
+  const successor = card
+    ? listEl
+        .querySelector(`[data-spot-id="${CSS.escape(card.dataset.spotId)}"]`)
+        ?.querySelectorAll('a, button')[position]
+    : active.id && listEl.querySelector(`#${CSS.escape(active.id)}`); // '#' alone is invalid
+  successor?.focus({ preventScroll: true });
+}
+
 export function renderLoadingSkeletons(listEl) {
   listEl.innerHTML = loadingSkeletonHtml().repeat(SKELETON_COUNT);
 }
@@ -33,12 +84,15 @@ export function renderLoadingSkeletons(listEl) {
  * Shows the reason why the list is empty, with a button when `onAction` can fix it.
  */
 export function renderEmptyState(listEl, emptyState, onAction) {
-  listEl.innerHTML = emptyStateHtml(emptyState);
+  replaceListContent(listEl, emptyStateHtml(emptyState));
   listEl.querySelector('#empty-state-action')?.addEventListener('click', onAction);
 }
 
 export function renderSpotsList(listEl, spots, { selectedSpotId, onSelectSpot, onCopyAddress }) {
-  listEl.innerHTML = spots.map((spot) => spotCardHtml(spot, spot.id === selectedSpotId)).join('');
+  replaceListContent(
+    listEl,
+    spots.map((spot) => spotCardHtml(spot, spot.id === selectedSpotId)).join('')
+  );
 
   // The whole card selects its spot: the keyboard does it through the button of the card,
   // whose clicks reach this listener like the others.

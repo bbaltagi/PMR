@@ -30,6 +30,18 @@ export function record(id, extra = {}) {
   };
 }
 
+export const WIDE = record('A', { regpar: 'GIG/GIC Elargi', plarel: 2 });
+export const STANDARD = record('B');
+
+/** The button that selects a spot, in its card. */
+export const triggerOf = (id) => `[data-spot-id="${id}"] .spot-card-trigger`;
+
+export async function openWithSpots(t, records = [WIDE, STANDARD], total = records.length) {
+  const page = await openPage(t);
+  await page.replyWith(records, total);
+  return page;
+}
+
 /**
  * Lets the pending promises run, so that the page shows the answer.
  */
