@@ -2,9 +2,14 @@
  * Decides what the page says about a search. No DOM, no network.
  */
 
-import { agree, formatPlaces, formatRadius } from './format.js';
+import { agree, formatCount, formatPlaces, formatRadius } from './format.js';
 
 export const RADIUS_OPTIONS = [250, 500, 1000, 2000]; // same values as the .radius-btn buttons
+
+const SPOT_WORDS = ['emplacement', 'emplacements']; // singular, plural
+
+/** Replaces the label of a failed search while the next one is loading. */
+export const LIST_LOADING_LABEL = 'Liste (recherche en cours)';
 
 /**
  * Describes the results on screen: `visible` holds the loaded spots that pass the filter.
@@ -15,6 +20,7 @@ export function describeResults(search) {
     return {
       summary: { text: 'Recherche impossible' },
       listCount: '–',
+      listLabel: 'Liste (recherche impossible)', // the dash alone is read badly, or not at all
       announcement: `La recherche de places PMR autour de ${origin.label} a échoué`,
       emptyState: describeFailure(),
     };
@@ -22,7 +28,8 @@ export function describeResults(search) {
   return {
     summary: summarize(search),
     listCount: String(visible.length),
-    announcement: `${visible.length} emplacements PMR trouvés autour de ${origin.label}`,
+    listLabel: null, // the visible text names the button
+    announcement: `${formatCount(visible.length, ...SPOT_WORDS)} PMR ${agree(visible.length, 'trouvé', 'trouvés')} autour de ${origin.label}`,
     emptyState: visible.length ? null : describeNoResult(search),
   };
 }
@@ -36,11 +43,12 @@ function summarize({ visible, loadedCount, totalCount, filter, radiusMeters }) {
   const radius = formatRadius(radiusMeters);
 
   if (filter === 'all' && totalCount > loadedCount) {
-    return { count: spotCount, text: ` sur ${totalCount} emplacements (${places} · ${radius})` };
+    const total = formatCount(totalCount, ...SPOT_WORDS);
+    return { count: spotCount, text: ` sur ${total} (${places} · ${radius})` };
   }
   return {
     count: spotCount,
-    text: ` ${agree(spotCount, 'emplacement', 'emplacements')} · ${places} (${radius})`,
+    text: ` ${agree(spotCount, ...SPOT_WORDS)} · ${places} (${radius})`,
   };
 }
 
@@ -61,7 +69,7 @@ function describeNoResult({ loadedCount, filter, radiusMeters }) {
   if (loadedCount > 0 && filter !== 'all') {
     return {
       title: 'Aucune place avec ce filtre',
-      message: `${loadedCount} emplacements PMR existent dans ce rayon, mais aucun ne correspond au filtre actif.`,
+      message: `${formatCount(loadedCount, ...SPOT_WORDS)} PMR ${agree(loadedCount, 'existe', 'existent')} dans ce rayon, mais aucun ne correspond au filtre actif.`,
       actionLabel: 'Afficher toutes les places',
       action: { type: 'clear-filter' },
     };

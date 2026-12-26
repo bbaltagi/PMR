@@ -61,10 +61,17 @@ export function agree(count, singular, plural) {
 }
 
 /**
+ * Writes a count followed by the word that agrees with it (e.g. "1 emplacement").
+ */
+export function formatCount(count, singular, plural) {
+  return `${count} ${agree(count, singular, plural)}`;
+}
+
+/**
  * Formats a number of parking places (e.g. "1 place", "3 places").
  */
 export function formatPlaces(count) {
-  return `${count} ${agree(count, 'place', 'places')}`;
+  return formatCount(count, 'place', 'places');
 }
 
 /**

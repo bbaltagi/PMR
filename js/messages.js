@@ -2,7 +2,7 @@
  * Messages that depend on a situation. No DOM, no network.
  */
 
-import { formatDistance } from './format.js';
+import { agree, formatDistance } from './format.js';
 
 /**
  * Explains a GeolocationPositionError to the user.
@@ -22,5 +22,5 @@ export function describeClosestSpot(spot) {
 }
 
 export function describeRemaining(count) {
-  return `Charger plus d’emplacements (${count} restants)`;
+  return `Charger plus d’emplacements (${count} ${agree(count, 'restant', 'restants')})`;
 }

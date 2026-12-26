@@ -70,6 +70,25 @@ describe('showing the results', () => {
     assert.deepEqual(idsOf(page), ['B']);
   });
 
+  test('names the list button after a failure, then shows the count again', async (t) => {
+    const page = await openPage(t);
+    const button = () => page.find('[data-mobile-view-btn="list"]');
+    await page.lastRequest().reply({}, 503);
+    assert.equal(button().getAttribute('aria-label'), 'Liste (recherche impossible)');
+
+    await page.click('[data-banner-action="0"]');
+    assert.equal(button().getAttribute('aria-label'), 'Liste (recherche en cours)');
+
+    await page.replyWith([STANDARD]);
+    assert.equal(button().hasAttribute('aria-label'), false);
+    assert.equal(page.text('[data-mobile-view-btn="list"]'), 'Liste (1)');
+  });
+
+  test('announces a single spot in the singular', async (t) => {
+    const page = await openWithSpots(t, [STANDARD]);
+    assert.equal(page.text('#sr-live'), '1 emplacement PMR trouvé autour de Hôtel de Ville, Paris');
+  });
+
   test('reports a service that does not answer within 12 seconds', async (t) => {
     const page = await openPage(t);
     await page.wait(ANSWER_LIMIT_MS);
@@ -100,7 +119,7 @@ describe('an area without a spot', () => {
   test('says so without waiting for the closest spot', async (t) => {
     const page = await openWithSpots(t, []);
     assert.match(page.text('.empty-state'), /Aucune place PMR dans ce rayon/);
-    assert.equal(page.text('#sr-live'), '0 emplacements PMR trouvés autour de Hôtel de Ville, Paris');
+    assert.equal(page.text('#sr-live'), '0 emplacement PMR trouvé autour de Hôtel de Ville, Paris');
   });
 
   test('stays usable when the closest spot cannot be found', async (t) => {
@@ -254,7 +273,7 @@ describe('filters and radius', () => {
 describe('loading more spots', () => {
   test('adds the next page without repeating a spot, then hides the button', async (t) => {
     const page = await openWithSpots(t, [WIDE, STANDARD], 3);
-    assert.match(page.text('#btn-load-more'), /1 restants/);
+    assert.match(page.text('#btn-load-more'), /\(1 restant\)/);
     await page.click('#btn-load-more');
     assert.equal(page.find('#btn-load-more').disabled, true);
     assert.equal(page.lastRequest().params.get('offset'), '2');
