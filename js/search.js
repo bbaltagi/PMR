@@ -9,6 +9,7 @@ import { PARIS_CENTER } from './geo.js';
 import { PmrMapController } from './map.js';
 import { describeClosestSpot } from './messages.js';
 import {
+  focusMap,
   hideBanner,
   notify,
   offerAreaSearch,
@@ -58,6 +59,7 @@ export const mapController = new PmrMapController('map', {
     scrollToSpot(spotId);
   },
   onMapMovedAway: offerAreaSearch,
+  onFocusLost: focusMap,
   onMapClickSearch: ({ lat, lon }) => {
     searchAround({ lat, lon, label: 'Point sélectionné sur la carte', fitToRadius: false });
   },

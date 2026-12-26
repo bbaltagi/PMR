@@ -42,7 +42,16 @@ export function notify(text) {
  * results, or the chosen radius when the style sheet hides them (map view on a phone).
  */
 function focusResults() {
-  focusFirst([resultsCountEl, document.querySelector('.radius-btn[aria-pressed="true"]')]);
+  focusFirst(resultsTargets());
+}
+
+function resultsTargets() {
+  return [resultsCountEl, document.querySelector('.radius-btn[aria-pressed="true"]')];
+}
+
+/** For a marker that leaves the map with the focus: the map, unless it is not on screen. */
+export function focusMap() {
+  focusFirst([mapEl, ...resultsTargets()]);
 }
 
 export function showBanner(options) {

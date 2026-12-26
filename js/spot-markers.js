@@ -25,6 +25,13 @@ function stackingOrder(spot, isSelected) {
   return spot.isWide ? STACKING.wide : STACKING.standard;
 }
 
+/** The focus is on the marker or in its popup, which stays in the page while it fades out. */
+function holdsFocus(marker) {
+  return [marker.getElement(), marker.getPopup().getElement()].some((element) =>
+    element?.contains(document.activeElement)
+  );
+}
+
 export class SpotMarkers {
   /**
    * `layer` is the Leaflet group that holds the markers. `onClick` receives the id of the spot
@@ -38,11 +45,32 @@ export class SpotMarkers {
     this.spotsById = new Map();
   }
 
+  /**
+   * Shows the markers of `spots`. The marker of a spot already shown is kept, not made again:
+   * it keeps the focus, and its popup stays open. Returns whether the focus was on one of the
+   * markers removed, or in its popup.
+   */
   show(spots, selectedSpotId) {
-    this.layer.clearLayers();
-    this.markersById.clear();
-    this.spotsById.clear();
-    for (const spot of spots) this.add(spot, spot.id === selectedSpotId);
+    const losesFocus = this.removeExcept(spots);
+    for (const spot of spots) {
+      if (!this.markersById.has(spot.id)) this.add(spot, spot.id === selectedSpotId);
+    }
+    return losesFocus;
+  }
+
+  removeExcept(spots) {
+    // Compared as objects: another search brings new spots, even under known ids.
+    const kept = new Set(spots);
+    let hadFocus = false;
+    for (const [id, spot] of this.spotsById) {
+      if (kept.has(spot)) continue;
+      const marker = this.markersById.get(id);
+      hadFocus ||= holdsFocus(marker);
+      this.layer.removeLayer(marker);
+      this.markersById.delete(id);
+      this.spotsById.delete(id);
+    }
+    return hadFocus;
   }
 
   add(spot, isSelected) {

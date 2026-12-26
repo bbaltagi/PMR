@@ -72,9 +72,13 @@ function maxZoomForRadius(radiusMeters) {
 }
 
 export class PmrMapController {
-  /** `controls` are the elements floating over the map: `topControls` and `bottomControls`. */
-  constructor(containerId, { controls, onSelectSpot, onMapMovedAway, onMapClickSearch }) {
+  /**
+   * `controls` are the elements floating over the map: `topControls` and `bottomControls`.
+   * `onFocusLost` is called when the marker that had the focus, or its popup, leaves the map.
+   */
+  constructor(containerId, { controls, onSelectSpot, onMapMovedAway, onMapClickSearch, onFocusLost }) {
     this.controls = controls;
+    this.onFocusLost = onFocusLost;
     this.onSelectSpot = onSelectSpot;
     this.onMapMovedAway = onMapMovedAway;
     this.onMapClickSearch = onMapClickSearch;
@@ -238,10 +242,18 @@ export class PmrMapController {
   }
 
   renderSpots(spots, selectedSpotId) {
+    const previousSelectedId = this.selectedSpotId;
     this.selectedSpotId = selectedSpotId;
     if (this.pendingPopupId !== selectedSpotId) this.pendingPopupId = null;
-    this.spotMarkers.show(spots, selectedSpotId);
+    // Before any popup is closed: without its fade, it leaves the page and the focus with it.
+    const losesFocus = this.spotMarkers.show(spots, selectedSpotId);
+    if (selectedSpotId !== previousSelectedId) {
+      this.map.closePopup();
+      this.spotMarkers.highlight(previousSelectedId, false);
+      this.spotMarkers.highlight(selectedSpotId, true);
+    }
     this.renderVisiblePolygons();
+    if (losesFocus) this.onFocusLost?.();
   }
 
   selectSpot(spotId, { panToSpot, openPopup }) {
