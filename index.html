@@ -33,6 +33,13 @@
       crossorigin=""
       defer
     ></script>
+    <!-- Rotation of the map, for the compass button -->
+    <script
+      src="https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"
+      integrity="sha256-aUKERQ0H2PFF94aqTaMhn7Br4nl9Jjq9jzlHz3mPMSs="
+      crossorigin=""
+      defer
+    ></script>
 
     <!-- App Styles & Logic -->
     <link rel="stylesheet" href="css/styles.css" />
@@ -264,6 +271,20 @@
         ></div>
 
         <div class="map-floating-top">
+          <button
+            type="button"
+            id="btn-compass"
+            class="btn-compass"
+            aria-pressed="false"
+            aria-label="Orienter la carte dans le sens de déplacement"
+            title="Orienter la carte dans le sens de déplacement"
+          >
+            <svg class="compass-needle" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <path class="compass-north" d="M12 2 16 12H8Z" />
+              <path class="compass-south" d="M12 22 8 12h8Z" />
+            </svg>
+          </button>
+
           <div class="map-floating-center">
             <button type="button" id="btn-search-area" class="btn-search-area" hidden>
               <svg

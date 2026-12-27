@@ -3,6 +3,7 @@
  */
 
 import { AddressSearch } from './autocomplete.js';
+import { connectCompass } from './compass.js';
 import { isWithinParis } from './geo.js';
 import { getGpsPosition } from './geolocation.js';
 import { notify, showBanner } from './results-view.js';
@@ -42,6 +43,8 @@ const addressSearch = new AddressSearch({
   onNoResult: () => notify('Aucune adresse trouvée à Paris'),
   onError: () => notify('La recherche d’adresse a échoué. Réessayez dans un instant.'),
 });
+
+const compass = connectCompass(mapController);
 
 /* ==========================================================================
    Geolocation
@@ -104,6 +107,7 @@ async function locateUserIfAllowed() {
 }
 
 function searchAroundGps({ lat, lon }) {
+  compass.followGps();
   if (!isWithinParis(lat, lon)) {
     showOutsideParis();
     return;
@@ -138,6 +142,7 @@ function onEachClick(selector, handler) {
 function setMobileView(view) {
   appShell.dataset.mobileView = view;
   setPressedButtons('.mobile-toggle-btn', (btn) => btn.dataset.mobileViewBtn === view);
+  compass.refresh(); // the sensors stop while the map is hidden
   if (view === 'list') {
     revealSelectedSpot();
     return;

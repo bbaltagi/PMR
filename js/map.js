@@ -4,7 +4,9 @@
  * exact curb polygons (geo_shape), and spot popups.
  */
 
-import { PARIS_CENTER, maxZoomForRadius } from './geo.js';
+import { maxZoomForRadius } from './geo.js';
+import { MapBearing } from './map-bearing.js';
+import { createMap } from './map-setup.js';
 import { MissingMap } from './missing-map.js';
 import { prefersReducedMotion } from './motion.js';
 import { fitPopup } from './popup-fit.js';
@@ -16,8 +18,6 @@ import { TILE_LAYERS } from './tile-layers.js';
 const FIT_PADDING_PX = 36; // keeps the radius away from the edges of the map
 const PAN_DURATION_S = 0.45;
 const STREET_ZOOM = 17; // close enough to see the outline of a spot on the road
-const INITIAL_ZOOM = 15;
-const MIN_ZOOM = 11; // the whole city and its surroundings: the app has nothing to show farther out
 const MOVED_AWAY_METERS = 160; // farther than this, offer to search the visible area
 // A zoom around the centre leaves it in place, give or take the rounding to whole pixels.
 const PANNED_METERS = 5;
@@ -30,43 +30,18 @@ function readColor(name) {
   return window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-/**
- * Leaflet ignores the setting of the system: its animations are turned off when the map is made,
- * and the glide that brings a popup into view, which has no option, is turned off at each move.
- */
-function createMap(containerId) {
-  const animate = !prefersReducedMotion();
-  const map = L.map(containerId, {
-    center: [PARIS_CENTER.lat, PARIS_CENTER.lon],
-    zoom: INITIAL_ZOOM,
-    minZoom: MIN_ZOOM,
-    zoomControl: false,
-    preferCanvas: true,
-    zoomAnimation: animate,
-    fadeAnimation: animate,
-    markerZoomAnimation: animate,
-    inertia: animate,
-    // The controller follows the window itself: Leaflet would fire a late `moveend`, taken for a
-    // move of the user.
-    trackResize: false,
-  });
-
-  const panBy = map.panBy.bind(map);
-  map.panBy = (offset, options) =>
-    panBy(offset, prefersReducedMotion() ? { ...options, animate: false } : options);
-  return map;
-}
-
 class PmrMapController {
   isAvailable = true;
 
   /**
    * `controls` are the elements floating over the map: `topControls`, and the list of
    * `bottomControls`, to which the map adds its own credits.
+   * `onBearingChange` receives each new angle of the map.
    * `onSelectSpot` receives the spot whose popup the user opens, or `null` when they close it.
    * `onFocusLost` is called when the marker that had the focus, or its popup, leaves the map.
    */
-  constructor(containerId, { controls, onSelectSpot, onMapMovedAway, onMapClickSearch, onFocusLost }) {
+  constructor(containerId, options) {
+    const { controls, onSelectSpot, onMapMovedAway, onMapClickSearch, onFocusLost } = options;
     this.controls = controls;
     this.onFocusLost = onFocusLost;
     this.onSelectSpot = onSelectSpot;
@@ -74,6 +49,11 @@ class PmrMapController {
     this.onMapClickSearch = onMapClickSearch;
 
     this.map = createMap(containerId);
+    this.bearing = new MapBearing(this.map, {
+      isDisplayed: () => this.isDisplayed(),
+      isFlying: () => this.isFlying,
+      onChange: options.onBearingChange,
+    });
 
     this.zoomControl = L.control
       .zoom({ position: 'bottomright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' })
@@ -123,6 +103,7 @@ class PmrMapController {
       // An adjustment says nothing about the user, nor about a movement still under way.
       if (this.isAdjusting) return;
       this.isFlying = false;
+      this.bearing.applyPending(); // before a popup is placed
       // A move the app asked for is not the user looking elsewhere.
       const isFromUser = !this.suppressMoveEvent;
       this.suppressMoveEvent = false;
@@ -214,6 +195,22 @@ class PmrMapController {
     return { lat: c.lat, lon: c.lng };
   }
 
+  get canRotate() {
+    return this.bearing.canRotate;
+  }
+
+  getBearing() {
+    return this.bearing.get();
+  }
+
+  setBearing(degrees) {
+    this.bearing.set(degrees);
+  }
+
+  resetNorth() {
+    this.bearing.resetNorth();
+  }
+
   invalidateSize() {
     clearTimeout(this.sizeTimer);
     this.sizeTimer = setTimeout(() => this.applyNewSize(), LAYOUT_DELAY_MS);
@@ -226,6 +223,7 @@ class PmrMapController {
       this.map.invalidateSize();
       if (this.pendingFit) this.showRadius(this.pendingFit, { animate: false });
       this.pendingFit = null;
+      this.bearing.applyPending();
     });
     // Once the adjustment is over: fitting or opening a popup may move the map at once, which
     // Leaflet announces (`autopanstart`). A wider window may bring back a map that was hidden.

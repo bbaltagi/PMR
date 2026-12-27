@@ -4,6 +4,7 @@
  */
 export class MissingMap {
   isAvailable = false;
+  canRotate = false;
 
   setOrigin() {}
 
@@ -14,4 +15,12 @@ export class MissingMap {
   setTileStyle() {}
 
   invalidateSize() {}
+
+  getBearing() {
+    return 0;
+  }
+
+  setBearing() {}
+
+  resetNorth() {}
 }

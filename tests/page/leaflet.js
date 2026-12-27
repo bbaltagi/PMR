@@ -49,8 +49,10 @@ function createPopup(marker, map, options, redraw) {
 /**
  * Stand-in for the Leaflet map: remembers what it shows and lets a test act on it.
  */
-export function createLeaflet() {
+export function createLeaflet({ withoutRotatePlugin = false } = {}) {
   let sizeTimer;
+  let bearing = 0;
+  const turns = []; // every angle the map was given
   let pansAtOnce = false;
   const layerGroups = [];
   const mapHandlers = {};
@@ -170,6 +172,20 @@ export function createLeaflet() {
     },
   };
 
+  // What the plugin `leaflet-rotate` adds to the map. It turns at once, unless asked to glide.
+  const turn = (degrees, animate = false) => {
+    if (!map.options.rotate) return;
+    bearing = ((degrees % 360) + 360) % 360;
+    turns.push({ bearing, animate, whileHidden: size.hidden, duringFlight: isFlying });
+    mapHandlers.rotate?.();
+  };
+  const rotation = {
+    getBearing: () => bearing,
+    setBearing: (degrees) => turn(degrees),
+    resetNorth: ({ animate }) => turn(0, animate),
+  };
+  if (!withoutRotatePlugin) Object.assign(map, rotation);
+
   const createMarker = (position, options) => {
     const handlers = {};
     const marker = layer({
@@ -260,6 +276,7 @@ export function createLeaflet() {
   return {
     ResizeObserver,
     L: {
+      Map: { prototype: withoutRotatePlugin ? {} : rotation },
       map: (id, options) => {
         map.options = options;
         attribution = globalThis.document.createElement('div');
@@ -277,7 +294,7 @@ export function createLeaflet() {
           return layer({ getContainer: () => zoomButtons });
         },
       },
-      tileLayer: (url) => layer({ tileHost: new URL(url).hostname }),
+      tileLayer: (url, options) => layer({ tileHost: new URL(url).hostname, options }),
       circle: () => layer(),
       // Leaflet reads the shape at once, and throws on one it cannot draw.
       geoJSON: (shape) => {
@@ -289,6 +306,8 @@ export function createLeaflet() {
       layerGroup: createLayerGroup,
       marker: createMarker,
     },
+    bearing: () => bearing,
+    turns,
     spotMarkers: () =>
       layerGroups
         .flatMap((group) => group.children)
@@ -335,6 +354,7 @@ export function createLeaflet() {
     setHeight: (height) => {
       size.height = height;
     },
+    tileOptions: () => map.children.find((child) => child.tileHost).options,
     tileHosts: () => map.children.filter((child) => child.tileHost).map((child) => child.tileHost),
     resizeCount: () => map.resizeCount,
     move: () => {
