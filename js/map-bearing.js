@@ -8,17 +8,50 @@ import { prefersReducedMotion } from './motion.js';
 const RESET_DURATION_S = 0.45;
 
 export class MapBearing {
-  /**
-   * `isDisplayed` and `isFlying` tell when the map cannot turn yet. `onChange` receives every
-   * angle the map takes, those of an animation included.
-   */
-  constructor(map, { isDisplayed, isFlying, onChange }) {
+  /** `isDisplayed` and `isFlying` tell when the map cannot turn yet. */
+  constructor(map, { isDisplayed, isFlying }) {
     this.map = map;
     this.isDisplayed = isDisplayed;
     this.isFlying = isFlying;
     this.pending = null; // angle asked for while the map could not turn
+    this.listener = null;
+    this.isSetting = false; // the app is giving the map an angle
+    this.isGliding = false; // on the way back north
     this.canRotate = typeof map.setBearing === 'function';
-    if (this.canRotate) map.on('rotate', () => onChange?.(map.getBearing()));
+    if (!this.canRotate) return;
+    map.on('rotate', () => this.report());
+    // Two fingers stop the glide: what the map does next is theirs.
+    map.getContainer().addEventListener(
+      'touchstart',
+      (evt) => {
+        if (evt.touches.length > 1) this.isGliding = false;
+      },
+      { passive: true }
+    );
+  }
+
+  /**
+   * `listener` receives every angle the map takes, those of an animation included, with
+   * `isFromUser` when the user turned the map.
+   */
+  onChange(listener) {
+    this.listener = listener;
+  }
+
+  report() {
+    const bearing = this.map.getBearing();
+    const isFromUser = !this.isSetting && !this.isGliding;
+    if (bearing === 0) this.isGliding = false; // arrived
+    // An angle still waiting would undo the gesture.
+    if (isFromUser) this.pending = null;
+    this.listener?.(bearing, { isFromUser });
+  }
+
+  turnAtOnce(degrees) {
+    this.isGliding = false; // also stops an animation under way
+    this.isSetting = true;
+    this.map.setBearing(degrees);
+    this.isSetting = false;
   }
 
   get() {
@@ -39,15 +72,17 @@ export class MapBearing {
     if (this.pending === null || !this.isDisplayed() || this.isFlying()) return;
     const degrees = this.pending;
     this.pending = null;
-    this.map.setBearing(degrees);
+    this.turnAtOnce(degrees);
   }
 
   resetNorth() {
     this.pending = null;
     if (!this.canRotate) return;
-    // Also stops an animation under way.
     if (prefersReducedMotion() || !this.isDisplayed() || this.map.getBearing() === 0) {
-      this.map.setBearing(0);
-    } else this.map.resetNorth({ animate: true, duration: RESET_DURATION_S });
+      this.turnAtOnce(0);
+    } else {
+      this.isGliding = true;
+      this.map.resetNorth({ animate: true, duration: RESET_DURATION_S });
+    }
   }
 }

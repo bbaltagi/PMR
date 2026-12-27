@@ -57,14 +57,23 @@ export function focusMap() {
   focusFirst([mapEl, ...resultsTargets()]);
 }
 
+let bannerMessage = null; // the one shown
+
 export function showBanner(options) {
+  bannerMessage = options.message;
   updateKeepingFocus(statusBanner, () => showStatusBanner(statusBanner, options), focusResults);
   // On a small screen, what is above the message may leave it no room in the sidebar.
   statusBanner.scrollIntoView({ block: 'nearest' });
 }
 
 export function hideBanner() {
+  bannerMessage = null;
   updateKeepingFocus(statusBanner, () => hideStatusBanner(statusBanner), focusResults);
+}
+
+/** Hides the banner only if it still shows this message: another one may have replaced it. */
+export function hideBannerShowing(message) {
+  if (bannerMessage === message) hideBanner();
 }
 
 function updateList(update) {

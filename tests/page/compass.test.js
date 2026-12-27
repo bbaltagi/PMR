@@ -7,14 +7,26 @@ const COMPASS = '#btn-compass';
 const SENSOR_TIMEOUT_MS = 1500;
 const GPS_FRESH_MS = 5000;
 const LAYOUT_DELAY_MS = 60;
-const TOAST_DURATION_MS = 2400;
 const ON = 'Orientation dynamique activée';
 const OFF = 'Carte orientée nord en haut';
-const DENIED = 'Autorisation d’orientation refusée. La carte reste orientée nord en haut.';
-const MISSING = 'Capteur d’orientation indisponible sur cet appareil.';
+const RELEASED = 'Orientation dynamique désactivée';
+const ORIENT = 'Orienter la carte dans le sens de déplacement';
+const RESET = 'Remettre la carte nord en haut';
+const DENIED =
+  'Accès aux capteurs refusé : autorisez « Capteurs de mouvement » dans les paramètres du site (Android) ou « Mouvements et orientation » dans Safari (iPhone, en rouvrant l’onglet) pour orienter la carte avec la boussole. Vous pouvez toujours tourner la carte à deux doigts.';
+const MISSING =
+  'Aucune orientation reçue : cet appareil n’a pas de boussole compatible, ou l’accès « Capteurs de mouvement » est bloqué dans les paramètres du navigateur. Vous pouvez tourner la carte à deux doigts.';
+const INSECURE =
+  'La boussole automatique demande une connexion sécurisée (HTTPS) pour lire les capteurs du téléphone. Vous pouvez toujours tourner la carte à deux doigts.';
 
 const isPressed = (page) => page.find(COMPASS).getAttribute('aria-pressed') === 'true';
 const needle = (page) => page.find('.compass-needle').style.transform;
+const banner = (page) => (page.find('#status-banner').hidden ? null : page.text('#status-banner'));
+
+function assertButtonName(page, name) {
+  assert.equal(page.find(COMPASS).getAttribute('aria-label'), name);
+  assert.equal(page.find(COMPASS).title, name);
+}
 
 /** A compass of iOS, or any device that gives its heading. */
 const face = (page, heading) => page.sensors.orient({ webkitCompassHeading: heading });
@@ -110,7 +122,7 @@ describe('on iOS, which asks to allow the orientation', () => {
     const page = await openPage(t, { orientationPermission: 'granted' });
     page.find(COMPASS).click();
     assert.equal(page.sensors.permission.calls, 1); // before anything is awaited
-    assert.equal(page.sensors.permission.absolute, true); // north included
+    assert.deepEqual(page.sensors.permission.args, []);
     await page.wait(0);
     face(page, 90);
     assert.equal(isPressed(page), true);
@@ -129,14 +141,45 @@ describe('on iOS, which asks to allow the orientation', () => {
     assert.equal(isPressed(page), true);
   });
 
+  test('listens to the sensors when Chrome answers "prompt" to a click', async (t) => {
+    const page = await openPage(t, { orientationPermission: 'prompt' });
+    await turnOn(page);
+    assert.deepEqual(page.sensors.permission.args, []);
+    assert.equal(banner(page), null);
+    face(page, 90);
+    assert.equal(isPressed(page), true);
+    assert.equal(page.map.bearing(), 270);
+  });
+
+  test('removes its explanation once a later try gets a heading', async (t) => {
+    const page = await openPage(t);
+    await turnOn(page);
+    await page.wait(SENSOR_TIMEOUT_MS);
+    assert.equal(banner(page), MISSING);
+    await turnOn(page);
+    face(page, 90);
+    assert.equal(banner(page), null);
+  });
+
+  test('leaves the message of something else when a heading arrives', async (t) => {
+    const page = await openPage(t);
+    await turnOn(page);
+    await page.click('#btn-locate');
+    await page.gps.refuse();
+    const message = banner(page);
+    face(page, 90);
+    assert.notEqual(message, null);
+    assert.equal(banner(page), message);
+  });
+
   for (const answer of ['denied', 'error']) {
     test(`stays north up and says so once when the answer is "${answer}"`, async (t) => {
       const errors = watchErrors(t);
       const page = await openPage(t, { orientationPermission: answer });
       await turnOn(page);
       assert.equal(isPressed(page), false);
-      assert.equal(page.text('#toast'), DENIED);
-      assert.notEqual(page.text('#sr-live'), DENIED); // announced once, by the toast
+      assert.equal(banner(page), DENIED);
+      assert.notEqual(page.text('#sr-live'), DENIED); // announced once, by the banner
       assert.equal(page.focused(), page.find(COMPASS));
       assert.deepEqual(page.sensors.listening(), []);
       assert.deepEqual(errors(), []);
@@ -249,14 +292,12 @@ describe('a device that cannot tell where it faces', () => {
       await page.wait(1);
       assert.equal(isPressed(page), false);
       assert.equal(page.find(COMPASS).hidden, false);
-      assert.equal(page.text('#toast'), MISSING);
+      assert.equal(banner(page), MISSING);
       assert.notEqual(page.text('#sr-live'), MISSING);
       assert.equal(page.focused(), page.find(COMPASS));
       assert.equal(page.map.bearing(), 0);
       assert.deepEqual(page.sensors.listening(), []);
       assert.deepEqual(errors(), []);
-      await page.wait(TOAST_DURATION_MS);
-      assert.equal(page.text('#toast'), '');
     });
   }
 
@@ -273,7 +314,9 @@ describe('a device that cannot tell where it faces', () => {
     const page = await openPage(t, { secureContext: false, orientationPermission: 'granted' });
     await turnOn(page);
     assert.equal(isPressed(page), false);
-    assert.match(page.text('#toast'), /connexion sécurisée \(HTTPS\)/);
+    assert.equal(banner(page), INSECURE);
+    assert.notEqual(page.text('#sr-live'), INSECURE);
+    assert.equal(page.focused(), page.find(COMPASS));
     assert.equal(page.sensors.permission.calls, 0);
     assert.deepEqual(page.sensors.listening(), []);
   });
@@ -380,14 +423,88 @@ describe('a turned map', () => {
     assert.equal(page.map.tileOptions().updateWhenIdle, false);
   });
 
-  test('has none of the gestures of the plugin', async (t) => {
+  test('can be turned with two fingers, but has no other gesture of the plugin', async (t) => {
     const page = await openPage(t);
     const { rotate, rotateControl, compassBearing, touchRotate, touchPitch, pitchDrag, shiftKeyRotate } =
       page.map.options();
     assert.equal(rotate, true);
     assert.deepEqual(
       [rotateControl, compassBearing, touchRotate, touchPitch, pitchDrag, shiftKeyRotate],
-      [false, false, false, false, false, false]
+      [false, false, true, false, false, false]
     );
+  });
+});
+
+describe('a map turned with two fingers', () => {
+  test('turns the needle and offers to go back north up', async (t) => {
+    const page = await openPage(t);
+    assertButtonName(page, ORIENT);
+    page.map.touchRotateTo(45);
+    assert.equal(needle(page), 'rotate(45deg)');
+    assert.equal(isPressed(page), false);
+    assertButtonName(page, RESET);
+  });
+
+  test('keeps the usual button name below one degree', async (t) => {
+    const page = await openPage(t);
+    page.map.touchRotateTo(359.5);
+    assertButtonName(page, ORIENT);
+  });
+
+  for (const secureContext of [true, false]) {
+    test(`goes back north up without asking for the sensors (secure: ${secureContext})`, async (t) => {
+      const page = await openPage(t, { secureContext, orientationPermission: 'granted' });
+      page.map.touchRotateTo(120);
+      await turnOn(page);
+      assert.equal(page.map.bearing(), 0);
+      assert.equal(needle(page), 'rotate(0deg)');
+      assert.equal(page.text('#sr-live'), OFF);
+      assert.equal(isPressed(page), false);
+      assert.equal(page.sensors.permission.calls, 0);
+      assert.deepEqual(page.sensors.listening(), []);
+      assert.equal(banner(page), null);
+      assertButtonName(page, ORIENT);
+    });
+  }
+
+  test('keeps following the device after the slight turn of a pinch', async (t) => {
+    const page = await openFacingEast(t);
+    page.map.touchRotateTo(279);
+    assert.equal(isPressed(page), true);
+    assertButtonName(page, ORIENT);
+    face(page, 130);
+    assert.equal(page.map.bearing(), 260);
+  });
+
+  test('stops following the device, and keeps the angle chosen by the user', async (t) => {
+    const page = await openFacingEast(t);
+    page.map.touchRotateTo(280);
+    assert.equal(isPressed(page), false);
+    assert.equal(page.find(COMPASS).classList.contains('is-active'), false);
+    assert.equal(page.map.bearing(), 280);
+    assert.equal(needle(page), 'rotate(280deg)');
+    assert.equal(page.text('#sr-live'), RELEASED);
+    assertButtonName(page, RESET);
+    assert.deepEqual(page.sensors.listening(), []);
+  });
+
+  test('stops waiting for a first heading once the user turns the map', async (t) => {
+    const page = await openPage(t);
+    await turnOn(page);
+    page.map.touchRotateTo(350);
+    await page.wait(SENSOR_TIMEOUT_MS);
+    assert.equal(isPressed(page), false);
+    assert.equal(page.map.bearing(), 350);
+    assert.equal(banner(page), null);
+  });
+
+  test('is not turned back by a heading that waited for the end of a flight', async (t) => {
+    const page = await openFacingEast(t);
+    page.map.endMove();
+    await page.click(triggerOf('A'));
+    face(page, 130);
+    page.map.touchRotateTo(45);
+    page.map.endMove();
+    assert.equal(page.map.bearing(), 45);
   });
 });

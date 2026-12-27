@@ -28,13 +28,13 @@ export function createMap(containerId) {
     // The controller follows the window itself: Leaflet would fire a late `moveend`, taken for a
     // move of the user.
     trackResize: false,
-    // Only the compass button turns the map (js/compass.js): the gestures of `leaflet-rotate`
-    // would take over the right click of a search and the pinch of a zoom.
+    // Two fingers turn the map, as on other maps. The other gestures of `leaflet-rotate` would
+    // tilt it or take over the right click of a search.
     rotate: canRotate,
     bearing: 0,
     rotateControl: false,
     compassBearing: false,
-    touchRotate: false,
+    touchRotate: canRotate,
     touchPitch: false,
     pitchDrag: false,
     shiftKeyRotate: false,

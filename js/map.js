@@ -36,7 +36,6 @@ class PmrMapController {
   /**
    * `controls` are the elements floating over the map: `topControls`, and the list of
    * `bottomControls`, to which the map adds its own credits.
-   * `onBearingChange` receives each new angle of the map.
    * `onSelectSpot` receives the spot whose popup the user opens, or `null` when they close it.
    * `onFocusLost` is called when the marker that had the focus, or its popup, leaves the map.
    */
@@ -52,7 +51,6 @@ class PmrMapController {
     this.bearing = new MapBearing(this.map, {
       isDisplayed: () => this.isDisplayed(),
       isFlying: () => this.isFlying,
-      onChange: options.onBearingChange,
     });
 
     this.zoomControl = L.control
@@ -201,6 +199,11 @@ class PmrMapController {
 
   getBearing() {
     return this.bearing.get();
+  }
+
+  /** See js/map-bearing.js. */
+  onBearingChange(listener) {
+    this.bearing.onChange(listener);
   }
 
   setBearing(degrees) {
