@@ -42,7 +42,10 @@ const LAYERS = [
   'api',
   'popup-layout',
   'tile-layers',
+  'orientation',
   'motion',
+  'map-bearing',
+  'map-setup',
   'popup-fit',
   'popup-keyboard',
   'spot-markers',
@@ -53,6 +56,8 @@ const LAYERS = [
   'ui',
   'results-view',
   'geolocation',
+  'heading-sensors',
+  'compass',
   'autocomplete',
   'search',
   'app',
@@ -166,7 +171,7 @@ export default [
     rules: noNetwork,
   },
   {
-    files: ['js/map.js', 'js/spot-markers.js', 'js/spot-outlines.js', 'js/search-origin.js'],
+    files: ['js/map.js', 'js/map-setup.js', 'js/spot-markers.js', 'js/spot-outlines.js', 'js/search-origin.js'],
     languageOptions: { globals: { L: 'readonly' } }, // Leaflet, loaded by index.html
   },
   {

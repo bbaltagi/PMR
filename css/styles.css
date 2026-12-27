@@ -1062,6 +1062,48 @@ button {
   gap: 12px;
 }
 
+/* Turns the map to the way the user faces: its needle points to the north of the map. */
+.btn-compass {
+  pointer-events: auto;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--glass-tiles);
+  backdrop-filter: blur(8px);
+  color: var(--text-muted);
+  box-shadow: var(--shadow-sm);
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.btn-compass:hover {
+  border-color: var(--color-primary);
+}
+
+.btn-compass.is-active {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* No transition on the needle: from 359 to 1 degree, it would turn the long way round. */
+.compass-north {
+  fill: var(--color-primary);
+}
+
+/* Hollow, so that north and south differ by more than their color. */
+.compass-south {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
 .map-floating-center {
   flex: 1;
   display: flex;
@@ -1094,6 +1136,7 @@ button {
 
 .map-toolbar {
   pointer-events: auto;
+  margin-left: auto;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1637,20 +1680,36 @@ button {
     display: none;
   }
 
-  /* The search button goes under the tile switcher: side by side, they would not fit. */
+  /* The compass and the tile switcher share the first line, and the search button goes under
+     them: side by side, the three would not fit. */
   .map-floating-top {
     top: 10px;
-    flex-direction: column-reverse;
-    align-items: stretch;
+    flex-flow: row wrap;
+    align-items: flex-start;
     gap: 6px;
   }
 
   .map-floating-center {
+    order: 1;
+    flex: 1 0 100%;
     justify-content: flex-end;
   }
 
-  .map-toolbar {
-    align-self: flex-end;
+  /* An empty line would take its gap. */
+  .map-floating-center:has(.btn-search-area[hidden]) {
+    display: none;
+  }
+
+  .btn-compass {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* On the shortest maps, the zoom buttons come up to the compass. */
+  @container (max-height: 18em) {
+    .map-floating-top {
+      top: 4px;
+    }
   }
 
   .tile-switcher {
@@ -1845,6 +1904,7 @@ button {
   .filter-chip.is-active,
   .filter-chip.chip-wide.is-active,
   .tile-btn.is-active,
+  .btn-compass.is-active,
   .mobile-toggle-btn.is-active,
   .autocomplete-item.is-active {
     forced-color-adjust: none;
@@ -1854,6 +1914,22 @@ button {
 
   .autocomplete-item.is-active span {
     color: highlighttext;
+  }
+
+  .compass-north {
+    fill: buttontext;
+  }
+
+  .compass-south {
+    stroke: buttontext;
+  }
+
+  .btn-compass.is-active .compass-north {
+    fill: highlighttext;
+  }
+
+  .btn-compass.is-active .compass-south {
+    stroke: highlighttext;
   }
 
   .spot-card.is-selected {

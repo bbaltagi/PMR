@@ -7,6 +7,7 @@ import { register } from 'node:module';
 import { JSDOM } from 'jsdom';
 
 import { createLeaflet } from './leaflet.js';
+import { createSensors } from './sensors.js';
 
 register('./fresh-modules.js', import.meta.url);
 
@@ -80,12 +81,21 @@ function createNetwork({ ignoreAborts }) {
 
 /**
  * Stand-in for the GPS: `locate` and `refuse` answer the last request, `requests` any of them.
+ * `move` sends a new position to those who follow it, `watches` counts them.
  */
 function createGps() {
   const requests = [];
+  const watchers = new Map();
+  let watchCount = 0;
   const codes = { PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 };
   return {
     api: {
+      watchPosition: (onSuccess) => {
+        watchCount += 1;
+        watchers.set(watchCount, onSuccess);
+        return watchCount;
+      },
+      clearWatch: (id) => watchers.delete(id),
       getCurrentPosition: (onSuccess, onError) => {
         requests.push({
           locate: async (latitude, longitude) => {
@@ -102,6 +112,11 @@ function createGps() {
     requests,
     locate: (latitude, longitude) => requests.at(-1).locate(latitude, longitude),
     refuse: () => requests.at(-1).refuse(),
+    watches: () => watchers.size,
+    move: async (heading, speed) => {
+      watchers.forEach((onSuccess) => onSuccess({ coords: { heading, speed } }));
+      await settle();
+    },
   };
 }
 
@@ -138,9 +153,11 @@ function watchCaptureListeners(document) {
  * Opens the page for one test. `search` is the query string, `gpsPermission` the choice
  * the user made before ('granted' | 'prompt' | 'denied'). To reload a page, open it again with
  * its `address()`, as the browser keeps the state of the history. `resizeObserver` gives the
- * page a ResizeObserver, which `map.resizeMap()` triggers.
+ * page a ResizeObserver, which `map.resizeMap()` triggers. `withoutRotatePlugin` leaves the map
+ * library without its rotation; the other options are those of tests/page/sensors.js.
  */
-export async function openPage(t, { search = '', historyState = null, gpsPermission = 'prompt', ignoreAborts = false, reducedMotion = false, withoutLeaflet = false, resizeObserver = false } = {}) {
+export async function openPage(t, options = {}) {
+  const { search = '', historyState = null, gpsPermission = 'prompt', ignoreAborts = false, reducedMotion = false, withoutLeaflet = false, resizeObserver = false, withoutRotatePlugin = false } = options;
   t.mock.timers.reset(); // left by a previous page of the same test
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { window } = new JSDOM(HTML, { url: `https://pmr.test/${search}` });
@@ -149,7 +166,8 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
   window.history.replaceState(historyState, '');
   const network = createNetwork({ ignoreAborts });
   const gps = createGps();
-  const leaflet = createLeaflet();
+  const leaflet = createLeaflet({ withoutRotatePlugin });
+  const sensors = createSensors(window, options);
   const copied = [];
 
   const watched = watchCaptureListeners(document);
@@ -194,6 +212,7 @@ export async function openPage(t, { search = '', historyState = null, gpsPermiss
     scrolls,
     scrolled,
     gps,
+    sensors,
     map: leaflet,
     requests: network.requests,
     lastRequest: () => network.requests.at(-1),

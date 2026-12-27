@@ -3,6 +3,7 @@
  */
 
 import { fetchClosestPmrSpot, fetchNearbyPmrSpots } from './api.js';
+import { pointNeedle } from './compass.js';
 import { filterSpots } from './filters.js';
 import { formatCoordinate } from './format.js';
 import { PARIS_CENTER } from './geo.js';
@@ -63,6 +64,7 @@ export const mapController = createMapController('map', {
   },
   onMapMovedAway: offerAreaSearch,
   onFocusLost: focusMap,
+  onBearingChange: pointNeedle,
   onMapClickSearch: ({ lat, lon }) => {
     searchAround({ lat, lon, label: 'Point sélectionné sur la carte', fitToRadius: false });
   },

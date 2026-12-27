@@ -132,8 +132,8 @@ describe('style sheet', () => {
   });
 
   /** The declarations of the rules written for exactly this selector. */
-  const declarationsOf = (selector) =>
-    [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+  const declarationsOf = (selector, sheet = css) =>
+    [...sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
       .filter(([, selectors]) => selectors.split(',').some((part) => part.trim() === selector))
       .map(([, , declarations]) => declarations)
       .join('');
@@ -166,6 +166,33 @@ describe('style sheet', () => {
   test('forced colors keep a 3px focus ring, even on a button that has its own outline', () => {
     const forced = css.slice(css.indexOf('@media (forced-colors: active)'));
     assert.match(forced, /:root :focus-visible \{\s*outline: 3px solid canvastext;/);
+  });
+
+  test('the north of the compass needle stands out from its south, active or not', () => {
+    const screen = css.slice(0, css.indexOf('@media (forced-colors: active)'));
+    const valueOf = (selector, property) =>
+      declarationsOf(selector, screen).match(new RegExp(`(?<![-\\w])${property}: ([^;]+);`))?.[1];
+    for (const button of ['.btn-compass', '.btn-compass.is-active']) {
+      const color = valueOf(button, 'color') ?? valueOf('.btn-compass', 'color');
+      const paint = (half, property) => {
+        const value = valueOf(`${button} ${half}`, property) ?? valueOf(half, property);
+        return value === 'currentcolor' ? color : value;
+      };
+      // Told apart by shape, a full half and a hollow one, and not by color alone.
+      assert.equal(paint('.compass-north', 'fill'), 'var(--color-primary)', button);
+      assert.equal(paint('.compass-south', 'fill'), 'none', button);
+      assert.equal(paint('.compass-south', 'stroke'), 'var(--text-muted)', button);
+    }
+  });
+
+  test('forced colors keep the compass needle in system colors, full north and hollow south', () => {
+    const forced = css.slice(css.indexOf('@media (forced-colors: active)'));
+    const states = [['', 'buttontext'], ['.btn-compass.is-active ', 'highlighttext']];
+    for (const [state, color] of states) {
+      assert.match(declarationsOf(`${state}.compass-north`, forced), new RegExp(`fill: ${color};`));
+      assert.match(declarationsOf(`${state}.compass-south`, forced), new RegExp(`stroke: ${color};`));
+      assert.doesNotMatch(declarationsOf(`${state}.compass-south`, forced), /fill:/);
+    }
   });
 
   test('the two-column grids drop to one column when a large text no longer fits', () => {
