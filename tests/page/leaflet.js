@@ -273,8 +273,18 @@ export function createLeaflet({ withoutRotatePlugin = false } = {}) {
     }
   }
 
+  // Two fingers on the map: the plugin then turns it by itself, unless the gesture is off.
+  const touchRotateTo = (degrees) => {
+    if (!map.options.touchRotate) return;
+    const { document, window } = globalThis;
+    const event = Object.assign(new window.Event('touchstart', { bubbles: true }), { touches: [{}, {}] });
+    document.getElementById('map').dispatchEvent(event);
+    turn(degrees);
+  };
+
   return {
     ResizeObserver,
+    touchRotateTo,
     L: {
       Map: { prototype: withoutRotatePlugin ? {} : rotation },
       map: (id, options) => {

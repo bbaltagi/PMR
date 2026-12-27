@@ -7,7 +7,7 @@ Application web légère et accessible permettant aux détenteurs d’une **Cart
 - **Géolocalisation en 1 clic** (« Me localiser ») pour afficher immédiatement les places PMR autour de votre position.
 - **Recherche d’adresse ou de lieu à Paris** (rues, numéros, hôpitaux, gares, musées…) avec autocomplétion via l’API officielle [IGN Géoplateforme](https://geoservices.ign.fr/documentation/services/services-geoplateforme/autocompletion).
 - **Carte interactive OpenStreetMap (Leaflet)** avec bascule de fond de carte (`OpenStreetMap` / `Plan IGN`), affichage du rayon de recherche et tracé exact des emprises au sol (`geo_shape`) lors du zoom ou de la sélection.
-- **Carte dans le sens de déplacement** : le bouton boussole tourne la carte selon les capteurs du téléphone ou, en roulant, le cap GPS ; un second appui la remet nord en haut (rotation par [leaflet-rotate](https://github.com/Raruto/leaflet-rotate), HTTPS requis).
+- **Carte dans le sens de déplacement** : le bouton boussole tourne la carte selon les capteurs du téléphone ou, en roulant, le cap GPS ; un second appui la remet nord en haut. La carte se tourne aussi à deux doigts, et le bouton la remet alors au nord. Les capteurs demandent HTTPS (rotation par [leaflet-rotate](https://github.com/Raruto/leaflet-rotate)).
 - **Tri par distance réelle** avec estimation du temps de trajet à pied, nombre de places, dimensions, implantation et conformité de la signalisation.
 - **Filtres rapides** : toutes les places, places **élargies** (mises en avant en vert turquoise), emplacements de **2+ places**, ou **signalisation conforme**.
 - **Itinéraire en 1 clic** vers **Waze**, **Google Maps**, **Apple Plans** ou **OpenStreetMap** aux coordonnées exactes de la place sélectionnée, plus copie rapide de l’adresse.

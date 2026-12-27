@@ -22,15 +22,15 @@ function watchOrientationListeners(window) {
 
 /**
  * `orientationPermission` makes the browser ask for it, as iOS does: 'granted' | 'denied' |
- * 'error', or 'pending' until `answerPermission`. `screenAngle` gives the screen an orientation.
+ * 'prompt' (Chrome) | 'error', or 'pending' until `answerPermission`. `screenAngle` gives the screen an orientation.
  */
 function addBrowserFeatures(window, { orientationPermission, screenAngle, secureContext }) {
   const permission = { calls: 0, answer: null };
   if (orientationPermission) {
     window.DeviceOrientationEvent = {
-      requestPermission: (absolute) => {
+      requestPermission: (...args) => {
         permission.calls += 1;
-        permission.absolute = absolute;
+        permission.args = args;
         if (orientationPermission === 'error') return Promise.reject(new TypeError('Not allowed'));
         if (orientationPermission !== 'pending') return Promise.resolve(orientationPermission);
         return new Promise((resolve) => {
