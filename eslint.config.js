@@ -131,7 +131,7 @@ export default [
   js.configs.recommended,
   { linterOptions: { noInlineConfig: true } }, // a rule is changed here, never bypassed in a file
   {
-    files: ['js/**/*.js'],
+    files: ['js/**/*.js', 'scripts/**/*.js'],
     // globalThis would bypass every check below.
     languageOptions: { globals: { ...globals.es2025, globalThis: 'off' } },
     rules: {
@@ -175,7 +175,7 @@ export default [
     languageOptions: { globals: { L: 'readonly' } }, // Leaflet, loaded by index.html
   },
   {
-    files: ['tests/**/*.js', '*.config.js'],
+    files: ['tests/**/*.js', 'scripts/**/*.js', '*.config.js'],
     languageOptions: { globals: globals.node },
   },
 ];

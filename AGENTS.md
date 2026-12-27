@@ -58,6 +58,13 @@ Si un contrôle échoue, corriger le code : ne pas relever un seuil, ajouter une
 - Un module sans DOM se teste dans `tests/`. Ce que fait la page se teste dans `tests/page/` avec `openPage`, qui charge la vraie page dans jsdom : agir comme l'utilisateur, puis vérifier ce qu'il voit.
 - jsdom ne calcule ni l'affichage ni la vraie carte : un changement visible se vérifie aussi dans Chrome, en bureau et en mobile, avant la fusion.
 
+## Nommage des pull requests
+
+- Les fusions sur `main` se font en squash avec le titre de la pull request comme sujet du commit : release-please en tire les versions et les notes de version.
+- Le titre d'une pull request (et le sujet du commit s'il est unique) suit les Conventional Commits, sans espace avant `:` : `<type>[(portée)][!]: <description en français>` (exemple : `fix(carte): corriger la boussole sur Chrome mobile`).
+- Types qui publient une version : `feat` (mineure), `fix`, `perf`, `revert` (correctif), et `!` ou `BREAKING CHANGE:` (majeure).
+- Types sans nouvelle version : `docs`, `style`, `refactor`, `test`, `build`, `ci`, `chore`, `deps`.
+
 ## Livraison
 
 - Code, commentaires et noms de tests en anglais. Interface, documentation, commits, issues et pull requests en français.
