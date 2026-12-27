@@ -1,11 +1,12 @@
 {
   "name": "pmr-paris",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "lint": "eslint --max-warnings 0 . && stylelint --max-warnings 0 \"css/**/*.css\"",
-    "duplicates": "jscpd js && jscpd tests --min-tokens 50",
+    "duplicates": "jscpd js scripts && jscpd tests --min-tokens 50",
     "check": "npm run lint && npm run duplicates && npm test && npm run test:page",
     "test:page": "node --test tests/page/*.test.js"
   },

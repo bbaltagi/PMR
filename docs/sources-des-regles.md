@@ -26,6 +26,7 @@ D'où vient chaque règle d'`AGENTS.md`. Sources consultées en décembre 2026.
 | Tester le résultat observable, données réalistes, nom du test explicite, réseau simulé | [JavaScript Testing Best Practices](https://github.com/goldbergyoni/javascript-testing-best-practices) |
 | Un test échoue quand le code est cassé, commentaires sur le pourquoi | [Google, What to look for in a code review](https://google.github.io/eng-practices/review/reviewer/looking-for.html) |
 | Un sujet par pull request, réorganisation séparée des corrections, tests dans la même pull request | [Google, Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html) |
+| Titres de pull request au format Conventional Commits (`type(portée): …`, `!` pour une rupture) | [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) ; [Angular Commit Message Format](https://github.com/angular/angular/blob/main/contributing-docs/commit-message-guidelines.md) ; [release-please](https://github.com/googleapis/release-please) |
 
 ## Choix propres au projet
 
@@ -33,6 +34,6 @@ D'où vient chaque règle d'`AGENTS.md`. Sources consultées en décembre 2026.
 - **Vérifier dans Chrome avant la fusion.** Demande du propriétaire du projet : jsdom n'affiche rien.
 - **Partager dès la deuxième utilisation.** L'usage courant ([règle de trois](https://en.wikipedia.org/wiki/Rule_of_three_%28computer_programming%29)) attend la troisième. Ici, aucune copie n'est acceptée.
 - **Pas de bibliothèque dans l'application, `npm test` sans installation.** Choix d'origine du projet, voir le README.
-- **Code en anglais, textes et échanges en français.** Usage déjà en place dans le dépôt.
+- **Code en anglais, textes et échanges en français.** Usage déjà en place dans le dépôt (seul le préfixe Conventional Commits des commits et pull requests est en anglais, exigé par release-please).
 - **Écrire `max-width` et non `width <=` dans les `@media`.** La nouvelle notation n'est pas comprise par [Safari avant 16.4](https://caniuse.com/css-media-range-syntax), donc par d'anciens iPhone.
 - **Nommer les nombres, annulation ignorée.** Conventions du dépôt.
