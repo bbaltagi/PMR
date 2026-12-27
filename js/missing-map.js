@@ -16,6 +16,10 @@ export class MissingMap {
 
   invalidateSize() {}
 
+  isDisplayed() {
+    return false;
+  }
+
   getBearing() {
     return 0;
   }

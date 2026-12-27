@@ -1081,6 +1081,10 @@ button {
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
+.btn-compass:hover {
+  border-color: var(--color-primary);
+}
+
 .btn-compass.is-active {
   background: var(--color-primary-soft);
   border-color: var(--color-primary);
@@ -1092,8 +1096,12 @@ button {
   fill: var(--color-primary);
 }
 
+/* Hollow, so that north and south differ by more than their color. */
 .compass-south {
-  fill: currentcolor;
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
 }
 
 .map-floating-center {
@@ -1906,6 +1914,22 @@ button {
 
   .autocomplete-item.is-active span {
     color: highlighttext;
+  }
+
+  .compass-north {
+    fill: buttontext;
+  }
+
+  .compass-south {
+    stroke: buttontext;
+  }
+
+  .btn-compass.is-active .compass-north {
+    fill: highlighttext;
+  }
+
+  .btn-compass.is-active .compass-south {
+    stroke: highlighttext;
   }
 
   .spot-card.is-selected {
