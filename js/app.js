@@ -18,6 +18,7 @@ import {
   searchAround,
   searchParisCenter,
   searchVisibleArea,
+  selectClosestSpot,
   setFilter,
   setRadius,
 } from './search.js';
@@ -169,6 +170,15 @@ function connectSkipLinks() {
   });
 }
 
+/** On a phone, the radius and filters fold to leave their room to the map. */
+function connectControlsToggle() {
+  const toggle = document.getElementById('btn-controls');
+  toggle.addEventListener('click', () => {
+    const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', String(!isExpanded));
+  });
+}
+
 function setInfoModalOpen(isOpen) {
   // Not showModal(): the page itself makes the rest inert and handles Escape and Tab.
   infoModal.open = isOpen;
@@ -181,6 +191,7 @@ function setInfoModalOpen(isOpen) {
 function connectControls() {
   btnLocate.addEventListener('click', locateUser);
   document.getElementById('btn-search-area').addEventListener('click', searchVisibleArea);
+  document.getElementById('btn-closest').addEventListener('click', selectClosestSpot);
   document.getElementById('btn-load-more').addEventListener('click', loadMoreSpots);
 
   onEachClick('.radius-btn', ({ radius }) => setRadius(Number(radius)));
@@ -188,6 +199,7 @@ function connectControls() {
   onEachClick('.tile-btn', ({ tileStyle }) => setTileStyle(tileStyle));
   onEachClick('.mobile-toggle-btn', ({ mobileViewBtn }) => setMobileView(mobileViewBtn));
   connectSkipLinks();
+  connectControlsToggle();
 
   btnOpenInfo.addEventListener('click', () => setInfoModalOpen(true));
   btnCloseInfo.addEventListener('click', () => setInfoModalOpen(false));

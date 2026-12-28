@@ -9,12 +9,15 @@ import { PARIS_CENTER } from './geo.js';
 import { createMapController } from './map.js';
 import { describeClosestSpot } from './messages.js';
 import {
+  copyAddress,
   focusMap,
+  foldControls,
   hideBanner,
   notify,
   offerAreaSearch,
   scrollToSpot,
   showBanner,
+  showControlsSummary,
   showDescription,
   showLoading,
   showLoadingMore,
@@ -58,11 +61,14 @@ export const mapController = createMapController('map', {
     ],
   },
   onSelectSpot: (spotId) => {
+    const hasGrown = spotId && foldControls(); // its itineraries need the height of the map
     selectSpot(spotId, { panToSpot: false, openPopup: false });
+    if (hasGrown) mapController.fitNewLayout();
     if (spotId) scrollToSpot(spotId);
   },
   onMapMovedAway: offerAreaSearch,
   onFocusLost: focusMap,
+  onCopyAddress: copyAddress,
   onMapClickSearch: ({ lat, lon }) => {
     searchAround({ lat, lon, label: 'Point sélectionné sur la carte', fitToRadius: false });
   },
@@ -101,6 +107,7 @@ function renderResults() {
   }
   showDescription(description, {
     originLabel: state.origin.label,
+    closest: visible[0] ?? null,
     remaining: countRemaining(state),
     isLoadingMore: state.loadingMore,
     onAction: runAction,
@@ -135,12 +142,22 @@ function toggleSpot(spotId) {
     return;
   }
   selectSpot(spotId, { panToSpot: true, openPopup: true });
+  scrollToSpot(spotId); // the unfolded card may end under the Carte / Liste pill
 }
 
 function selectSpot(spotId, { panToSpot, openPopup }) {
   state.selectedSpotId = spotId;
   showSelection(spotId);
   mapController.selectSpot(spotId, { panToSpot, openPopup });
+}
+
+/** The shortcut of the map view: the spot at the head of the list, with its popup. */
+export function selectClosestSpot() {
+  const [closest] = getFilteredSpots();
+  if (!closest) return;
+  if (foldControls()) mapController.fitNewLayout(); // before the map measures where to go
+  selectSpot(closest.id, { panToSpot: true, openPopup: true });
+  scrollToSpot(closest.id);
 }
 
 /** For a list shown again: it could not move to the spot chosen while it was hidden. */
@@ -295,6 +312,7 @@ export function restoreRadius(meters) {
 function applyRadius(meters) {
   state.radiusMeters = meters;
   setPressedButtons('.radius-btn', (btn) => Number(btn.dataset.radius) === meters);
+  showControlsSummary(meters);
 }
 
 export function setRadius(meters) {
@@ -306,5 +324,6 @@ export function setRadius(meters) {
 export function setFilter(filterKey) {
   state.filter = filterKey;
   setPressedButtons('.filter-chip', (btn) => btn.dataset.filter === filterKey);
+  showControlsSummary(state.radiusMeters);
   if (!state.isLoading) renderResults();
 }

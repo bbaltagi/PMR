@@ -51,8 +51,8 @@ typography:
     letterSpacing: "-0.02em"
   title:
     fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-    fontSize: "0.96rem"
-    fontWeight: 700
+    fontSize: "1.05rem"
+    fontWeight: 800
     lineHeight: 1.3
   action:
     fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
@@ -251,7 +251,7 @@ Une palette claire, à dominante neutre, où chaque teinte vive porte un sens. L
 
 ### Hierarchy
 - **Display** (800, 1.15rem, 1.2) : nom du produit et titre de la fenêtre d'information ; 1.02rem pour le nom sous 900 px.
-- **Title** (700 à 800, 0.96rem, 1.3) : adresse d'une place, titre de la fiche sur la carte.
+- **Title** (800, 1.05rem, 1.3) : adresse et distance d'une place, titre de la fiche sur la carte. Les titres sont équilibrés (`text-wrap: balance`), les paragraphes en `pretty`.
 - **Action** (700, 0.93rem) : « Me localiser » ; les autres boutons en Plus Jakarta Sans vont de 0.85 à 0.86rem.
 - **Body** (400, 1rem, 1.5) : texte par défaut ; 0.9rem à 1.6 dans la fenêtre d'information.
 - **Label** (600, 0.8rem, 1.3) : badges, filtres, métadonnées.
@@ -267,7 +267,9 @@ Une palette claire, à dominante neutre, où chaque teinte vive porte un sens. L
 
 Coque pleine hauteur (`100dvh`) en deux zones : une barre latérale de 420px (en-tête, rayon et filtres, message, compteur, liste) et la carte, qui prend le reste.
 
-Sous 900 px, les zones s'empilent. La vue « Carte » garde l'en-tête et les contrôles au-dessus de la carte ; la vue « Liste » masque la carte. La pastille Carte / Liste flotte en bas, et les listes, messages, zooms et crédits réservent sa place. Les boutons de fond de carte et de recherche laissent libre la colonne du zoom, même avec un texte agrandi. La légende et l'aide au clic droit disparaissent.
+Sous 900 px, les zones s'empilent. Le rayon et les filtres se replient sous un bouton qui les résume (« 500 m · Toutes »), sur la ligne de « Me localiser » (un grand texte les passe à la ligne), fermé à l'arrivée et refermé quand une fiche s'ouvre sur la carte. La vue « Carte » garde au-dessus de la carte l'en-tête, le compteur, l'origine des distances et le raccourci vers la place la plus proche ; la vue « Liste » masque la carte. La pastille Carte / Liste flotte en bas, et les listes, messages, zooms et crédits réservent sa place. Les boutons de fond de carte et de recherche laissent libre la colonne du zoom, même avec un texte agrandi. La légende reste sous les fonds de carte, en plus compact ; l'aide au clic droit disparaît. Sur un écran de moins de 40em de haut, le sous-titre cède sa place à la carte. Sur une carte de moins de 17em de haut, les boutons de zoom s'effacent avant d'atteindre la boussole.
+
+Sur un téléphone tenu à l'horizontale (à partir de 40em de large), la liste, défilable, et la carte, sur toute la hauteur, sont côte à côte et la pastille disparaît. Avec un grand texte, la requête en `em` ne s'applique plus et la page défile.
 
 Le rythme est serré, avec des pas de 6, 8, 10, 12 et 14px, et une marge latérale de 18px (14px sous 900 px). Ces valeurs sont observées dans la feuille de style, sans variable CSS.
 
@@ -292,9 +294,9 @@ L'ordre d'empilement suit les variables `--z-*`.
 
 ## Shapes
 
-Tout est arrondi, à des degrés qui disent la nature de l'objet : 6px (badges, segments), 8px (boutons), 12px (cartes, champ, messages, fiche, bouton principal), 16px (fenêtre d'information), pastille (filtres, distance, contrôles flottants, toast), cercle (boussole, fermeture, position). Le bloc d'identité a ses propres rayons (11px, 9px sous 900 px).
+Tout est arrondi, à des degrés qui disent la nature de l'objet : 6px (badges, segments), 8px (boutons), 12px (cartes, champ, messages, fiche, bouton principal), 16px (fenêtre d'information), 26px (sélecteur de fond sur mobile : une pastille sur une ligne, un rectangle arrondi sur deux), pastille (filtres, distance, contrôles flottants, toast), cercle (boussole, fermeture, position). Le bloc d'identité a ses propres rayons (11px, 9px sous 900 px).
 
-La forme signature est le repère de place : une goutte de 34px, pivotée de 45 degrés, bordée de blanc, portant le fauteuil, avec une pastille encre pour le nombre de places. La place élargie se reconnaît sans la couleur : un cartouche droit, plus large que haut (38 × 29px), à double liseré blanc et courte pointe ; la légende reprend les deux formes. La position GPS est un disque, le point choisi à la main un losange, tous deux à halo pulsé. Sur les écrans tactiles, la zone de 44px d'un repère dépasse son dessin sans déplacer sa pointe. Le rayon de recherche est un cercle en tirets ; les emprises sont des polygones teintés comme leur repère. Les icônes sont des SVG en ligne, au trait arrondi ou pleins.
+La forme signature est le repère de place : une goutte de 34px, pivotée de 45 degrés, bordée de blanc, portant le fauteuil, avec une pastille encre pour le nombre de places. La place élargie se reconnaît sans la couleur : un cartouche droit, plus large que haut (38 × 29px), à double liseré blanc et courte pointe ; la légende reprend les deux formes. La place la plus proche est cerclée d'encre au repos. La position GPS est un disque, le point choisi à la main un losange, tous deux à halo pulsé. Sur les écrans tactiles, la zone de 44px d'un repère dépasse son dessin sans déplacer sa pointe. Le rayon de recherche est un cercle en tirets ; les emprises sont des polygones teintés comme leur repère. Les icônes sont des SVG en ligne, au trait arrondi ou pleins.
 
 ## Components
 
@@ -302,17 +304,18 @@ La forme signature est le repère de place : une goutte de 34px, pivotée de 45 
 Francs et tactiles, avec une transition de 150 ms.
 - **Principal :** bleu plein, coins 12px, pleine largeur, ombre bleue. Survol plus foncé, appui enfoncé de 1px, chargement à 0.88 d'opacité.
 - **Secondaire et icône :** fond blanc, bordure contrôle ; au survol, fond en retrait et bordure bleue.
+- **La plus proche :** bouton blanc bordé de bleu, au-dessus de la carte du téléphone ; il ouvre la fiche de cette place.
 - **Rechercher dans cette zone :** pastille flottante qui devient bleue au survol.
-- **Itinéraire :** liens en grille ; Waze et Google Maps teintés, les autres neutres, « Copier l'adresse » sur toute la largeur.
+- **Itinéraire :** liens en grille ; Waze et Google Maps teintés, les autres neutres, « Copier l’adresse » sur toute la largeur. Dans la fiche de la carte, la grille reste épinglée en bas tant que la carte fait au moins 18em de haut. La carte de la liste rappelle que la disponibilité n'est pas publiée. Dans la fiche, « Copier l’adresse » suit les itinéraires et une signalisation non conforme s'écrit sous l'adresse.
 
 ### Chips
 - **Filtres :** pastilles bordées ; actives, voile et bordure bleus, ou turquoise pour « Élargies ».
 - **Rayon :** contrôle segmenté dans un cadre commun ; le segment actif est bleu plein.
 - **Fond de carte :** segment actif encre.
-- **Badges :** non cliquables, coins 6px, voile et texte de la même famille, toujours avec leur libellé.
+- **Badges :** non cliquables, coins 6px, toujours avec leur libellé. Ce qui est courant (« 1 place », « Standard », implantation) est neutre ; ce qui distingue une place ressort : « La plus proche » en bleu plein, « 2 places » et plus en encre, « Place élargie » en turquoise, signalisation en vert ou ambre.
 
 ### Cards / Containers
-La carte de place met l'adresse à gauche, la distance en pastille et le temps à pied à droite, puis les badges. Survol : liseré bleu et ombre légère. Sélection : bordure bleue, fond bleuté, anneau, et détails dépliés sous un filet. Un bouton invisible couvre la carte et porte le focus.
+La carte de place met l'adresse à gauche, la distance en pastille et le temps à pied à droite, puis les badges. La première de la liste porte le badge « La plus proche » et une distance en bleu plein, sans bordure propre : la bordure bleue reste à la sélection. Survol : liseré bleu et ombre légère. Sélection : bordure bleue, fond bleuté, anneau, et détails dépliés sous un filet. Un bouton invisible couvre la carte et porte le focus.
 
 ### Inputs / Fields
 Champ de recherche à loupe, bordure contrôle, coins 12px ; la bordure passe au bleu au focus. Les suggestions se déplient en liste flottante, l'option active sur voile bleu.

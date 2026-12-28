@@ -5,7 +5,11 @@
 
 import { describeRemaining } from './messages.js';
 import { prefersReducedMotion } from './motion.js';
-import { LOADING_LIST_BUTTON } from './results.js';
+import {
+  LOADING_LIST_BUTTON,
+  describeClosestShortcut,
+  describeControls,
+} from './results.js';
 import {
   announce,
   focusFirst,
@@ -30,11 +34,14 @@ const listContainer = spotsListEl.parentElement; // the list and the « load mor
 const mapEl = document.getElementById('map');
 const loadMoreWrap = document.getElementById('load-more-wrap');
 const btnLoadMore = document.getElementById('btn-load-more');
+const btnClosest = document.getElementById('btn-closest');
 const btnSearchArea = document.getElementById('btn-search-area');
 const mobileListCount = document.getElementById('mobile-list-count');
 const mobileListButton = mobileListCount.closest('button');
 const srLive = document.getElementById('sr-live');
 const toastEl = document.getElementById('toast');
+const btnControls = document.getElementById('btn-controls');
+const controlsSummary = document.getElementById('controls-summary');
 
 export function notify(text) {
   showToast(toastEl, text);
@@ -42,14 +49,14 @@ export function notify(text) {
 
 /**
  * Where the focus goes when a search takes away the button that had it: the summary of the
- * results, or the chosen radius when the style sheet hides them (map view on a phone).
+ * results, else the chosen radius, else the button that unfolds it on a phone.
  */
 function focusResults() {
   focusFirst(resultsTargets());
 }
 
 function resultsTargets() {
-  return [resultsCountEl, document.querySelector('.radius-btn[aria-pressed="true"]')];
+  return [resultsCountEl, document.querySelector('.radius-btn[aria-pressed="true"]'), btnControls];
 }
 
 /** For a marker that leaves the map with the focus: the map, unless it is not on screen. */
@@ -89,6 +96,7 @@ export function showLoading(originLabel) {
   resultsCountEl.textContent = 'Recherche des places PMR…';
   searchOriginPill.textContent = originLabel;
   showListButton(LOADING_LIST_BUTTON);
+  showClosest(null);
   // The button is on the map: the focus stays there.
   updateKeepingFocus(
     btnSearchArea,
@@ -128,7 +136,7 @@ export function showNextPage(spotId, render) {
   }
 }
 
-async function copyAddress(address) {
+export async function copyAddress(address) {
   try {
     await navigator.clipboard.writeText(address);
     notify('Adresse copiée dans le presse-papiers');
@@ -156,19 +164,50 @@ export function scrollToSpot(spotId) {
 }
 
 /**
+ * Folds the radius and filters of a phone; wider screens always show them. Returns whether they
+ * were unfolded: the map has then grown.
+ */
+export function foldControls() {
+  const wasUnfolded = btnControls.getAttribute('aria-expanded') === 'true';
+  btnControls.setAttribute('aria-expanded', 'false');
+  return wasUnfolded;
+}
+
+/** Keeps the folded radius and filters of a phone readable. */
+export function showControlsSummary(radiusMeters) {
+  const chip = document.querySelector('.filter-chip[aria-pressed="true"]');
+  const filterLabel = chip.textContent.trim();
+  controlsSummary.textContent = describeControls({ radiusMeters, filterLabel });
+}
+
+/**
  * Shows everything around the list. `description` comes from describeResults.
  */
-export function showDescription(description, { originLabel, remaining, isLoadingMore, onAction }) {
+export function showDescription(description, options) {
+  const { originLabel, closest, remaining, isLoadingMore, onAction } = options;
   const { summary, listCount, listLabel, announcement, emptyState } = description;
   showSummary(summary);
   searchOriginPill.textContent = originLabel;
   searchOriginPill.title = originLabel;
   showListButton({ listCount, listLabel });
+  showClosest(closest);
   if (emptyState) {
     updateList(() => renderEmptyState(spotsListEl, emptyState, () => onAction(emptyState.action)));
   }
   showRemaining(remaining, isLoadingMore);
   announce(srLive, announcement);
+}
+
+/** The closest spot of the list, or none: before an answer, or without a spot. */
+function showClosest(spot) {
+  updateKeepingFocus(
+    btnClosest,
+    () => {
+      btnClosest.hidden = !spot;
+      btnClosest.textContent = spot ? describeClosestShortcut(spot) : '';
+    },
+    focusResults
+  );
 }
 
 /** Without a label, the button is named by its visible text. */

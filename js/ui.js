@@ -3,6 +3,7 @@
  * toggle buttons, keyboard focus and toast.
  */
 
+import { connectCopyButtons } from './copy-buttons.js';
 import {
   emptyStateHtml,
   loadingSkeletonHtml,
@@ -91,7 +92,9 @@ export function renderEmptyState(listEl, emptyState, onAction) {
 export function renderSpotsList(listEl, spots, { selectedSpotId, onSelectSpot, onCopyAddress }) {
   replaceListContent(
     listEl,
-    spots.map((spot) => spotCardHtml(spot, spot.id === selectedSpotId)).join('')
+    spots
+      .map((spot, index) => spotCardHtml(spot, spot.id === selectedSpotId, index === 0))
+      .join('')
   );
 
   // The whole card selects its spot: the keyboard does it through the button of the card,
@@ -104,9 +107,7 @@ export function renderSpotsList(listEl, spots, { selectedSpotId, onSelectSpot, o
     });
   });
 
-  listEl.querySelectorAll('button[data-copy-address]').forEach((btn) => {
-    btn.addEventListener('click', () => onCopyAddress(btn.dataset.copyAddress));
-  });
+  connectCopyButtons(listEl, onCopyAddress);
 }
 
 /**

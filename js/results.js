@@ -2,7 +2,13 @@
  * Decides what the page says about a search. No DOM, no network.
  */
 
-import { agree, formatCount, formatPlaces, formatRadius } from './format.js';
+import {
+  agree,
+  formatCount,
+  formatDistance,
+  formatPlaces,
+  formatRadius,
+} from './format.js';
 
 export const RADIUS_OPTIONS = [250, 500, 1000, 2000]; // same values as the .radius-btn buttons
 
@@ -13,6 +19,16 @@ export const LOADING_LIST_BUTTON = {
   listCount: '…',
   listLabel: 'Liste (recherche en cours)', // the ellipsis alone is read badly, or not at all
 };
+
+/** The shortcut to the closest spot, above the map of a phone. */
+export function describeClosestShortcut({ addressLine, distanceMeters }) {
+  return `La plus proche : ${addressLine} · ${formatDistance(distanceMeters)}`;
+}
+
+/** The radius and filter in use, shown on the button that unfolds them on a phone. */
+export function describeControls({ radiusMeters, filterLabel }) {
+  return `${formatRadius(radiusMeters)} · ${filterLabel}`;
+}
 
 /**
  * How many records of the search are still to be asked for.

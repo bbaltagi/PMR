@@ -111,6 +111,56 @@ describe('spotCardHtml', () => {
   });
 });
 
+describe('what helps choosing quickly', () => {
+  const trigger = (html) => html.match(/aria-label="([^"]*)"/)[1];
+
+  test('marks the closest spot, in sight and in the name of its button', () => {
+    const html = spotCardHtml(SPOT, false, true);
+    assert.match(html, /badge--closest">La plus proche</);
+    assert.match(trigger(html), /^La plus proche : 12 b/);
+    assert.doesNotMatch(spotCardHtml(SPOT, false), /La plus proche/);
+  });
+
+  test('makes only several places stand out', () => {
+    assert.match(spotCardHtml(SPOT, false), /badge--places">2 places</);
+    assert.match(spotCardHtml({ ...SPOT, places: 1 }, false), /badge--meta">1 place</);
+  });
+
+  for (const [name, render] of [['card', (spot) => spotCardHtml(spot, false)], ['popup', spotPopupHtml]]) {
+    test(`offers in the ${name} a short button that copies the full address`, () => {
+      assert.match(
+        render(SPOT),
+        /data-copy-address="12 b Rue d&#39;Anjou, 75008 Paris">\s*Copier l’adresse\s*<\/button>/
+      );
+    });
+
+    test(`shows in the ${name} the note of the City about the address, escaped`, () => {
+      assert.match(render({ ...SPOT, addressNote: 'Angle rue Balzac' }), /Précision de la Ville : Angle rue Balzac/);
+      assert.ok(!render({ ...SPOT, addressNote: HOSTILE }).includes('<img'));
+      assert.doesNotMatch(render(SPOT), /Précision de la Ville/);
+    });
+  }
+
+  test('gives the distance first in the popup, which a short map cuts below', () => {
+    assert.match(spotPopupHtml(SPOT), /popup-subtitle"><strong>130 m<\/strong> \(~2 min à pied\) · 75008/);
+  });
+
+  test('warns of faulty signage right under the address of the popup, which a short map cuts below', () => {
+    const html = spotPopupHtml({ ...SPOT, isCompliant: false, confsign: 'Panneau non conforme' });
+    assert.match(html, /popup-title">[^<]*<\/h2>\s*<span class="badge badge--warn">Panneau non conforme</);
+    assert.equal(html.match(/badge--warn/g).length, 1);
+  });
+
+  test('puts the itineraries of the popup before the copy of the address, as in the card', () => {
+    const html = spotPopupHtml(SPOT);
+    assert.ok(html.indexOf('popup-actions') < html.indexOf('data-copy-address'));
+  });
+
+  test('says next to the itineraries that availability is not published', () => {
+    assert.match(spotCardHtml(SPOT, false), /Disponibilité en temps réel non publiée par la Ville\./);
+  });
+});
+
 describe('emptyStateHtml', () => {
   test('shows a button only when there is an action, and escapes the texts', () => {
     const withAction = emptyStateHtml({ title: 'T', message: HOSTILE, actionLabel: 'Élargir' });

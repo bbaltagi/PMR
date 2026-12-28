@@ -271,6 +271,80 @@ describe('style sheet', () => {
     assert.match(css, /max-height: min\(max\(50dvh, 100dvh - 220px\), 100dvh - 13em\);/);
   });
 
+  test('the itineraries of a popup stay at its bottom while the rest scrolls', () => {
+    const roomy = blockOf('@container (min-height: 18em)');
+    assert.match(declarationsOf('.popup-actions', roomy), /position: sticky;\s*bottom: 0;/);
+    assert.match(declarationsOf('.popup-actions'), /background: var\(--bg-surface\);/);
+  });
+
+  test('the map view of a phone keeps the origin, the count and the legend in sight', () => {
+    const phone = blockOf('@media (max-width: 899px)');
+    for (const selector of [".app-shell[data-mobile-view='map'] .results-bar", '.map-legend']) {
+      assert.doesNotMatch(declarationsOf(selector, phone), /display: none;/, selector);
+    }
+    assert.match(declarationsOf(".sidebar-header:has(:where(.controls-toggle[aria-expanded='false'])) + .controls-section", phone), /display: none;/);
+  });
+
+  test('a phone held sideways shows the list beside a map of its full height', () => {
+    const sideways = blockOf('@media (min-width: 40em) and (max-width: 899px) and (orientation: landscape)');
+    assert.match(declarationsOf('.app-shell', sideways), /flex-direction: row;/);
+    assert.match(declarationsOf('.app-shell[data-mobile-view] .map-stage', sideways), /height: 100%;/);
+    assert.match(declarationsOf('.app-shell[data-mobile-view] .spots-list-container', sideways), /display: block;/);
+    assert.match(declarationsOf('.mobile-view-toggle', sideways), /display: none;/);
+  });
+
+  test('the GPS button and the folded controls of a phone share a row that may wrap', () => {
+    assert.match(declarationsOf('.locate-row', blockOf('@media (max-width: 899px)')), /flex-wrap: wrap;/);
+  });
+
+  test('the closest spot is offered on the map view of a phone only, at a touch size', () => {
+    assert.match(declarationsOf('.btn-closest'), /display: none;/);
+    assert.match(declarationsOf('.btn-closest'), /min-height: 44px;/);
+    const sideways = blockOf('@media (min-width: 40em) and (max-width: 899px) and (orientation: landscape)');
+    assert.match(declarationsOf('.app-shell[data-mobile-view] .btn-closest', sideways), /display: none;/);
+  });
+
+  test('the closest spot takes its own line, and leaves it to the unfolded filters', () => {
+    const phone = blockOf('@media (max-width: 899px)');
+    const shown = ".app-shell:where([data-mobile-view='map']) .btn-closest:where(:not([hidden]))";
+    assert.match(declarationsOf(shown, phone), /flex: 1 0 100%;/);
+    const unfolded = ".sidebar:has(:where(.controls-toggle[aria-expanded='true'])) .btn-closest";
+    assert.match(declarationsOf(unfolded, phone), /display: none;/);
+    assert.ok(phone.indexOf(unfolded) > phone.indexOf(shown)); // same weight: the last one wins
+  });
+
+  test('the popup of a small phone gets the room of the controls', () => {
+    // Its map is up to 429px high (375 by 667); 30em is 450px with the 15px text of the page.
+    const short = blockOf('@container (max-height: 30em)');
+    assert.match(declarationsOf('.map-stage:has(.leaflet-popup) .map-floating-top', short), /visibility: hidden;/);
+  });
+
+  test('a very short map drops its zoom buttons before they reach the compass', () => {
+    assert.match(declarationsOf('.leaflet-control-zoom', blockOf('@container (max-height: 17em)')), /visibility: hidden;/);
+  });
+
+  test('only what tells spots apart is colored among the badges', () => {
+    assert.match(declarationsOf('.badge--standard'), /background: var\(--bg-subtle\);/);
+  });
+
+  test('the paragraphs of a popup keep their own margins, not the wide ones of Leaflet', () => {
+    // `.leaflet-popup-content p` beats a single class.
+    for (const paragraph of ['.popup-subtitle', '.popup-meta', '.spot-note']) {
+      assert.match(declarationsOf(`.popup-card ${paragraph}`), /margin(-bottom)?: /, paragraph);
+    }
+  });
+
+  test('a short phone gives the height of the subtitle of the page to the map', () => {
+    const short = blockOf('@media (max-width: 899px) and (max-height: 40em)');
+    assert.match(declarationsOf('.brand-text p', short), /display: none;/);
+  });
+
+  test('the tile switcher stacks its buttons on a map too narrow for its text, without a blank side', () => {
+    // 19em is 285px with the default text, under the narrowest phone, and 570px with a doubled one.
+    const narrow = blockOf('@container (max-width: 19em)');
+    assert.match(declarationsOf('.tile-switcher', narrow), /flex-direction: column;\s*align-items: stretch;/);
+  });
+
   test('a short map gives the room of the map credits to an open popup', () => {
     assert.match(css, /\.map-stage:has\(\.leaflet-popup\) \.leaflet-control-attribution[\s,]/);
   });

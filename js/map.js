@@ -41,6 +41,7 @@ class PmrMapController {
    */
   constructor(containerId, options) {
     const { controls, onSelectSpot, onMapMovedAway, onMapClickSearch, onFocusLost } = options;
+    this.onCopyAddress = options.onCopyAddress;
     this.controls = controls;
     this.onFocusLost = onFocusLost;
     this.onSelectSpot = onSelectSpot;
@@ -78,6 +79,7 @@ class PmrMapController {
       onPopupOpen: (spotId) => this.followOpenedPopup(spotId),
       onPopupClose: (spotId) => this.followClosedPopup(spotId),
       onPopupContent: (popup) => this.preparePopup(popup),
+      onCopyAddress: this.onCopyAddress,
     });
     this.selectedSpotId = null;
     this.lastOrigin = null;
@@ -217,6 +219,15 @@ class PmrMapController {
   invalidateSize() {
     clearTimeout(this.sizeTimer);
     this.sizeTimer = setTimeout(() => this.applyNewSize(), LAYOUT_DELAY_MS);
+  }
+
+  /**
+   * For a layout changed under an open popup, without waiting. Leaflet ignores a popup to bring
+   * into view while it still pans for the former size: that pan is ended first.
+   */
+  fitNewLayout() {
+    this.stopMoving();
+    this.applyNewSize();
   }
 
   applyNewSize() {
