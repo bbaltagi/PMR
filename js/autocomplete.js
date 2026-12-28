@@ -3,6 +3,7 @@
  */
 
 import { MIN_QUERY_LENGTH, searchParisPlaces } from './api.js';
+import { NO_ADDRESS_MESSAGE } from './messages.js';
 import { markActiveSuggestion, renderSuggestions } from './ui.js';
 
 const TYPING_PAUSE_MS = 220; // waits for a pause before asking the service
@@ -17,6 +18,7 @@ export class AddressSearch {
     this.input = document.getElementById('search-input');
     this.clearBtn = document.getElementById('search-clear-btn');
     this.list = document.getElementById('autocomplete-list');
+    this.noResult = document.getElementById('search-no-result');
 
     this.results = [];
     this.activeIndex = -1;
@@ -53,8 +55,15 @@ export class AddressSearch {
     this.request = null;
   }
 
+  /** The message under the field, when the typed text matches no address. */
+  setNoResult(isShown) {
+    this.noResult.textContent = isShown ? NO_ADDRESS_MESSAGE : '';
+    this.noResult.hidden = !isShown;
+  }
+
   close() {
     this.cancelPending();
+    this.setNoResult(false);
     this.results = [];
     this.activeIndex = -1;
     this.list.hidden = true;
@@ -87,6 +96,7 @@ export class AddressSearch {
     this.clearBtn.hidden = query.length === 0;
 
     this.cancelPending();
+    this.setNoResult(false);
 
     if (query.length < MIN_QUERY_LENGTH) {
       this.close();
@@ -132,6 +142,7 @@ export class AddressSearch {
     if (document.activeElement !== this.input) return;
     if (!results.length) {
       this.close();
+      this.setNoResult(true);
       return;
     }
     this.results = results;

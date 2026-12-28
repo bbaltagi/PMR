@@ -168,6 +168,66 @@ describe('style sheet', () => {
     assert.match(forced, /:root :focus-visible \{\s*outline: 3px solid canvastext;/);
   });
 
+  /** The content of the block opened by `header`, up to its closing brace. */
+  const blockOf = (header) => {
+    const start = css.indexOf(header);
+    if (start < 0) return '';
+    let depth = 0;
+    for (let index = css.indexOf('{', start); index < css.length; index += 1) {
+      if (css[index] === '{') depth += 1;
+      else if (css[index] === '}') depth -= 1;
+      if (depth === 0) return css.slice(css.indexOf('{', start) + 1, index);
+    }
+    return '';
+  };
+
+  test('a wide spot differs from a standard one by its shape, on the map and in the legend', () => {
+    const shape = ['border-radius', 'transform', 'width', 'height'];
+    const valueOf = (selector, property) =>
+      declarationsOf(selector).match(new RegExp(`(?<![-\\w])${property}: ([^;]+);`))?.[1];
+    for (const property of shape) {
+      assert.ok(valueOf('.pmr-pin--wide', property), `pin ${property}`);
+      assert.notEqual(valueOf('.pmr-pin--wide', property), valueOf('.pmr-pin', property), property);
+    }
+    assert.match(declarationsOf('.pmr-pin--wide'), /border-style: double;/);
+    assert.match(declarationsOf('.legend-dot--wide'), /border-radius: /);
+    assert.match(declarationsOf('.legend-dot--wide'), /width: /);
+  });
+
+  test('the point chosen by hand differs from the GPS position by its shape', () => {
+    assert.match(declarationsOf('.origin-pin-core'), /border-radius: 50%;/);
+    const manual = declarationsOf('.origin-pin--manual .origin-pin-core');
+    assert.match(manual, /border-radius: 2px;/);
+    assert.match(manual, /transform: rotate\(45deg\);/);
+  });
+
+  test('touch screens of any width get targets of at least 44px', () => {
+    const touch = blockOf('@media (max-width: 899px), (pointer: coarse)');
+    for (const selector of ['.tile-btn', '.radius-btn', '.filter-chip', '.nav-btn', '.popup-actions .nav-btn', '.btn-banner', '.btn-secondary', '.btn-search-area', '.autocomplete-item', '.skip-link']) {
+      assert.match(declarationsOf(selector, touch), /min-height: 44px;/, selector);
+    }
+    for (const selector of ['.icon-btn', '.search-clear-btn', '.btn-compass', '.leaflet-touch .leaflet-bar a', '.pmr-pin::before']) {
+      assert.match(declarationsOf(selector, touch), /width: 44px;/, selector);
+      assert.match(declarationsOf(selector, touch), /height: 44px;/, selector);
+    }
+    assert.match(declarationsOf('.radius-btn', touch), /min-width: 44px;/);
+    assert.match(touch, /--popup-close-size: max\(44px, 1\.7rem\);/);
+  });
+
+  test('the background and search buttons of a phone keep clear of the column of the zoom', () => {
+    // Large text makes them wrap down to the zoom buttons, 58px wide from the left edge.
+    const phone = blockOf('@media (max-width: 899px)');
+    assert.match(declarationsOf('.map-toolbar', phone), /max-width: calc\(100% - 52px\);/);
+    assert.match(declarationsOf('.map-floating-center', phone), /padding-left: 52px;/);
+  });
+
+  test('the native dialog of the information window loses the box drawn by the browser', () => {
+    const dialog = declarationsOf('.modal-backdrop');
+    for (const declaration of ['margin: 0', 'border: none', 'width: 100%', 'height: 100%', 'max-width: 100%', 'max-height: 100%', 'color: inherit']) {
+      assert.match(dialog, new RegExp(`(?<![-\\w])${declaration};`), declaration);
+    }
+  });
+
   test('the north of the compass needle stands out from its south, active or not', () => {
     const screen = css.slice(0, css.indexOf('@media (forced-colors: active)'));
     const valueOf = (selector, property) =>

@@ -458,6 +458,25 @@ button {
   margin-top: 2px;
 }
 
+/* Over what follows the field: in the flow, it would move the control being tapped as the field
+   is left. */
+.search-no-result {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: var(--z-suggestions);
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
 /* ==========================================================================
    Filter & Radius Bar
    ========================================================================== */
@@ -1201,11 +1220,18 @@ button {
   box-shadow: var(--shadow-dot);
 }
 
+/* The same shapes as the pins: a drop, and a broader box with a double edge. */
 .legend-dot--standard {
+  border-radius: 50% 50% 50% 2px;
+  transform: rotate(-45deg);
   background: var(--color-primary);
 }
 
 .legend-dot--wide {
+  width: 18px;
+  height: 13px;
+  border: 3px double var(--bg-surface);
+  border-radius: 3px;
   background: var(--color-wide);
 }
 
@@ -1264,8 +1290,33 @@ button {
   color: var(--text-inverse);
 }
 
+/* A wide spot differs by its shape, not by its color alone: upright, broader than high, with a
+   double edge. Its tip stays where the one of a drop is, at the anchor of the marker. */
 .pmr-pin--wide {
+  width: 38px;
+  height: 29px;
+  margin-left: -2px;
+  border-width: 5px;
+  border-style: double;
+  border-radius: var(--radius-xs);
+  transform: none;
   background: var(--color-wide);
+}
+
+.pmr-pin--wide::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  width: 12px;
+  height: 6px;
+  transform: translateX(-50%);
+  background: var(--color-wide);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.pmr-pin--wide svg {
+  transform: none;
 }
 
 .pmr-pin--selected {
@@ -1274,6 +1325,7 @@ button {
 }
 
 .pmr-pin--wide.pmr-pin--selected {
+  transform: scale(1.24);
   box-shadow: var(--halo-wide), var(--shadow-pin-selected);
 }
 
@@ -1295,6 +1347,12 @@ button {
   display: grid;
   place-items: center;
   line-height: 1;
+}
+
+.pmr-pin--wide .pmr-pin-count {
+  top: -10px;
+  right: -10px;
+  transform: none;
 }
 
 /* Search Center / User Position Marker */
@@ -1333,7 +1391,12 @@ button {
   background: var(--pulse-manual);
 }
 
+/* A diamond: the point chosen by hand differs from the GPS disc by its shape too. */
 .origin-pin--manual .origin-pin-core {
+  width: 15px;
+  height: 15px;
+  border-radius: 2px;
+  transform: rotate(45deg);
   background: var(--color-manual-origin);
 }
 
@@ -1462,9 +1525,18 @@ button {
 /* ==========================================================================
    Info Modal
    ========================================================================== */
+
+/* A <dialog>: the box the browser draws around one is undone, this is the whole backdrop. */
 .modal-backdrop {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0;
+  border: none;
+  color: inherit;
   z-index: var(--z-modal);
   background: var(--backdrop);
   backdrop-filter: blur(4px);
@@ -1689,20 +1761,21 @@ button {
     gap: 6px;
   }
 
+  /* A large text makes the buttons wrap down to the zoom buttons: their column stays free. */
+  .map-toolbar {
+    max-width: calc(100% - 52px);
+  }
+
   .map-floating-center {
     order: 1;
     flex: 1 0 100%;
     justify-content: flex-end;
+    padding-left: 52px;
   }
 
   /* An empty line would take its gap. */
   .map-floating-center:has(.btn-search-area[hidden]) {
     display: none;
-  }
-
-  .btn-compass {
-    width: 44px;
-    height: 44px;
   }
 
   /* On the shortest maps, the zoom buttons come up to the compass. */
@@ -1720,57 +1793,6 @@ button {
   /* The four filters stay on two rows at 320px, so that the map keeps its height. */
   .filter-chip {
     padding-inline: min(11px, 10vw - 25px);
-  }
-
-  /* Touch targets */
-  .icon-btn,
-  .search-clear-btn {
-    width: 44px;
-    height: 44px;
-  }
-
-  .search-clear-btn {
-    right: 0;
-  }
-
-  .search-input {
-    padding-right: 46px;
-  }
-
-  .tile-btn,
-  .radius-btn,
-  .filter-chip,
-  .nav-btn,
-  .popup-actions .nav-btn,
-  .btn-banner,
-  .btn-secondary,
-  .btn-search-area,
-  .autocomplete-item {
-    min-height: 44px;
-  }
-
-  .radius-btn {
-    min-width: 44px;
-  }
-
-  .leaflet-touch .leaflet-bar a {
-    width: 44px;
-    height: 44px;
-    line-height: 44px;
-  }
-
-  :root {
-    --popup-close-size: max(44px, 1.7rem);
-  }
-
-  .leaflet-container a.leaflet-popup-close-button {
-    top: 4px;
-    right: 4px;
-  }
-
-  .popup-header {
-    padding-right: calc(var(--popup-close-size) - 10px);
-    min-height: calc(var(--popup-close-size) - 10px);
   }
 
   /* Floating Carte / Liste switch pill */
@@ -1834,6 +1856,78 @@ button {
 
   .leaflet-control-attribution {
     max-width: 72vw;
+  }
+}
+
+/* ==========================================================================
+   Touch targets of at least 44px: on phones, and on touch screens of any width
+   ========================================================================== */
+@media (max-width: 899px), (pointer: coarse) {
+  .btn-compass,
+  .icon-btn,
+  .search-clear-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .search-clear-btn {
+    right: 0;
+  }
+
+  .search-input {
+    padding-right: 46px;
+  }
+
+  .tile-btn,
+  .radius-btn,
+  .filter-chip,
+  .nav-btn,
+  .popup-actions .nav-btn,
+  .btn-banner,
+  .btn-secondary,
+  .btn-search-area,
+  .autocomplete-item,
+  .skip-link {
+    min-height: 44px;
+  }
+
+  .radius-btn {
+    min-width: 44px;
+  }
+
+  .leaflet-touch .leaflet-bar a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+  }
+
+  :root {
+    --popup-close-size: max(44px, 1.7rem);
+  }
+
+  .leaflet-container a.leaflet-popup-close-button {
+    top: 4px;
+    right: 4px;
+  }
+
+  .popup-header {
+    padding-right: calc(var(--popup-close-size) - 10px);
+    min-height: calc(var(--popup-close-size) - 10px);
+  }
+
+  /* A wider target than the drawing of the pin, which keeps its size and its anchor. */
+  .pmr-pin::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%) rotate(45deg); /* upright on a turned pin */
+  }
+
+  .pmr-pin--wide::before {
+    transform: translate(-50%, -50%);
   }
 }
 

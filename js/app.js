@@ -6,6 +6,7 @@ import { AddressSearch } from './autocomplete.js';
 import { connectCompass } from './compass.js';
 import { isWithinParis } from './geo.js';
 import { getGpsPosition } from './geolocation.js';
+import { NO_ADDRESS_MESSAGE } from './messages.js';
 import { notify, showBanner } from './results-view.js';
 import {
   hasSearch,
@@ -40,7 +41,7 @@ let gpsRequest = null; // AbortController of the last click on « Me localiser �
 const addressSearch = new AddressSearch({
   onSubmit: abandonGpsRequest,
   onChoose: ({ lat, lon, label }) => searchAround({ lat, lon, label }),
-  onNoResult: () => notify('Aucune adresse trouvée à Paris'),
+  onNoResult: () => notify(NO_ADDRESS_MESSAGE),
   onError: () => notify('La recherche d’adresse a échoué. Réessayez dans un instant.'),
 });
 
@@ -169,6 +170,8 @@ function connectSkipLinks() {
 }
 
 function setInfoModalOpen(isOpen) {
+  // Not showModal(): the page itself makes the rest inert and handles Escape and Tab.
+  infoModal.open = isOpen;
   infoModal.hidden = !isOpen;
   // Before the focus moves: an inert button refuses it.
   behindModal.forEach((element) => element.toggleAttribute('inert', isOpen));

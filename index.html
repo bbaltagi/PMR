@@ -51,9 +51,9 @@
       <a class="skip-link" href="#map" data-skip-view="map">Aller à la carte</a>
     </nav>
 
-    <div id="app-shell" class="app-shell" data-mobile-view="map">
+    <main id="app-shell" class="app-shell" data-mobile-view="map">
       <!-- Sidebar: Controls & Closest PMR Spots List -->
-      <aside class="sidebar" aria-label="Recherche et liste des places PMR">
+      <section class="sidebar" aria-label="Recherche et liste des places PMR">
         <header class="sidebar-header">
           <div class="brand-row">
             <div class="brand">
@@ -184,6 +184,9 @@
               aria-label="Suggestions d’adresses à Paris"
               hidden
             ></ul>
+            <div role="status">
+              <p id="search-no-result" class="search-no-result" hidden></p>
+            </div>
           </div>
         </header>
 
@@ -258,18 +261,11 @@
             </button>
           </div>
         </div>
-      </aside>
+      </section>
 
       <!-- Interactive OpenStreetMap Stage -->
-      <main class="map-stage">
-        <div
-          id="map"
-          class="map-canvas"
-          tabindex="-1"
-          role="region"
-          aria-label="Carte interactive des places PMR à Paris"
-        ></div>
-
+      <div class="map-stage">
+        <!-- Before the map: the keyboard reaches these controls before the markers. -->
         <div class="map-floating-top">
           <button
             type="button"
@@ -338,11 +334,19 @@
           </div>
         </div>
 
+        <div
+          id="map"
+          class="map-canvas"
+          tabindex="-1"
+          role="region"
+          aria-label="Carte interactive des places PMR à Paris"
+        ></div>
+
         <div class="map-hint" aria-hidden="true">
           Clic droit sur la carte pour chercher à un endroit précis
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
 
     <!-- Mobile View Toggle (Carte / Liste) -->
     <nav class="mobile-view-toggle" aria-label="Changer de vue">
@@ -398,10 +402,9 @@
     </nav>
 
     <!-- Info Modal -->
-    <div
+    <dialog
       id="info-modal"
       class="modal-backdrop"
-      role="dialog"
       aria-modal="true"
       aria-labelledby="info-modal-title"
       hidden
@@ -481,7 +484,7 @@
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
 
     <!-- Screen-reader live announcements & Toast -->
     <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>

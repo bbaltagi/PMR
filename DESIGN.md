@@ -201,7 +201,7 @@ L'interface actuelle se définit elle-même, en tête de `css/styles.css`, comme
 
 La carte et la liste portent le même contenu. Sur grand écran elles sont côte à côte ; sous 900 px, une pastille sombre bascule de l'une à l'autre. Le reste se tient en retrait : en-tête compact, contrôles groupés, profondeur discrète, mouvements courts qui signalent un état.
 
-Ce document décrit le système visuel en place au 27 décembre 2026, retenu comme base de raffinement (issue #70).
+Ce document décrit le système visuel en place au 28 décembre 2026, retenu comme base de raffinement (issue #70).
 
 **Key Characteristics:**
 - Un bleu d'action, un turquoise de qualification, des neutres ardoise.
@@ -267,11 +267,11 @@ Une palette claire, à dominante neutre, où chaque teinte vive porte un sens. L
 
 Coque pleine hauteur (`100dvh`) en deux zones : une barre latérale de 420px (en-tête, rayon et filtres, message, compteur, liste) et la carte, qui prend le reste.
 
-Sous 900 px, les zones s'empilent. La vue « Carte » garde l'en-tête et les contrôles au-dessus de la carte ; la vue « Liste » masque la carte. La pastille Carte / Liste flotte en bas, et les listes, messages, zooms et crédits réservent sa place. La légende et l'aide au clic droit disparaissent.
+Sous 900 px, les zones s'empilent. La vue « Carte » garde l'en-tête et les contrôles au-dessus de la carte ; la vue « Liste » masque la carte. La pastille Carte / Liste flotte en bas, et les listes, messages, zooms et crédits réservent sa place. Les boutons de fond de carte et de recherche laissent libre la colonne du zoom, même avec un texte agrandi. La légende et l'aide au clic droit disparaissent.
 
 Le rythme est serré, avec des pas de 6, 8, 10, 12 et 14px, et une marge latérale de 18px (14px sous 900 px). Ces valeurs sont observées dans la feuille de style, sans variable CSS.
 
-Les grilles de caractéristiques et d'itinéraires ont deux colonnes au plus, puis une quand le texte grandit. Des requêtes de conteneur dégagent les contrôles d'une carte trop basse. Une fenêtre trop courte fait défiler toute la page. Les zones sûres (`env(safe-area-inset-*)`) sont respectées en haut et en bas. Sous 900 px, les boutons, filtres, liens d'itinéraire et suggestions montent à 44px.
+Les grilles de caractéristiques et d'itinéraires ont deux colonnes au plus, puis une quand le texte grandit. Des requêtes de conteneur dégagent les contrôles d'une carte trop basse. Une fenêtre trop courte fait défiler toute la page. Les zones sûres (`env(safe-area-inset-*)`) sont respectées en haut et en bas. Sous 900 px et sur écran tactile de toute largeur (`pointer: coarse`), les boutons, filtres, liens d'itinéraire, suggestions, liens d'évitement et repères offrent une cible d'au moins 44px.
 
 ## Elevation & Depth
 
@@ -294,7 +294,7 @@ L'ordre d'empilement suit les variables `--z-*`.
 
 Tout est arrondi, à des degrés qui disent la nature de l'objet : 6px (badges, segments), 8px (boutons), 12px (cartes, champ, messages, fiche, bouton principal), 16px (fenêtre d'information), pastille (filtres, distance, contrôles flottants, toast), cercle (boussole, fermeture, position). Le bloc d'identité a ses propres rayons (11px, 9px sous 900 px).
 
-La forme signature est le repère de place : une goutte de 34px, pivotée de 45 degrés, bordée de blanc, portant le fauteuil, avec une pastille encre pour le nombre de places. La position est un disque à halo pulsé. Le rayon de recherche est un cercle en tirets ; les emprises sont des polygones teintés comme leur repère. Les icônes sont des SVG en ligne, au trait arrondi ou pleins.
+La forme signature est le repère de place : une goutte de 34px, pivotée de 45 degrés, bordée de blanc, portant le fauteuil, avec une pastille encre pour le nombre de places. La place élargie se reconnaît sans la couleur : un cartouche droit, plus large que haut (38 × 29px), à double liseré blanc et courte pointe ; la légende reprend les deux formes. La position GPS est un disque, le point choisi à la main un losange, tous deux à halo pulsé. Sur les écrans tactiles, la zone de 44px d'un repère dépasse son dessin sans déplacer sa pointe. Le rayon de recherche est un cercle en tirets ; les emprises sont des polygones teintés comme leur repère. Les icônes sont des SVG en ligne, au trait arrondi ou pleins.
 
 ## Components
 
@@ -321,7 +321,7 @@ Champ de recherche à loupe, bordure contrôle, coins 12px ; la bordure passe au
 La pastille Carte / Liste (mobile) est encre ; le segment actif devient blanc. Son focus est blanc.
 
 ### Feedback
-Messages en bandeau (information, avertissement, erreur), toast encre en bas, état vide centré avec icône, squelettes scintillants pendant le chargement.
+Messages en bandeau (information, avertissement, erreur), « Aucune adresse trouvée » sous le champ pendant la frappe, toast encre en bas, état vide centré avec icône, squelettes scintillants pendant le chargement.
 
 ### Focus
 Anneau de 3px bleu, décalé de 2px ; tracé à l'intérieur de la carte. En couleurs forcées, anneau et états actifs passent aux couleurs du système. Le mouvement réduit coupe animations et transitions.
@@ -333,7 +333,7 @@ Ces règles décrivent le système en place.
 ### Do:
 - **Do** garder le texte à au moins 4,5:1 et les bordures de contrôles à au moins 3:1.
 - **Do** écrire les tailles de texte en `rem`, à partir de `0.8rem`.
-- **Do** donner au moins 44 × 44px aux cibles tactiles sous 900 px.
+- **Do** donner au moins 44 × 44px aux cibles tactiles sous 900 px et avec un pointeur grossier.
 - **Do** doubler la couleur d'un libellé ou d'une forme : badge écrit, aiguille pleine au nord et creuse au sud.
 - **Do** définir couleurs, ombres et empilement dans `:root` et réutiliser la variable qui a déjà le rôle.
 - **Do** prévoir le mouvement réduit et les couleurs forcées pour tout nouvel état.
