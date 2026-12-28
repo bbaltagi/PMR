@@ -48,6 +48,7 @@ const LAYERS = [
   'map-setup',
   'popup-fit',
   'popup-keyboard',
+  'copy-buttons',
   'spot-markers',
   'spot-outlines',
   'search-origin',

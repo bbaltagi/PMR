@@ -61,7 +61,7 @@ Un service civique indépendant, consacré aux places GIG/GIC de Paris. Il inter
 - Interface en français.
 - Les choix visuels (palette, typographie, composants) ne sont pas arrêtés ici.
 
-**État au 27 décembre 2026 :** le site cite ses sources de données mais n'affiche pas encore de mention d'indépendance. Son texte reste à approuver.
+La fenêtre « À propos » porte la mention approuvée : « PMR Paris est un service civique indépendant, non affilié à la Ville de Paris. »
 
 ## Evidence on Hand
 

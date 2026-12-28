@@ -18,6 +18,7 @@ const STREET_TYPE_EXPANSIONS = {
   RTE: 'Route',
   CHE: 'Chemin',
   QUAI: 'Quai',
+  QU: 'Quai',
   RUE: 'Rue',
   CITE: 'Cité',
   COUR: 'Cour',
@@ -50,6 +51,15 @@ const LOWERCASE_PARTICLES = new Set([
   'd',
   'l',
 ]);
+
+// What may follow a street number: "bis", "b", "17-19", "10 bis". Anything else is a note.
+const NUMBER_COMPLEMENT = /^(?:bis|ter|quater|bi|[a-z]|\d+(?:[-/]\d+)*(?: ?(?:bis|ter))?)$/i;
+
+const LAYOUT_LABELS = {
+  Lincoln: 'Encoche sur trottoir (Lincoln)',
+  'Demi lincoln': 'Demi-encoche sur trottoir (Lincoln)',
+  'Faux lincoln': 'Fausse encoche (faux Lincoln)',
+};
 
 /**
  * Removes the space left after an apostrophe, as in "Rue d' Anjou".
@@ -130,18 +140,41 @@ function formatArrondissement(num) {
 }
 
 /**
+ * The City writes a complement of the street number, or a note about the spot, in the same field,
+ * the note sometimes behind asterisks.
+ */
+function readNumberComplement(compnumvoie) {
+  const text = String(compnumvoie ?? '').replace(/^[\s*]+/, '').trim();
+  if (NUMBER_COMPLEMENT.test(text)) return { complement: text.toLowerCase(), note: null };
+  return { complement: null, note: text ? text.charAt(0).toUpperCase() + text.slice(1) : null };
+}
+
+/**
  * Builds the street line of an address, e.g. "12 b Rue d'Anjou" or "Face au 3 Rue de Rivoli".
  */
-function formatAddressLine({ typevoie, nomvoie, numvoie, compnumvoie, locnum }) {
+function formatAddressLine({ typevoie, nomvoie, numvoie, locnum }, complement) {
   const streetType = formatStreetType(typevoie);
   const streetName = formatStreetName(nomvoie, !streetType);
   // The apostrophe may end the type ("RUE D'") and the name follow it ("ANJOU").
   const street = joinApostrophes([streetType, streetName].filter(Boolean).join(' '));
   if (!numvoie) return street || 'Voie publique';
 
-  const number = compnumvoie ? `${numvoie} ${compnumvoie.toLowerCase()}` : numvoie;
+  const number = complement ? `${numvoie} ${complement}` : numvoie;
   const isFacing = locnum?.toLowerCase().includes('vis'); // "vis-à-vis"
   return `${isFacing ? 'Face au ' : ''}${number} ${street}`.trim();
+}
+
+/**
+ * Spells out the codes of the City for faulty signage: SH is the road marking, SV the sign.
+ */
+function describeSignage(confsign) {
+  if (!confsign) return 'Non renseignée';
+  if (!/non-conforme/i.test(confsign)) return confsign;
+  const hasMarking = /\bSH\b/.test(confsign);
+  const hasSign = /\bSV\b/.test(confsign);
+  if (hasMarking && hasSign) return 'Marquage au sol et panneau non conformes';
+  if (hasMarking) return 'Marquage au sol non conforme';
+  return hasSign ? 'Panneau non conforme' : confsign;
 }
 
 /**
@@ -172,7 +205,8 @@ export function normalizeSpot(record, origin, index) {
   if (typeof lat !== 'number' || typeof lon !== 'number') return null;
 
   const arrondissement = parseArrondissement(record.arrond);
-  const addressLine = formatAddressLine(record);
+  const { complement, note } = readNumberComplement(record.compnumvoie);
+  const addressLine = formatAddressLine(record, complement);
 
   return {
     // A string, as the page reads it back from the card of the spot.
@@ -181,6 +215,7 @@ export function normalizeSpot(record, origin, index) {
     lon,
     distanceMeters: haversineMeters(origin, { lat, lon }),
     addressLine,
+    addressNote: note,
     arrondissementLabel: formatArrondissement(arrondissement),
     arrondissement: record.arrond,
     fullAddress: `${addressLine}, ${formatPostalCode(arrondissement)} Paris`,
@@ -188,11 +223,11 @@ export function normalizeSpot(record, origin, index) {
     regpar: record.regpar || 'GIG/GIC Standard',
     isWide: isWideSpot(record.regpar),
     typsta: record.typsta || 'Non précisé',
-    locsta: record.locsta || 'Voie publique',
+    locsta: LAYOUT_LABELS[record.locsta] ?? (record.locsta || 'Voie publique'),
     // Open Data Paris names spot length and width in meters `lon` and `lar` (not longitude).
     lengthM: toPositiveNumberOrNull(record.lon),
     widthM: toPositiveNumberOrNull(record.lar),
-    confsign: record.confsign || 'Non renseignée',
+    confsign: describeSignage(record.confsign),
     isCompliant: record.confsign === 'Conforme',
     signhor: record.signhor || null,
     signvert: record.signvert || null,

@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { describeResults, pickSpotToFocus } from '../js/results.js';
+import { describeResults, pickSpotToFocus, describeControls } from '../js/results.js';
 
 const search = (overrides = {}) => ({
   visible: [{ places: 2 }, { places: 1 }],
@@ -133,5 +133,12 @@ describe('pickSpotToFocus', () => {
 
   test('picks none when the list is empty', () => {
     assert.equal(pickSpotToFocus(new Set(), [], false), null);
+  });
+});
+
+describe('describeControls', () => {
+  test('sums up the radius and the filter of the search', () => {
+    assert.equal(describeControls({ radiusMeters: 500, filterLabel: 'Toutes' }), 'Rayon 500 m · Toutes');
+    assert.equal(describeControls({ radiusMeters: 1000, filterLabel: 'Élargies' }), 'Rayon 1 km · Élargies');
   });
 });

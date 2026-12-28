@@ -41,6 +41,7 @@ class PmrMapController {
    */
   constructor(containerId, options) {
     const { controls, onSelectSpot, onMapMovedAway, onMapClickSearch, onFocusLost } = options;
+    this.onCopyAddress = options.onCopyAddress;
     this.controls = controls;
     this.onFocusLost = onFocusLost;
     this.onSelectSpot = onSelectSpot;
@@ -78,6 +79,7 @@ class PmrMapController {
       onPopupOpen: (spotId) => this.followOpenedPopup(spotId),
       onPopupClose: (spotId) => this.followClosedPopup(spotId),
       onPopupContent: (popup) => this.preparePopup(popup),
+      onCopyAddress: this.onCopyAddress,
     });
     this.selectedSpotId = null;
     this.lastOrigin = null;

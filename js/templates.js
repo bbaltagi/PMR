@@ -51,8 +51,9 @@ function badgeHtml(modifier, label) {
   return `<span class="badge badge--${modifier}">${escapeHtml(label)}</span>`;
 }
 
+/** Only several places stand out: one is the usual case. */
 function placesBadge(spot) {
-  return badgeHtml('places', formatPlaces(spot.places));
+  return badgeHtml(spot.places > 1 ? 'places' : 'meta', formatPlaces(spot.places));
 }
 
 function widthBadge(spot, wideLabel) {
@@ -71,11 +72,23 @@ function specHtml(label, value) {
     </div>`;
 }
 
+function copyButtonHtml(spot) {
+  return `<button type="button" class="nav-btn nav-btn--copy" data-copy-address="${escapeHtml(spot.fullAddress)}">
+          Copier l’adresse
+        </button>`;
+}
+
+function addressNoteHtml(spot) {
+  return spot.addressNote
+    ? `<p class="spot-note">Précision de la Ville : ${escapeHtml(spot.addressNote)}</p>`
+    : '';
+}
+
 function spotDetailsHtml(spot) {
   const signage = [spot.signhor, spot.signvert].filter(Boolean).join(' · ');
-  const address = escapeHtml(spot.fullAddress);
   return `
     <div class="spot-card-details">
+      ${addressNoteHtml(spot)}
       <div class="spot-specs-grid">
         ${specHtml('Implantation', spot.locsta)}
         ${specHtml('Dimensions', formatDimensions(spot) ?? 'Non renseignées')}
@@ -91,10 +104,9 @@ function spotDetailsHtml(spot) {
           apple: 'Apple Plans',
           osm: 'OpenStreetMap',
         })}
-        <button type="button" class="nav-btn nav-btn--copy" data-copy-address="${address}">
-          Copier l’adresse (${address})
-        </button>
+        ${copyButtonHtml(spot)}
       </div>
+      <p class="nav-actions-note">Disponibilité en temps réel non publiée par la Ville.</p>
     </div>`;
 }
 
@@ -107,8 +119,9 @@ function spotTraits(spot) {
 }
 
 /** What someone tabbing from spot to spot needs to choose, in the name of its button. */
-function spotTriggerLabel(spot) {
-  return `${spot.addressLine}, à ${formatDistance(spot.distanceMeters)}, ${spotTraits(spot)}`;
+function spotTriggerLabel(spot, isClosest) {
+  const rank = isClosest ? 'La plus proche : ' : '';
+  return `${rank}${spot.addressLine}, à ${formatDistance(spot.distanceMeters)}, ${spotTraits(spot)}`;
 }
 
 /** Plain text, not HTML: the name of the marker of a spot, also shown on hover. */
@@ -116,9 +129,10 @@ export function spotMarkerTitle(spot) {
   return `${spot.addressLine} (${spotTraits(spot)})`;
 }
 
-export function spotCardHtml(spot, isSelected) {
+/** `isClosest` singles out the spot at the head of the list, sorted by distance. */
+export function spotCardHtml(spot, isSelected, isClosest = false) {
   return `
-    <li class="spot-card ${isSelected ? 'is-selected' : ''}" data-spot-id="${escapeHtml(spot.id)}">
+    <li class="spot-card ${isSelected ? 'is-selected' : ''} ${isClosest ? 'spot-card--closest' : ''}" data-spot-id="${escapeHtml(spot.id)}">
       <div class="spot-card-top">
         <div class="spot-address-block">
           <h2 class="spot-address">${escapeHtml(spot.addressLine)}</h2>
@@ -131,6 +145,7 @@ export function spotCardHtml(spot, isSelected) {
       </div>
 
       <div class="spot-badges">
+        ${isClosest ? badgeHtml('closest', 'La plus proche') : ''}
         ${placesBadge(spot)}
         ${widthBadge(spot, 'Place élargie')}
         ${badgeHtml('meta', spot.typsta)}
@@ -140,7 +155,7 @@ export function spotCardHtml(spot, isSelected) {
         type="button"
         class="spot-card-trigger"
         aria-expanded="${isSelected}"
-        aria-label="${escapeHtml(spotTriggerLabel(spot))}"
+        aria-label="${escapeHtml(spotTriggerLabel(spot, isClosest))}"
       ></button>
       ${spotDetailsHtml(spot)}
     </li>`;
@@ -150,18 +165,21 @@ export function spotPopupHtml(spot) {
   const meta = [spot.typsta, spot.locsta, formatDimensions(spot)].filter(Boolean).join(' · ');
   const distance = escapeHtml(formatDistance(spot.distanceMeters));
   const walkTime = escapeHtml(formatWalkTime(spot.distanceMeters));
+  const signage = signageBadge(spot, 'Signalisation conforme');
   return `
     <div class="popup-card">
       <div class="popup-header">
         <h2 class="popup-title">${escapeHtml(spot.addressLine)}</h2>
-        <p class="popup-subtitle">${escapeHtml(spot.arrondissementLabel)} · <strong>${distance}</strong> (${walkTime})</p>
+        ${spot.isCompliant ? '' : signage}
+        <p class="popup-subtitle"><strong>${distance}</strong> (${walkTime}) · ${escapeHtml(spot.arrondissementLabel)}</p>
       </div>
       <div class="popup-badges">
         ${placesBadge(spot)}
         ${widthBadge(spot, 'Élargie')}
-        ${signageBadge(spot, 'Signalisation conforme')}
+        ${spot.isCompliant ? signage : ''}
       </div>
       <p class="popup-meta">${escapeHtml(meta)}</p>
+      ${addressNoteHtml(spot)}
       <div class="popup-actions">
         ${navigationLinksHtml(spot, {
           waze: 'Waze',
@@ -170,6 +188,7 @@ export function spotPopupHtml(spot) {
           osm: 'OpenStreetMap',
         })}
       </div>
+      ${copyButtonHtml(spot)}
     </div>`;
 }
 

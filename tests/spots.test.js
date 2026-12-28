@@ -118,6 +118,67 @@ describe('normalizeSpot', () => {
   });
 });
 
+describe('the raw wording of the City', () => {
+  const read = (extra) => normalizeSpot({ geo_point_2d: { lat: 48.87, lon: 2.32 }, ...extra }, HOTEL_DE_VILLE, 0);
+  const street = { typevoie: 'RUE', nomvoie: 'CLER', numvoie: 12 };
+
+  test('spells out the abbreviated quay', () => {
+    assert.equal(read({ typevoie: 'QU', nomvoie: 'DE LA RAPEE' }).addressLine, 'Quai de la Rapee');
+  });
+
+  for (const [compnumvoie, number] of [
+    ['B', '12 b'],
+    ['BIS', '12 bis'],
+    ['Ter', '12 ter'],
+    ['*** BIS', '12 bis'],
+    ['17-19', '12 17-19'],
+    ['10 BIS', '12 10 bis'],
+  ]) {
+    test(`keeps the complement "${compnumvoie}" in the street number`, () => {
+      const spot = read({ ...street, compnumvoie });
+      assert.equal(spot.addressLine, `${number} Rue Cler`);
+      assert.equal(spot.addressNote, null);
+    });
+  }
+
+  for (const [compnumvoie, note] of [
+    ['***travaux du 07/04/2026 au 30/06/2027', 'Travaux du 07/04/2026 au 30/06/2027'],
+    ['*** angle rue Balzac', 'Angle rue Balzac'],
+    ['proche du 20', 'Proche du 20'],
+  ]) {
+    test(`keeps the note "${compnumvoie}" out of the address`, () => {
+      const spot = read({ ...street, compnumvoie });
+      assert.equal(spot.addressLine, '12 Rue Cler');
+      assert.equal(spot.fullAddress, '12 Rue Cler, 75000 Paris');
+      assert.equal(spot.addressNote, note);
+    });
+  }
+
+  for (const [confsign, label] of [
+    ['SH Non-conforme', 'Marquage au sol non conforme'],
+    ['SV Non-conforme', 'Panneau non conforme'],
+    ['SH et SV Non-conformes', 'Marquage au sol et panneau non conformes'],
+    ['Non conforme', 'Non conforme'],
+  ]) {
+    test(`words the signage "${confsign}" as "${label}"`, () => {
+      const spot = read({ confsign });
+      assert.equal(spot.confsign, label);
+      assert.equal(spot.isCompliant, false);
+    });
+  }
+
+  for (const [locsta, label] of [
+    ['Lincoln', 'Encoche sur trottoir (Lincoln)'],
+    ['Demi lincoln', 'Demi-encoche sur trottoir (Lincoln)'],
+    ['Faux lincoln', 'Fausse encoche (faux Lincoln)'],
+    ['Chaussée', 'Chaussée'],
+  ]) {
+    test(`words the layout "${locsta}" as "${label}"`, () => {
+      assert.equal(read({ locsta }).locsta, label);
+    });
+  }
+});
+
 describe('parseSpots', () => {
   const at = { geo_point_2d: { lat: 48.87, lon: 2.32 } };
 

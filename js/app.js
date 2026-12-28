@@ -169,6 +169,15 @@ function connectSkipLinks() {
   });
 }
 
+/** On a phone, the radius and filters fold to leave their room to the map. */
+function connectControlsToggle() {
+  const toggle = document.getElementById('btn-controls');
+  toggle.addEventListener('click', () => {
+    const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', String(!isExpanded));
+  });
+}
+
 function setInfoModalOpen(isOpen) {
   // Not showModal(): the page itself makes the rest inert and handles Escape and Tab.
   infoModal.open = isOpen;
@@ -188,6 +197,7 @@ function connectControls() {
   onEachClick('.tile-btn', ({ tileStyle }) => setTileStyle(tileStyle));
   onEachClick('.mobile-toggle-btn', ({ mobileViewBtn }) => setMobileView(mobileViewBtn));
   connectSkipLinks();
+  connectControlsToggle();
 
   btnOpenInfo.addEventListener('click', () => setInfoModalOpen(true));
   btnCloseInfo.addEventListener('click', () => setInfoModalOpen(false));

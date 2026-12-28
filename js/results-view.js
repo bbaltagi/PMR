@@ -5,7 +5,7 @@
 
 import { describeRemaining } from './messages.js';
 import { prefersReducedMotion } from './motion.js';
-import { LOADING_LIST_BUTTON } from './results.js';
+import { LOADING_LIST_BUTTON, describeControls } from './results.js';
 import {
   announce,
   focusFirst,
@@ -35,6 +35,8 @@ const mobileListCount = document.getElementById('mobile-list-count');
 const mobileListButton = mobileListCount.closest('button');
 const srLive = document.getElementById('sr-live');
 const toastEl = document.getElementById('toast');
+const btnControls = document.getElementById('btn-controls');
+const controlsSummary = document.getElementById('controls-summary');
 
 export function notify(text) {
   showToast(toastEl, text);
@@ -42,14 +44,14 @@ export function notify(text) {
 
 /**
  * Where the focus goes when a search takes away the button that had it: the summary of the
- * results, or the chosen radius when the style sheet hides them (map view on a phone).
+ * results, else the chosen radius, else the button that unfolds it on a phone.
  */
 function focusResults() {
   focusFirst(resultsTargets());
 }
 
 function resultsTargets() {
-  return [resultsCountEl, document.querySelector('.radius-btn[aria-pressed="true"]')];
+  return [resultsCountEl, document.querySelector('.radius-btn[aria-pressed="true"]'), btnControls];
 }
 
 /** For a marker that leaves the map with the focus: the map, unless it is not on screen. */
@@ -128,7 +130,7 @@ export function showNextPage(spotId, render) {
   }
 }
 
-async function copyAddress(address) {
+export async function copyAddress(address) {
   try {
     await navigator.clipboard.writeText(address);
     notify('Adresse copiée dans le presse-papiers');
@@ -153,6 +155,18 @@ function findCard(spotId) {
 export function scrollToSpot(spotId) {
   const card = findCard(spotId);
   card?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+}
+
+/** Folds the radius and filters of a phone; wider screens always show them. */
+export function foldControls() {
+  btnControls.setAttribute('aria-expanded', 'false');
+}
+
+/** Keeps the folded radius and filters of a phone readable. */
+export function showControlsSummary(radiusMeters) {
+  const chip = document.querySelector('.filter-chip[aria-pressed="true"]');
+  const filterLabel = chip.textContent.trim();
+  controlsSummary.textContent = describeControls({ radiusMeters, filterLabel });
 }
 
 /**

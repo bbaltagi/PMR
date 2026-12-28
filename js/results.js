@@ -14,6 +14,11 @@ export const LOADING_LIST_BUTTON = {
   listLabel: 'Liste (recherche en cours)', // the ellipsis alone is read badly, or not at all
 };
 
+/** The radius and filter in use, shown on the button that unfolds them on a phone. */
+export function describeControls({ radiusMeters, filterLabel }) {
+  return `Rayon ${formatRadius(radiusMeters)} · ${filterLabel}`;
+}
+
 /**
  * How many records of the search are still to be asked for.
  */

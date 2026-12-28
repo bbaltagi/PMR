@@ -192,52 +192,78 @@
 
         <!-- Radius & Filters -->
         <section class="controls-section" aria-label="Rayon et filtres">
-          <div class="control-group">
-            <span class="control-label">Rayon</span>
-            <div class="radius-segmented" role="group" aria-label="Rayon de recherche">
-              <button type="button" class="radius-btn" data-radius="250" aria-pressed="false">
-                250 m
+          <button
+            type="button"
+            id="btn-controls"
+            class="controls-toggle"
+            aria-expanded="false"
+            aria-controls="controls-panel"
+          >
+            <span id="controls-summary">Rayon 500 m · Toutes</span>
+            <svg
+              class="controls-chevron"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+
+          <div id="controls-panel" class="controls-panel">
+            <div class="control-group">
+              <span class="control-label">Rayon</span>
+              <div class="radius-segmented" role="group" aria-label="Rayon de recherche">
+                <button type="button" class="radius-btn" data-radius="250" aria-pressed="false">
+                  250 m
+                </button>
+                <button
+                  type="button"
+                  class="radius-btn is-active"
+                  data-radius="500"
+                  aria-pressed="true"
+                >
+                  500 m
+                </button>
+                <button type="button" class="radius-btn" data-radius="1000" aria-pressed="false">
+                  1 km
+                </button>
+                <button type="button" class="radius-btn" data-radius="2000" aria-pressed="false">
+                  2 km
+                </button>
+              </div>
+            </div>
+
+            <div class="filter-chips" role="group" aria-label="Filtrer les places PMR">
+              <button
+                type="button"
+                class="filter-chip is-active"
+                data-filter="all"
+                aria-pressed="true"
+              >
+                Toutes
               </button>
               <button
                 type="button"
-                class="radius-btn is-active"
-                data-radius="500"
-                aria-pressed="true"
+                class="filter-chip chip-wide"
+                data-filter="wide"
+                aria-pressed="false"
               >
-                500 m
+                Élargies
               </button>
-              <button type="button" class="radius-btn" data-radius="1000" aria-pressed="false">
-                1 km
+              <button type="button" class="filter-chip" data-filter="multi" aria-pressed="false">
+                2+ places
               </button>
-              <button type="button" class="radius-btn" data-radius="2000" aria-pressed="false">
-                2 km
+              <button type="button" class="filter-chip" data-filter="compliant" aria-pressed="false">
+                Conformes
               </button>
             </div>
-          </div>
-
-          <div class="filter-chips" role="group" aria-label="Filtrer les places PMR">
-            <button
-              type="button"
-              class="filter-chip is-active"
-              data-filter="all"
-              aria-pressed="true"
-            >
-              Toutes
-            </button>
-            <button
-              type="button"
-              class="filter-chip chip-wide"
-              data-filter="wide"
-              aria-pressed="false"
-            >
-              Élargies
-            </button>
-            <button type="button" class="filter-chip" data-filter="multi" aria-pressed="false">
-              2+ places
-            </button>
-            <button type="button" class="filter-chip" data-filter="compliant" aria-pressed="false">
-              Conformes
-            </button>
           </div>
         </section>
 
@@ -249,7 +275,9 @@
         <!-- Results Summary Bar -->
         <div class="results-bar">
           <span id="results-count" class="results-count" tabindex="-1">Chargement…</span>
-          <span id="search-origin-pill" class="search-origin-pill"></span>
+          <span class="search-origin">
+            Origine : <span id="search-origin-pill" class="search-origin-pill"></span>
+          </span>
         </div>
 
         <!-- Scrollable List of Closest PMR Spots -->
@@ -443,9 +471,13 @@
             d’eux ou autour d’une destination à Paris.
           </p>
 
+          <p>
+            PMR Paris est un service civique indépendant, non affilié à la Ville de Paris.
+          </p>
+
           <h3>Source des données (en direct)</h3>
           <p>
-            Les emplacements sont interrogés en temps réel depuis le jeu de données officiel de la
+            Les emplacements sont interrogés en direct depuis le jeu de données officiel de la
             Ville de Paris :
             <a
               href="https://opendata.paris.fr/explore/datasets/stationnement-sur-voie-publique-emprises/"
@@ -471,8 +503,8 @@
               OpenStreetMap aux coordonnées précises de l’emplacement.
             </li>
             <li>
-              <strong>Places élargies</strong> distinguées en vert turquoise pour repérer plus
-              facilement les emplacements offrant un dégagement latéral élargi.
+              <strong>Places élargies</strong>, au dégagement latéral plus large : repère en vert
+              turquoise, en forme de cartouche rectangulaire à double bordure.
             </li>
           </ul>
 

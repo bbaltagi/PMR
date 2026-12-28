@@ -148,6 +148,17 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
 button,
 input,
 select {
@@ -490,6 +501,43 @@ button {
   flex-shrink: 0;
 }
 
+.controls-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Folds the panel above on a phone: shown there only. */
+.controls-toggle {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.controls-toggle:hover {
+  border-color: var(--color-primary);
+}
+
+.controls-chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform var(--transition-fast);
+}
+
+.controls-toggle[aria-expanded='true'] .controls-chevron {
+  transform: rotate(180deg);
+}
+
 .control-group {
   display: flex;
   flex-wrap: wrap;
@@ -660,10 +708,20 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-.search-origin-pill {
+.search-origin {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
   font-size: 0.8rem;
   color: var(--text-muted);
-  max-width: min(12rem, 100%);
+}
+
+.search-origin-pill {
+  font-weight: 600;
+  color: var(--text-secondary);
+  max-width: 12rem;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -741,8 +799,8 @@ button {
 .spot-address {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 0.96rem;
-  font-weight: 700;
+  font-size: 1.05rem;
+  font-weight: 800;
   color: var(--text-primary);
   line-height: 1.3;
 }
@@ -762,7 +820,7 @@ button {
   display: inline-block;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 0.92rem;
+  font-size: 1.05rem;
   font-variant-numeric: tabular-nums;
   color: var(--color-primary);
   background: var(--color-primary-soft);
@@ -776,6 +834,14 @@ button {
   font-size: 0.8rem;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* The head of the list, the one to take when in a hurry. Its distance is filled; its border is
+   left to the selection. */
+
+.spot-card--closest .spot-distance {
+  background: var(--color-primary);
+  color: var(--text-inverse);
 }
 
 .spot-badges {
@@ -796,9 +862,14 @@ button {
   line-height: 1.3;
 }
 
+.badge--closest {
+  background: var(--color-primary);
+  color: var(--text-inverse);
+}
+
 .badge--places {
-  background: var(--bg-subtle);
-  color: var(--text-primary);
+  background: var(--bg-inverse);
+  color: var(--text-inverse);
 }
 
 .badge--wide {
@@ -807,11 +878,7 @@ button {
   border: 1px solid var(--color-wide-border);
 }
 
-.badge--standard {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-}
-
+.badge--standard,
 .badge--meta {
   background: var(--bg-subtle);
   color: var(--text-secondary);
@@ -868,6 +935,18 @@ button {
 .spot-spec-value {
   font-weight: 600;
   color: var(--text-primary);
+}
+
+.spot-note,
+.nav-actions-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.spot-note {
+  font-weight: 600;
+  color: var(--color-warn-text);
 }
 
 .nav-actions-label {
@@ -1464,7 +1543,9 @@ button {
 
 .popup-card {
   overflow-wrap: anywhere;
-  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 15px 0;
 }
 
 .popup-header {
@@ -1474,13 +1555,14 @@ button {
 .popup-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 0.96rem;
+  font-size: 1.05rem;
   font-weight: 800;
   color: var(--text-primary);
   line-height: 1.3;
 }
 
-.popup-subtitle {
+/* Two classes on the paragraphs of a popup: Leaflet gives them wide margins otherwise. */
+.popup-card .popup-subtitle {
   margin: 2px 0 0;
   font-size: 0.8rem;
   color: var(--text-secondary);
@@ -1490,23 +1572,49 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin: 10px 0;
+  margin: 8px 0;
 }
 
-.popup-meta {
+.popup-card .popup-meta {
   font-size: 0.8rem;
   color: var(--text-secondary);
-  margin: 0 0 11px;
+  margin: 0 0 8px;
   line-height: 1.45;
+}
+
+.popup-card .spot-note {
+  margin: 0 0 8px;
+}
+
+.popup-card .nav-btn--copy {
+  margin-bottom: 10px;
 }
 
 .popup-actions {
   gap: 6px;
+  padding: 6px 0 8px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
 }
 
 .popup-actions .nav-btn {
   min-height: 35px;
   font-size: 0.8rem;
+}
+
+/* The itineraries stay at the bottom of the popup while the rest scrolls. Not on a map too short
+   for them and the address above: they would cover it for good. In em, as they grow with the
+   text. */
+@container (min-height: 18em) {
+  .popup-actions {
+    position: sticky;
+    bottom: 0;
+  }
+
+  /* A control taking the focus scrolls above them. */
+  .leaflet-popup-content {
+    scroll-padding-bottom: 8rem;
+  }
 }
 
 /* ==========================================================================
@@ -1694,8 +1802,16 @@ button {
   }
 
   .controls-section {
-    padding: 10px 14px;
+    padding: 8px 14px;
     gap: 8px;
+  }
+
+  .controls-toggle {
+    display: flex;
+  }
+
+  .controls-toggle[aria-expanded='false'] + .controls-panel {
+    display: none;
   }
 
   /* Ensure list bottom doesn't get hidden under toggle pill */
@@ -1710,9 +1826,14 @@ button {
   }
 
   /* In Map mode on mobile, collapse list & show full map */
-  .app-shell[data-mobile-view='map'] .results-bar,
   .app-shell[data-mobile-view='map'] .spots-list-container {
     display: none;
+  }
+
+  /* Above the map, how many spots and measured from where, in as little height as possible. */
+  .app-shell[data-mobile-view='map'] .results-bar {
+    padding: 4px 14px;
+    row-gap: 0;
   }
 
   .app-shell[data-mobile-view='map'] .map-stage {
@@ -1749,7 +1870,8 @@ button {
   }
 
   .map-legend {
-    display: none;
+    gap: 10px;
+    padding: 3px 10px;
   }
 
   /* The compass and the tile switcher share the first line, and the search button goes under
@@ -1785,9 +1907,20 @@ button {
     }
   }
 
+  /* A pill on one line, a rounded box once a large text wraps it on two. */
   .tile-switcher {
     flex-wrap: wrap;
     justify-content: flex-end;
+    border-radius: 26px;
+  }
+
+  /* Once a large text leaves no room for both side by side, a wrapped row would keep its full
+     width, blank beside the shorter button. In em, so that it follows the text. */
+  @container (max-width: 19em) {
+    .tile-switcher {
+      flex-direction: column;
+      align-items: stretch;
+    }
   }
 
   /* The four filters stay on two rows at 320px, so that the map keeps its height. */
@@ -1881,6 +2014,7 @@ button {
   .tile-btn,
   .radius-btn,
   .filter-chip,
+  .controls-toggle,
   .nav-btn,
   .popup-actions .nav-btn,
   .btn-banner,
@@ -1938,6 +2072,27 @@ button {
   }
 }
 
+/* On a short phone, the subtitle of the page and the air around its controls leave their height
+   to the map and its popup. */
+@media (max-width: 899px) and (max-height: 40em) {
+  .brand-text p {
+    display: none;
+  }
+
+  .sidebar-header {
+    padding-block: calc(8px + env(safe-area-inset-top)) 6px;
+  }
+
+  .brand-row,
+  .locate-row {
+    margin-bottom: 6px;
+  }
+
+  .controls-section {
+    padding-block: 4px;
+  }
+}
+
 /* A window too short for its text, as with a large text on a phone: the page scrolls. */
 @media (max-width: 899px) and (max-height: 30em) {
   html,
@@ -1973,6 +2128,72 @@ button {
   /* Scrolled to, the map reaches the top of the screen. */
   .map-floating-top {
     top: calc(10px + env(safe-area-inset-top));
+  }
+}
+
+/* A phone held sideways: the list beside the map, which gets the whole height. In em, so that a
+   large text goes back to the scrolling page above. */
+@media (min-width: 40em) and (max-width: 899px) and (orientation: landscape) {
+  /* No Carte / Liste pill to keep clear of. */
+  :root {
+    --view-toggle-top: env(safe-area-inset-bottom);
+  }
+
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .app-shell {
+    flex-direction: row;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-shell[data-mobile-view] .sidebar {
+    flex: none;
+    width: max(17rem, 40%);
+    height: 100%;
+    max-height: none;
+    overflow-y: auto;
+    padding-left: env(safe-area-inset-left);
+    border-right: 1px solid var(--border-subtle);
+    border-bottom: none;
+  }
+
+  .app-shell[data-mobile-view] .spots-list-container {
+    display: block;
+    flex: none;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .app-shell[data-mobile-view] .map-stage {
+    display: block;
+    flex: 1;
+    height: 100%;
+  }
+
+  .sidebar-header {
+    padding-top: calc(8px + env(safe-area-inset-top));
+  }
+
+  .brand-row {
+    margin-bottom: 8px;
+  }
+
+  .locate-row {
+    margin-bottom: 8px;
+  }
+
+  .autocomplete-list {
+    max-height: calc(100dvh - 12rem);
+  }
+
+  .mobile-view-toggle {
+    display: none;
   }
 }
 

@@ -2,6 +2,7 @@
  * The markers of the spots on the map: their pin, their place in the stack and their popup.
  */
 
+import { connectCopyButtons } from './copy-buttons.js';
 import { connectKeyboard, keepPopupFocus, labelPopup } from './popup-keyboard.js';
 import { spotMarkerTitle, spotPinHtml, spotPopupHtml } from './templates.js';
 
@@ -38,9 +39,10 @@ export class SpotMarkers {
   /**
    * `layer` is the Leaflet group that holds the markers. `onPopupOpen` and `onPopupClose` receive
    * the id of the spot, however its popup was opened or closed; `onPopupContent` the popup that
-   * is about to be sized.
+   * is about to be sized; `onCopyAddress` the address its copy button asks for.
    */
-  constructor(layer, { onPopupOpen, onPopupClose, onPopupContent }) {
+  constructor(layer, { onPopupOpen, onPopupClose, onPopupContent, onCopyAddress }) {
+    this.onCopyAddress = onCopyAddress;
     this.layer = layer;
     this.onPopupOpen = onPopupOpen;
     this.onPopupClose = onPopupClose;
@@ -94,6 +96,7 @@ export class SpotMarkers {
     // Fired before Leaflet sizes the popup and moves the map to it, however it was opened.
     popup.on('contentupdate', () => {
       labelPopup(popup, marker.options.title);
+      connectCopyButtons(popup.getElement(), this.onCopyAddress);
       this.onPopupContent(popup);
     });
 
