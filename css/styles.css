@@ -702,6 +702,27 @@ button {
   flex-shrink: 0;
 }
 
+/* Lets the count and the origin share the line of the bar, wider than a phone. */
+.results-facts {
+  display: contents;
+}
+
+/* The shortcut to the closest spot: above the map of a phone only, where no list shows it. */
+.btn-closest {
+  display: none;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--color-primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
 .results-count strong {
   color: var(--text-primary);
   font-weight: 700;
@@ -1398,6 +1419,12 @@ button {
   transform: none;
 }
 
+/* The closest spot, ringed at rest: told by a shape, not by a color. */
+.pmr-pin--closest {
+  outline: 3px solid var(--bg-inverse);
+  outline-offset: 2px;
+}
+
 .pmr-pin--selected {
   transform: rotate(-45deg) scale(1.24);
   box-shadow: var(--halo-standard), var(--shadow-pin-selected);
@@ -1780,11 +1807,22 @@ button {
   }
 
   .sidebar-header {
-    padding: calc(12px + env(safe-area-inset-top)) 14px 10px;
+    padding: calc(6px + env(safe-area-inset-top)) 14px 6px;
   }
 
   .brand-row {
-    margin-bottom: 10px;
+    margin-bottom: 4px;
+  }
+
+  /* The GPS button and the folded radius and filters share a line; a large text wraps them. */
+  .locate-row {
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+
+  .btn-locate {
+    flex: 1 0 auto;
+    padding-inline: 10px;
   }
 
   .brand-icon {
@@ -1808,9 +1846,12 @@ button {
 
   .controls-toggle {
     display: flex;
+    flex: 1 0 auto;
+    width: auto;
+    gap: 6px;
   }
 
-  .controls-toggle[aria-expanded='false'] + .controls-panel {
+  .sidebar-header:has(:where(.controls-toggle[aria-expanded='false'])) + .controls-section {
     display: none;
   }
 
@@ -1832,8 +1873,21 @@ button {
 
   /* Above the map, how many spots and measured from where, in as little height as possible. */
   .app-shell[data-mobile-view='map'] .results-bar {
-    padding: 4px 14px;
-    row-gap: 0;
+    padding: 3px 14px;
+    row-gap: 2px;
+    line-height: 1.3;
+  }
+
+  .app-shell[data-mobile-view='map'] .results-facts {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+
+  .app-shell[data-mobile-view='map'] .btn-closest:where(:not([hidden])) {
+    display: block;
+    flex: 1 1 11rem;
   }
 
   .app-shell[data-mobile-view='map'] .map-stage {
@@ -1876,6 +1930,15 @@ button {
 
   /* The compass and the tile switcher share the first line, and the search button goes under
      them: side by side, the three would not fit. */
+
+  /* On a very short map, as with the filters unfolded at 320 by 568, the zoom buttons would
+     reach the compass: pinching still zooms. */
+  @container (max-height: 16em) {
+    .leaflet-control-zoom {
+      visibility: hidden;
+    }
+  }
+
   .map-floating-top {
     top: 10px;
     flex-flow: row wrap;
@@ -2079,15 +2142,6 @@ button {
     display: none;
   }
 
-  .sidebar-header {
-    padding-block: calc(8px + env(safe-area-inset-top)) 6px;
-  }
-
-  .brand-row,
-  .locate-row {
-    margin-bottom: 6px;
-  }
-
   .controls-section {
     padding-block: 4px;
   }
@@ -2176,16 +2230,9 @@ button {
     height: 100%;
   }
 
-  .sidebar-header {
-    padding-top: calc(8px + env(safe-area-inset-top));
-  }
-
-  .brand-row {
-    margin-bottom: 8px;
-  }
-
-  .locate-row {
-    margin-bottom: 8px;
+  /* The list is beside the map: it already shows the closest spot first. */
+  .app-shell[data-mobile-view] .btn-closest {
+    display: none;
   }
 
   .autocomplete-list {

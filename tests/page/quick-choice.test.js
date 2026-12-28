@@ -43,12 +43,59 @@ describe('the radius and filters of a phone', () => {
   });
 });
 
+describe('the header of a phone', () => {
+  test('has the GPS button and the radius and filters on one row', async (t) => {
+    const page = await openPage(t);
+    assert.ok(page.find('.locate-row #btn-locate'));
+    assert.ok(page.find('.locate-row #btn-controls'));
+  });
+});
+
 describe('a popup opened on the map', () => {
   test('folds the radius and filters, to leave its itineraries the height of the map', async (t) => {
     const page = await openWithSpots(t);
     await page.click(TOGGLE);
     page.map.spotMarkers()[0].openPopup();
     assert.equal(page.find(TOGGLE).getAttribute('aria-expanded'), 'false');
+  });
+});
+
+describe('the closest spot on the map', () => {
+  const pinOf = (page, index) => page.map.spotMarkers()[index].getElement().querySelector('.pmr-pin');
+
+  test('is the only pin singled out, above the others, and follows the filter', async (t) => {
+    const page = await openWithSpots(t, [STANDARD, WIDE]);
+    const [first, second] = page.map.spotMarkers();
+    assert.ok(pinOf(page, 0).classList.contains('pmr-pin--closest'));
+    assert.ok(!pinOf(page, 1).classList.contains('pmr-pin--closest'));
+    assert.ok(first.options.zIndexOffset > second.options.zIndexOffset);
+    await page.click('[data-filter="wide"]');
+    assert.ok(second.getElement().querySelector('.pmr-pin--closest'));
+  });
+
+  test('is told in its popup, and only there', async (t) => {
+    const page = await openWithSpots(t, [STANDARD, WIDE]);
+    const badgeOf = (marker) => {
+      marker.openPopup();
+      return marker.getPopup().getElement().querySelector('.badge--closest');
+    };
+    const [first, second] = page.map.spotMarkers();
+    assert.equal(badgeOf(first).textContent, 'La plus proche');
+    assert.equal(badgeOf(second), null);
+  });
+
+  test('is offered by a button that selects it and opens its popup', async (t) => {
+    const page = await openWithSpots(t, [STANDARD, WIDE]);
+    assert.match(page.text('#btn-closest'), /^La plus proche : .*Rivoli B · .+m$/);
+    await page.click('#btn-closest');
+    page.map.endMove();
+    assert.equal(page.map.spotMarkers()[0].isPopupOpen, true);
+    assert.equal(page.find('[data-spot-id="B"]').classList.contains('is-selected'), true);
+  });
+
+  test('is not offered without any spot', async (t) => {
+    const page = await openWithSpots(t, []);
+    assert.equal(page.find('#btn-closest').hidden, true);
   });
 });
 

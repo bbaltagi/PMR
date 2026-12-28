@@ -161,7 +161,7 @@ export function spotCardHtml(spot, isSelected, isClosest = false) {
     </li>`;
 }
 
-export function spotPopupHtml(spot) {
+export function spotPopupHtml(spot, isClosest = false) {
   const meta = [spot.typsta, spot.locsta, formatDimensions(spot)].filter(Boolean).join(' · ');
   const distance = escapeHtml(formatDistance(spot.distanceMeters));
   const walkTime = escapeHtml(formatWalkTime(spot.distanceMeters));
@@ -174,6 +174,7 @@ export function spotPopupHtml(spot) {
         <p class="popup-subtitle"><strong>${distance}</strong> (${walkTime}) · ${escapeHtml(spot.arrondissementLabel)}</p>
       </div>
       <div class="popup-badges">
+        ${isClosest ? badgeHtml('closest', 'La plus proche') : ''}
         ${placesBadge(spot)}
         ${widthBadge(spot, 'Élargie')}
         ${spot.isCompliant ? signage : ''}
@@ -192,7 +193,7 @@ export function spotPopupHtml(spot) {
     </div>`;
 }
 
-export function spotPinHtml(spot, isSelected) {
+export function spotPinHtml(spot, isSelected, isClosest = false) {
   const wideClass = spot.isWide ? 'pmr-pin--wide' : '';
   const selectedClass = isSelected ? 'pmr-pin--selected' : '';
   const countBadge =
@@ -200,7 +201,8 @@ export function spotPinHtml(spot, isSelected) {
       ? // Hidden: read, it would replace the whole name of the marker, which gives it too.
         `<span class="pmr-pin-count" aria-hidden="true">${escapeHtml(spot.places)}</span>`
       : '';
-  return `<div class="pmr-pin ${wideClass} ${selectedClass}">${WHEELCHAIR_SVG}${countBadge}</div>`;
+  const closestClass = isClosest ? ' pmr-pin--closest' : '';
+  return `<div class="pmr-pin ${wideClass} ${selectedClass}${closestClass}">${WHEELCHAIR_SVG}${countBadge}</div>`;
 }
 
 export function originPinHtml(isGps) {

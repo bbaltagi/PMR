@@ -1,7 +1,12 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { describeResults, pickSpotToFocus, describeControls } from '../js/results.js';
+import {
+  describeClosestShortcut,
+  describeControls,
+  describeResults,
+  pickSpotToFocus,
+} from '../js/results.js';
 
 const search = (overrides = {}) => ({
   visible: [{ places: 2 }, { places: 1 }],
@@ -138,7 +143,14 @@ describe('pickSpotToFocus', () => {
 
 describe('describeControls', () => {
   test('sums up the radius and the filter of the search', () => {
-    assert.equal(describeControls({ radiusMeters: 500, filterLabel: 'Toutes' }), 'Rayon 500 m · Toutes');
-    assert.equal(describeControls({ radiusMeters: 1000, filterLabel: 'Élargies' }), 'Rayon 1 km · Élargies');
+    assert.equal(describeControls({ radiusMeters: 500, filterLabel: 'Toutes' }), '500 m · Toutes');
+    assert.equal(describeControls({ radiusMeters: 1000, filterLabel: 'Élargies' }), '1 km · Élargies');
+  });
+});
+
+describe('describeClosestShortcut', () => {
+  test('names the address and distance of the closest spot', () => {
+    const spot = { addressLine: '4 Rue des Archives', distanceMeters: 157 };
+    assert.equal(describeClosestShortcut(spot), 'La plus proche : 4 Rue des Archives · 157 m');
   });
 });

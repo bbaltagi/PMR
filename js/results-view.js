@@ -5,7 +5,11 @@
 
 import { describeRemaining } from './messages.js';
 import { prefersReducedMotion } from './motion.js';
-import { LOADING_LIST_BUTTON, describeControls } from './results.js';
+import {
+  LOADING_LIST_BUTTON,
+  describeClosestShortcut,
+  describeControls,
+} from './results.js';
 import {
   announce,
   focusFirst,
@@ -30,6 +34,7 @@ const listContainer = spotsListEl.parentElement; // the list and the « load mor
 const mapEl = document.getElementById('map');
 const loadMoreWrap = document.getElementById('load-more-wrap');
 const btnLoadMore = document.getElementById('btn-load-more');
+const btnClosest = document.getElementById('btn-closest');
 const btnSearchArea = document.getElementById('btn-search-area');
 const mobileListCount = document.getElementById('mobile-list-count');
 const mobileListButton = mobileListCount.closest('button');
@@ -91,6 +96,7 @@ export function showLoading(originLabel) {
   resultsCountEl.textContent = 'Recherche des places PMR…';
   searchOriginPill.textContent = originLabel;
   showListButton(LOADING_LIST_BUTTON);
+  showClosest(null);
   // The button is on the map: the focus stays there.
   updateKeepingFocus(
     btnSearchArea,
@@ -172,17 +178,31 @@ export function showControlsSummary(radiusMeters) {
 /**
  * Shows everything around the list. `description` comes from describeResults.
  */
-export function showDescription(description, { originLabel, remaining, isLoadingMore, onAction }) {
+export function showDescription(description, options) {
+  const { originLabel, closest, remaining, isLoadingMore, onAction } = options;
   const { summary, listCount, listLabel, announcement, emptyState } = description;
   showSummary(summary);
   searchOriginPill.textContent = originLabel;
   searchOriginPill.title = originLabel;
   showListButton({ listCount, listLabel });
+  showClosest(closest);
   if (emptyState) {
     updateList(() => renderEmptyState(spotsListEl, emptyState, () => onAction(emptyState.action)));
   }
   showRemaining(remaining, isLoadingMore);
   announce(srLive, announcement);
+}
+
+/** The closest spot of the list, or none: before an answer, or without a spot. */
+function showClosest(spot) {
+  updateKeepingFocus(
+    btnClosest,
+    () => {
+      btnClosest.hidden = !spot;
+      btnClosest.textContent = spot ? describeClosestShortcut(spot) : '';
+    },
+    focusResults
+  );
 }
 
 /** Without a label, the button is named by its visible text. */

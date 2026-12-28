@@ -18,6 +18,7 @@ import {
   searchAround,
   searchParisCenter,
   searchVisibleArea,
+  selectClosestSpot,
   setFilter,
   setRadius,
 } from './search.js';
@@ -190,6 +191,7 @@ function setInfoModalOpen(isOpen) {
 function connectControls() {
   btnLocate.addEventListener('click', locateUser);
   document.getElementById('btn-search-area').addEventListener('click', searchVisibleArea);
+  document.getElementById('btn-closest').addEventListener('click', selectClosestSpot);
   document.getElementById('btn-load-more').addEventListener('click', loadMoreSpots);
 
   onEachClick('.radius-btn', ({ radius }) => setRadius(Number(radius)));

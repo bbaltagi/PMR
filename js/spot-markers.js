@@ -7,24 +7,25 @@ import { connectKeyboard, keepPopupFocus, labelPopup } from './popup-keyboard.js
 import { spotMarkerTitle, spotPinHtml, spotPopupHtml } from './templates.js';
 
 // Stacking order of the markers, from bottom to top.
-export const STACKING = { standard: 100, wide: 250, selected: 700, focused: 750, origin: 800 };
+export const STACKING = { standard: 100, wide: 250, closest: 400, selected: 700, focused: 750, origin: 800 };
 const SPOT_PIN_SIZE_PX = 34; // same size as .pmr-pin
 const POPUP_WIDTH_PX = 290;
 
-function createPinIcon(spot, isSelected) {
+function createPinIcon(spot, { isSelected, isClosest }) {
   return L.divIcon({
     className: 'pmr-pin-wrapper',
-    html: spotPinHtml(spot, isSelected),
+    html: spotPinHtml(spot, isSelected, isClosest),
     iconSize: [SPOT_PIN_SIZE_PX, SPOT_PIN_SIZE_PX],
     iconAnchor: [SPOT_PIN_SIZE_PX / 2, SPOT_PIN_SIZE_PX], // the tip, at the bottom centre
     popupAnchor: [0, -SPOT_PIN_SIZE_PX],
   });
 }
 
-function stackingOrder(spot, { isSelected, isFocused }) {
+function stackingOrder(spot, { isSelected, isFocused, isClosest }) {
   // Above its neighbours, or they would hide its focus ring.
   if (isFocused) return STACKING.focused;
   if (isSelected) return STACKING.selected;
+  if (isClosest) return STACKING.closest;
   return spot.isWide ? STACKING.wide : STACKING.standard;
 }
 
@@ -50,16 +51,23 @@ export class SpotMarkers {
     this.markersById = new Map();
     this.spotsById = new Map();
     this.selectedId = null;
+    this.closestId = null;
   }
 
   /**
-   * Shows the markers of `spots`. The marker of a spot already shown is kept, not made again:
+   * Shows the markers of `spots`, sorted by distance: the first one is singled out. The marker of a spot already shown is kept, not made again:
    * it keeps the focus, and its popup stays open. Returns whether the focus was on one of the
    * markers removed, or in its popup.
    */
   show(spots, selectedSpotId) {
     const losesFocus = this.removeExcept(spots);
     this.selectedId = selectedSpotId;
+    const previousClosestId = this.closestId;
+    this.closestId = spots[0]?.id ?? null;
+    if (previousClosestId !== this.closestId) {
+      this.redraw(previousClosestId);
+      this.redraw(this.closestId);
+    }
     for (const spot of spots) {
       if (!this.markersById.has(spot.id)) this.add(spot, spot.id === selectedSpotId);
     }
@@ -81,14 +89,34 @@ export class SpotMarkers {
     return hadFocus;
   }
 
+  /** Draws the pin and popup of a shown spot again, as it became or stopped being the closest. */
+  redraw(spotId) {
+    const marker = this.markersById.get(spotId);
+    if (!marker) return; // it left the map with its search
+    const spot = this.spotsById.get(spotId);
+    this.drawPin(spot, marker, spotId === this.selectedId);
+    const popup = marker.getPopup();
+    const write = () => marker.setPopupContent(spotPopupHtml(spot, spotId === this.closestId));
+    if (popup.isOpen()) keepPopupFocus(popup, write);
+    else write();
+  }
+
+  drawPin(spot, marker, isSelected) {
+    const isClosest = spot.id === this.closestId;
+    marker.setIcon(createPinIcon(spot, { isSelected, isClosest }));
+    const isFocused = marker.getElement() === document.activeElement;
+    marker.setZIndexOffset(stackingOrder(spot, { isSelected, isFocused, isClosest }));
+  }
+
   add(spot, isSelected) {
+    const isClosest = spot.id === this.closestId;
     const marker = L.marker([spot.lat, spot.lon], {
-      icon: createPinIcon(spot, isSelected),
-      zIndexOffset: stackingOrder(spot, { isSelected }),
+      icon: createPinIcon(spot, { isSelected, isClosest }),
+      zIndexOffset: stackingOrder(spot, { isSelected, isClosest }),
       title: spotMarkerTitle(spot),
     });
 
-    marker.bindPopup(spotPopupHtml(spot), {
+    marker.bindPopup(spotPopupHtml(spot, isClosest), {
       minWidth: POPUP_WIDTH_PX - 1, // Leaflet adds 1px
       maxWidth: POPUP_WIDTH_PX - 1,
     });
@@ -114,7 +142,8 @@ export class SpotMarkers {
     const element = marker.getElement();
     const restack = (isFocused) => {
       const isSelected = spot.id === this.selectedId;
-      marker.setZIndexOffset(stackingOrder(spot, { isSelected, isFocused }));
+      const isClosest = spot.id === this.closestId;
+      marker.setZIndexOffset(stackingOrder(spot, { isSelected, isFocused, isClosest }));
     };
     element.addEventListener('focus', () => restack(true));
     element.addEventListener('blur', () => restack(false));
@@ -138,8 +167,6 @@ export class SpotMarkers {
     const marker = this.markersById.get(spotId);
     if (isSelected) this.selectedId = spotId;
     else if (this.selectedId === spotId) this.selectedId = null;
-    marker.setIcon(createPinIcon(spot, isSelected));
-    const isFocused = marker.getElement() === document.activeElement;
-    marker.setZIndexOffset(stackingOrder(spot, { isSelected, isFocused }));
+    this.drawPin(spot, marker, isSelected);
   }
 }

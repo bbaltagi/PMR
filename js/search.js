@@ -106,6 +106,7 @@ function renderResults() {
   }
   showDescription(description, {
     originLabel: state.origin.label,
+    closest: visible[0] ?? null,
     remaining: countRemaining(state),
     isLoadingMore: state.loadingMore,
     onAction: runAction,
@@ -147,6 +148,15 @@ function selectSpot(spotId, { panToSpot, openPopup }) {
   state.selectedSpotId = spotId;
   showSelection(spotId);
   mapController.selectSpot(spotId, { panToSpot, openPopup });
+}
+
+/** The shortcut of the map view: the spot at the head of the list, with its popup. */
+export function selectClosestSpot() {
+  const [closest] = getFilteredSpots();
+  if (!closest) return;
+  foldControls();
+  selectSpot(closest.id, { panToSpot: true, openPopup: true });
+  scrollToSpot(closest.id);
 }
 
 /** For a list shown again: it could not move to the spot chosen while it was hidden. */

@@ -212,6 +212,11 @@ export function createLeaflet({ withoutRotatePlugin = false } = {}) {
       togglePopup: () => (marker.isPopupOpen ? marker.closePopup() : marker.openPopup()),
       setIcon: (icon) => {
         marker.icon = icon;
+        if (marker.element) marker.element.innerHTML = icon.html; // Leaflet keeps the element
+      },
+      setPopupContent: (html) => {
+        marker.popupHtml = html;
+        if (marker.isPopupOpen) marker.popup.update();
       },
       setZIndexOffset: (offset) => {
         options.zIndexOffset = offset;

@@ -282,7 +282,7 @@ describe('style sheet', () => {
     for (const selector of [".app-shell[data-mobile-view='map'] .results-bar", '.map-legend']) {
       assert.doesNotMatch(declarationsOf(selector, phone), /display: none;/, selector);
     }
-    assert.match(declarationsOf(".controls-toggle[aria-expanded='false'] + .controls-panel", phone), /display: none;/);
+    assert.match(declarationsOf(".sidebar-header:has(:where(.controls-toggle[aria-expanded='false'])) + .controls-section", phone), /display: none;/);
   });
 
   test('a phone held sideways shows the list beside a map of its full height', () => {
@@ -291,6 +291,21 @@ describe('style sheet', () => {
     assert.match(declarationsOf('.app-shell[data-mobile-view] .map-stage', sideways), /height: 100%;/);
     assert.match(declarationsOf('.app-shell[data-mobile-view] .spots-list-container', sideways), /display: block;/);
     assert.match(declarationsOf('.mobile-view-toggle', sideways), /display: none;/);
+  });
+
+  test('the GPS button and the folded controls of a phone share a row that may wrap', () => {
+    assert.match(declarationsOf('.locate-row', blockOf('@media (max-width: 899px)')), /flex-wrap: wrap;/);
+  });
+
+  test('the closest spot is offered on the map view of a phone only, at a touch size', () => {
+    assert.match(declarationsOf('.btn-closest'), /display: none;/);
+    assert.match(declarationsOf('.btn-closest'), /min-height: 44px;/);
+    const sideways = blockOf('@media (min-width: 40em) and (max-width: 899px) and (orientation: landscape)');
+    assert.match(declarationsOf('.app-shell[data-mobile-view] .btn-closest', sideways), /display: none;/);
+  });
+
+  test('a very short map drops its zoom buttons before they reach the compass', () => {
+    assert.match(declarationsOf('.leaflet-control-zoom', blockOf('@container (max-height: 16em)')), /visibility: hidden;/);
   });
 
   test('only what tells spots apart is colored among the badges', () => {
