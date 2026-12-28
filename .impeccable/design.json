@@ -1,0 +1,897 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-27T22:39:39.164Z",
+  "title": "Design System: PMR Paris",
+  "extensions": {
+    "colorMeta": {
+      "bleu-mobilite": {
+        "role": "primary",
+        "displayName": "Bleu mobilite",
+        "canonical": "rgb(12 84 184)",
+        "tonalRamp": [
+          "oklch(15% 0.094 259.0)",
+          "oklch(26% 0.129 259.0)",
+          "oklch(37% 0.163 259.0)",
+          "oklch(48% 0.172 259.0)",
+          "oklch(60% 0.172 259.0)",
+          "oklch(72% 0.146 259.0)",
+          "oklch(84% 0.103 259.0)",
+          "oklch(95% 0.051 259.0)"
+        ]
+      },
+      "bleu-mobilite-survol": {
+        "role": "primary",
+        "displayName": "Bleu mobilite survol",
+        "canonical": "hsl(214deg 88% 31%)",
+        "tonalRamp": [
+          "oklch(15% 0.078 258.0)",
+          "oklch(26% 0.107 258.0)",
+          "oklch(37% 0.135 258.0)",
+          "oklch(48% 0.142 258.0)",
+          "oklch(60% 0.142 258.0)",
+          "oklch(72% 0.121 258.0)",
+          "oklch(84% 0.085 258.0)",
+          "oklch(95% 0.043 258.0)"
+        ]
+      },
+      "bleu-mobilite-voile": {
+        "role": "primary",
+        "displayName": "Bleu mobilite voile",
+        "canonical": "hsl(214deg 88% 95%)",
+        "tonalRamp": [
+          "oklch(15% 0.011 252.9)",
+          "oklch(26% 0.015 252.9)",
+          "oklch(37% 0.018 252.9)",
+          "oklch(48% 0.019 252.9)",
+          "oklch(60% 0.019 252.9)",
+          "oklch(72% 0.016 252.9)",
+          "oklch(84% 0.012 252.9)",
+          "oklch(95% 0.006 252.9)"
+        ]
+      },
+      "bleu-mobilite-lisere": {
+        "role": "primary",
+        "displayName": "Bleu mobilite lisere",
+        "canonical": "hsl(214deg 72% 82%)",
+        "tonalRamp": [
+          "oklch(15% 0.033 254.7)",
+          "oklch(26% 0.046 254.7)",
+          "oklch(37% 0.058 254.7)",
+          "oklch(48% 0.061 254.7)",
+          "oklch(60% 0.061 254.7)",
+          "oklch(72% 0.052 254.7)",
+          "oklch(84% 0.036 254.7)",
+          "oklch(95% 0.018 254.7)"
+        ]
+      },
+      "bleu-mobilite-texte": {
+        "role": "primary",
+        "displayName": "Bleu mobilite texte",
+        "canonical": "#0b3c85",
+        "tonalRamp": [
+          "oklch(15% 0.073 259.3)",
+          "oklch(26% 0.100 259.3)",
+          "oklch(37% 0.126 259.3)",
+          "oklch(48% 0.133 259.3)",
+          "oklch(60% 0.133 259.3)",
+          "oklch(72% 0.113 259.3)",
+          "oklch(84% 0.080 259.3)",
+          "oklch(95% 0.040 259.3)"
+        ]
+      },
+      "turquoise-elargie": {
+        "role": "secondary",
+        "displayName": "Turquoise elargie",
+        "canonical": "rgb(15 117 105)",
+        "tonalRamp": [
+          "oklch(15% 0.048 182.3)",
+          "oklch(26% 0.065 182.3)",
+          "oklch(37% 0.083 182.3)",
+          "oklch(48% 0.087 182.3)",
+          "oklch(60% 0.087 182.3)",
+          "oklch(72% 0.074 182.3)",
+          "oklch(84% 0.052 182.3)",
+          "oklch(95% 0.026 182.3)"
+        ]
+      },
+      "turquoise-elargie-voile": {
+        "role": "secondary",
+        "displayName": "Turquoise elargie voile",
+        "canonical": "hsl(172deg 62% 93%)",
+        "tonalRamp": [
+          "oklch(15% 0.013 186.9)",
+          "oklch(26% 0.018 186.9)",
+          "oklch(37% 0.022 186.9)",
+          "oklch(48% 0.023 186.9)",
+          "oklch(60% 0.023 186.9)",
+          "oklch(72% 0.020 186.9)",
+          "oklch(84% 0.014 186.9)",
+          "oklch(95% 0.007 186.9)"
+        ]
+      },
+      "turquoise-elargie-lisere": {
+        "role": "secondary",
+        "displayName": "Turquoise elargie lisere",
+        "canonical": "hsl(172deg 52% 76%)",
+        "tonalRamp": [
+          "oklch(15% 0.036 185.2)",
+          "oklch(26% 0.049 185.2)",
+          "oklch(37% 0.063 185.2)",
+          "oklch(48% 0.066 185.2)",
+          "oklch(60% 0.066 185.2)",
+          "oklch(72% 0.056 185.2)",
+          "oklch(84% 0.040 185.2)",
+          "oklch(95% 0.020 185.2)"
+        ]
+      },
+      "vert-conforme": {
+        "role": "tertiary",
+        "displayName": "Vert conforme",
+        "canonical": "hsl(152deg 64% 30%)",
+        "tonalRamp": [
+          "oklch(15% 0.062 157.8)",
+          "oklch(26% 0.084 157.8)",
+          "oklch(37% 0.107 157.8)",
+          "oklch(48% 0.113 157.8)",
+          "oklch(60% 0.113 157.8)",
+          "oklch(72% 0.096 157.8)",
+          "oklch(84% 0.068 157.8)",
+          "oklch(95% 0.034 157.8)"
+        ]
+      },
+      "vert-conforme-voile": {
+        "role": "tertiary",
+        "displayName": "Vert conforme voile",
+        "canonical": "hsl(152deg 55% 94%)",
+        "tonalRamp": [
+          "oklch(15% 0.011 166.1)",
+          "oklch(26% 0.016 166.1)",
+          "oklch(37% 0.020 166.1)",
+          "oklch(48% 0.021 166.1)",
+          "oklch(60% 0.021 166.1)",
+          "oklch(72% 0.018 166.1)",
+          "oklch(84% 0.012 166.1)",
+          "oklch(95% 0.006 166.1)"
+        ]
+      },
+      "ambre-alerte": {
+        "role": "tertiary",
+        "displayName": "Ambre alerte",
+        "canonical": "hsl(34deg 88% 31%)",
+        "tonalRamp": [
+          "oklch(15% 0.063 64.1)",
+          "oklch(26% 0.086 64.1)",
+          "oklch(37% 0.108 64.1)",
+          "oklch(48% 0.114 64.1)",
+          "oklch(60% 0.114 64.1)",
+          "oklch(72% 0.097 64.1)",
+          "oklch(84% 0.068 64.1)",
+          "oklch(95% 0.034 64.1)"
+        ]
+      },
+      "ambre-alerte-voile": {
+        "role": "tertiary",
+        "displayName": "Ambre alerte voile",
+        "canonical": "hsl(38deg 92% 94%)",
+        "tonalRamp": [
+          "oklch(15% 0.014 78.9)",
+          "oklch(26% 0.019 78.9)",
+          "oklch(37% 0.024 78.9)",
+          "oklch(48% 0.025 78.9)",
+          "oklch(60% 0.025 78.9)",
+          "oklch(72% 0.022 78.9)",
+          "oklch(84% 0.015 78.9)",
+          "oklch(95% 0.008 78.9)"
+        ]
+      },
+      "ambre-alerte-lisere": {
+        "role": "tertiary",
+        "displayName": "Ambre alerte lisere",
+        "canonical": "#f4d39b",
+        "tonalRamp": [
+          "oklch(15% 0.044 80.5)",
+          "oklch(26% 0.061 80.5)",
+          "oklch(37% 0.077 80.5)",
+          "oklch(48% 0.081 80.5)",
+          "oklch(60% 0.081 80.5)",
+          "oklch(72% 0.069 80.5)",
+          "oklch(84% 0.049 80.5)",
+          "oklch(95% 0.024 80.5)"
+        ]
+      },
+      "ambre-alerte-texte": {
+        "role": "tertiary",
+        "displayName": "Ambre alerte texte",
+        "canonical": "#7c4308",
+        "tonalRamp": [
+          "oklch(15% 0.056 58.4)",
+          "oklch(26% 0.076 58.4)",
+          "oklch(37% 0.097 58.4)",
+          "oklch(48% 0.102 58.4)",
+          "oklch(60% 0.102 58.4)",
+          "oklch(72% 0.086 58.4)",
+          "oklch(84% 0.061 58.4)",
+          "oklch(95% 0.030 58.4)"
+        ]
+      },
+      "rouge-erreur-voile": {
+        "role": "tertiary",
+        "displayName": "Rouge erreur voile",
+        "canonical": "hsl(356deg 80% 95%)",
+        "tonalRamp": [
+          "oklch(15% 0.012 14.1)",
+          "oklch(26% 0.016 14.1)",
+          "oklch(37% 0.021 14.1)",
+          "oklch(48% 0.022 14.1)",
+          "oklch(60% 0.022 14.1)",
+          "oklch(72% 0.019 14.1)",
+          "oklch(84% 0.013 14.1)",
+          "oklch(95% 0.007 14.1)"
+        ]
+      },
+      "rouge-erreur-lisere": {
+        "role": "tertiary",
+        "displayName": "Rouge erreur lisere",
+        "canonical": "#f5b7be",
+        "tonalRamp": [
+          "oklch(15% 0.040 11.2)",
+          "oklch(26% 0.054 11.2)",
+          "oklch(37% 0.069 11.2)",
+          "oklch(48% 0.072 11.2)",
+          "oklch(60% 0.072 11.2)",
+          "oklch(72% 0.062 11.2)",
+          "oklch(84% 0.043 11.2)",
+          "oklch(95% 0.022 11.2)"
+        ]
+      },
+      "rouge-erreur-texte": {
+        "role": "tertiary",
+        "displayName": "Rouge erreur texte",
+        "canonical": "#881326",
+        "tonalRamp": [
+          "oklch(15% 0.082 19.5)",
+          "oklch(26% 0.112 19.5)",
+          "oklch(37% 0.142 19.5)",
+          "oklch(48% 0.149 19.5)",
+          "oklch(60% 0.149 19.5)",
+          "oklch(72% 0.127 19.5)",
+          "oklch(84% 0.090 19.5)",
+          "oklch(95% 0.045 19.5)"
+        ]
+      },
+      "orange-point-choisi": {
+        "role": "tertiary",
+        "displayName": "Orange point choisi",
+        "canonical": "rgb(234 88 12)",
+        "tonalRamp": [
+          "oklch(15% 0.107 41.1)",
+          "oklch(26% 0.146 41.1)",
+          "oklch(37% 0.185 41.1)",
+          "oklch(48% 0.194 41.1)",
+          "oklch(60% 0.194 41.1)",
+          "oklch(72% 0.165 41.1)",
+          "oklch(84% 0.117 41.1)",
+          "oklch(95% 0.058 41.1)"
+        ]
+      },
+      "waze-fond": {
+        "role": "tertiary",
+        "displayName": "Waze fond",
+        "canonical": "#e8f8fd",
+        "tonalRamp": [
+          "oklch(15% 0.010 218.4)",
+          "oklch(26% 0.014 218.4)",
+          "oklch(37% 0.017 218.4)",
+          "oklch(48% 0.018 218.4)",
+          "oklch(60% 0.018 218.4)",
+          "oklch(72% 0.015 218.4)",
+          "oklch(84% 0.011 218.4)",
+          "oklch(95% 0.005 218.4)"
+        ]
+      },
+      "waze-fond-survol": {
+        "role": "tertiary",
+        "displayName": "Waze fond survol",
+        "canonical": "#d5f2fb",
+        "tonalRamp": [
+          "oklch(15% 0.018 218.4)",
+          "oklch(26% 0.025 218.4)",
+          "oklch(37% 0.031 218.4)",
+          "oklch(48% 0.033 218.4)",
+          "oklch(60% 0.033 218.4)",
+          "oklch(72% 0.028 218.4)",
+          "oklch(84% 0.020 218.4)",
+          "oklch(95% 0.010 218.4)"
+        ]
+      },
+      "waze-bordure": {
+        "role": "tertiary",
+        "displayName": "Waze bordure",
+        "canonical": "#1c7fa4",
+        "tonalRamp": [
+          "oklch(15% 0.056 229.1)",
+          "oklch(26% 0.077 229.1)",
+          "oklch(37% 0.097 229.1)",
+          "oklch(48% 0.102 229.1)",
+          "oklch(60% 0.102 229.1)",
+          "oklch(72% 0.087 229.1)",
+          "oklch(84% 0.061 229.1)",
+          "oklch(95% 0.031 229.1)"
+        ]
+      },
+      "waze-texte": {
+        "role": "tertiary",
+        "displayName": "Waze texte",
+        "canonical": "#09526c",
+        "tonalRamp": [
+          "oklch(15% 0.043 229.1)",
+          "oklch(26% 0.058 229.1)",
+          "oklch(37% 0.074 229.1)",
+          "oklch(48% 0.078 229.1)",
+          "oklch(60% 0.078 229.1)",
+          "oklch(72% 0.066 229.1)",
+          "oklch(84% 0.047 229.1)",
+          "oklch(95% 0.023 229.1)"
+        ]
+      },
+      "gmaps-fond": {
+        "role": "tertiary",
+        "displayName": "Gmaps fond",
+        "canonical": "#eef4ff",
+        "tonalRamp": [
+          "oklch(15% 0.009 262.8)",
+          "oklch(26% 0.012 262.8)",
+          "oklch(37% 0.015 262.8)",
+          "oklch(48% 0.016 262.8)",
+          "oklch(60% 0.016 262.8)",
+          "oklch(72% 0.014 262.8)",
+          "oklch(84% 0.010 262.8)",
+          "oklch(95% 0.005 262.8)"
+        ]
+      },
+      "gmaps-fond-survol": {
+        "role": "tertiary",
+        "displayName": "Gmaps fond survol",
+        "canonical": "#dfeaff",
+        "tonalRamp": [
+          "oklch(15% 0.017 263.5)",
+          "oklch(26% 0.023 263.5)",
+          "oklch(37% 0.029 263.5)",
+          "oklch(48% 0.031 263.5)",
+          "oklch(60% 0.031 263.5)",
+          "oklch(72% 0.026 263.5)",
+          "oklch(84% 0.019 263.5)",
+          "oklch(95% 0.009 263.5)"
+        ]
+      },
+      "gmaps-bordure": {
+        "role": "tertiary",
+        "displayName": "Gmaps bordure",
+        "canonical": "#3f74c9",
+        "tonalRamp": [
+          "oklch(15% 0.079 259.4)",
+          "oklch(26% 0.108 259.4)",
+          "oklch(37% 0.136 259.4)",
+          "oklch(48% 0.143 259.4)",
+          "oklch(60% 0.143 259.4)",
+          "oklch(72% 0.122 259.4)",
+          "oklch(84% 0.086 259.4)",
+          "oklch(95% 0.043 259.4)"
+        ]
+      },
+      "gmaps-texte": {
+        "role": "tertiary",
+        "displayName": "Gmaps texte",
+        "canonical": "#1649a3",
+        "tonalRamp": [
+          "oklch(15% 0.086 260.9)",
+          "oklch(26% 0.117 260.9)",
+          "oklch(37% 0.148 260.9)",
+          "oklch(48% 0.155 260.9)",
+          "oklch(60% 0.155 260.9)",
+          "oklch(72% 0.132 260.9)",
+          "oklch(84% 0.093 260.9)",
+          "oklch(95% 0.047 260.9)"
+        ]
+      },
+      "encre": {
+        "role": "neutral",
+        "displayName": "Encre",
+        "canonical": "rgb(15 23 42)",
+        "tonalRamp": [
+          "oklch(15% 0.022 265.8)",
+          "oklch(26% 0.030 265.8)",
+          "oklch(37% 0.038 265.8)",
+          "oklch(48% 0.040 265.8)",
+          "oklch(60% 0.040 265.8)",
+          "oklch(72% 0.034 265.8)",
+          "oklch(84% 0.024 265.8)",
+          "oklch(95% 0.012 265.8)"
+        ]
+      },
+      "ardoise": {
+        "role": "neutral",
+        "displayName": "Ardoise",
+        "canonical": "#475569",
+        "tonalRamp": [
+          "oklch(15% 0.021 257.3)",
+          "oklch(26% 0.028 257.3)",
+          "oklch(37% 0.036 257.3)",
+          "oklch(48% 0.037 257.3)",
+          "oklch(60% 0.037 257.3)",
+          "oklch(72% 0.032 257.3)",
+          "oklch(84% 0.022 257.3)",
+          "oklch(95% 0.011 257.3)"
+        ]
+      },
+      "ardoise-discrete": {
+        "role": "neutral",
+        "displayName": "Ardoise discrete",
+        "canonical": "#56657a",
+        "tonalRamp": [
+          "oklch(15% 0.021 256.8)",
+          "oklch(26% 0.029 256.8)",
+          "oklch(37% 0.036 256.8)",
+          "oklch(48% 0.038 256.8)",
+          "oklch(60% 0.038 256.8)",
+          "oklch(72% 0.033 256.8)",
+          "oklch(84% 0.023 256.8)",
+          "oklch(95% 0.011 256.8)"
+        ]
+      },
+      "ardoise-inverse": {
+        "role": "neutral",
+        "displayName": "Ardoise inverse",
+        "canonical": "#cbd5e1",
+        "tonalRamp": [
+          "oklch(15% 0.011 252.9)",
+          "oklch(26% 0.015 252.9)",
+          "oklch(37% 0.019 252.9)",
+          "oklch(48% 0.020 252.9)",
+          "oklch(60% 0.020 252.9)",
+          "oklch(72% 0.017 252.9)",
+          "oklch(84% 0.012 252.9)",
+          "oklch(95% 0.006 252.9)"
+        ]
+      },
+      "blanc-surface": {
+        "role": "neutral",
+        "displayName": "Blanc surface",
+        "canonical": "rgb(255 255 255)",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(26% 0.000 89.9)",
+          "oklch(37% 0.000 89.9)",
+          "oklch(48% 0.000 89.9)",
+          "oklch(60% 0.000 89.9)",
+          "oklch(72% 0.000 89.9)",
+          "oklch(84% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ]
+      },
+      "gris-application": {
+        "role": "neutral",
+        "displayName": "Gris application",
+        "canonical": "#f3f5f8",
+        "tonalRamp": [
+          "oklch(15% 0.002 258.3)",
+          "oklch(26% 0.003 258.3)",
+          "oklch(37% 0.004 258.3)",
+          "oklch(48% 0.005 258.3)",
+          "oklch(60% 0.005 258.3)",
+          "oklch(72% 0.004 258.3)",
+          "oklch(84% 0.003 258.3)",
+          "oklch(95% 0.001 258.3)"
+        ]
+      },
+      "gris-en-retrait": {
+        "role": "neutral",
+        "displayName": "Gris en retrait",
+        "canonical": "#eef2f7",
+        "tonalRamp": [
+          "oklch(15% 0.004 253.9)",
+          "oklch(26% 0.006 253.9)",
+          "oklch(37% 0.008 253.9)",
+          "oklch(48% 0.008 253.9)",
+          "oklch(60% 0.008 253.9)",
+          "oklch(72% 0.007 253.9)",
+          "oklch(84% 0.005 253.9)",
+          "oklch(95% 0.002 253.9)"
+        ]
+      },
+      "gris-survol": {
+        "role": "neutral",
+        "displayName": "Gris survol",
+        "canonical": "#f8fafc",
+        "tonalRamp": [
+          "oklch(15% 0.002 247.9)",
+          "oklch(26% 0.003 247.9)",
+          "oklch(37% 0.003 247.9)",
+          "oklch(48% 0.003 247.9)",
+          "oklch(60% 0.003 247.9)",
+          "oklch(72% 0.003 247.9)",
+          "oklch(84% 0.002 247.9)",
+          "oklch(95% 0.001 247.9)"
+        ]
+      },
+      "bleu-selection": {
+        "role": "neutral",
+        "displayName": "Bleu selection",
+        "canonical": "#f8fbff",
+        "tonalRamp": [
+          "oklch(15% 0.003 255.5)",
+          "oklch(26% 0.005 255.5)",
+          "oklch(37% 0.006 255.5)",
+          "oklch(48% 0.006 255.5)",
+          "oklch(60% 0.006 255.5)",
+          "oklch(72% 0.005 255.5)",
+          "oklch(84% 0.004 255.5)",
+          "oklch(95% 0.002 255.5)"
+        ]
+      },
+      "gris-carte": {
+        "role": "neutral",
+        "displayName": "Gris carte",
+        "canonical": "#e5e9ef",
+        "tonalRamp": [
+          "oklch(15% 0.005 258.3)",
+          "oklch(26% 0.007 258.3)",
+          "oklch(37% 0.009 258.3)",
+          "oklch(48% 0.009 258.3)",
+          "oklch(60% 0.009 258.3)",
+          "oklch(72% 0.008 258.3)",
+          "oklch(84% 0.006 258.3)",
+          "oklch(95% 0.003 258.3)"
+        ]
+      },
+      "gris-squelette": {
+        "role": "neutral",
+        "displayName": "Gris squelette",
+        "canonical": "#edf2f7",
+        "tonalRamp": [
+          "oklch(15% 0.005 247.9)",
+          "oklch(26% 0.006 247.9)",
+          "oklch(37% 0.008 247.9)",
+          "oklch(48% 0.009 247.9)",
+          "oklch(60% 0.009 247.9)",
+          "oklch(72% 0.007 247.9)",
+          "oklch(84% 0.005 247.9)",
+          "oklch(95% 0.003 247.9)"
+        ]
+      },
+      "gris-pied-entete": {
+        "role": "neutral",
+        "displayName": "Gris pied entete",
+        "canonical": "#fafbfd",
+        "tonalRamp": [
+          "oklch(15% 0.002 264.5)",
+          "oklch(26% 0.002 264.5)",
+          "oklch(37% 0.003 264.5)",
+          "oklch(48% 0.003 264.5)",
+          "oklch(60% 0.003 264.5)",
+          "oklch(72% 0.002 264.5)",
+          "oklch(84% 0.002 264.5)",
+          "oklch(95% 0.001 264.5)"
+        ]
+      },
+      "filet-leger": {
+        "role": "neutral",
+        "displayName": "Filet leger",
+        "canonical": "#e2e8f0",
+        "tonalRamp": [
+          "oklch(15% 0.007 255.5)",
+          "oklch(26% 0.009 255.5)",
+          "oklch(37% 0.012 255.5)",
+          "oklch(48% 0.013 255.5)",
+          "oklch(60% 0.013 255.5)",
+          "oklch(72% 0.011 255.5)",
+          "oklch(84% 0.008 255.5)",
+          "oklch(95% 0.004 255.5)"
+        ]
+      },
+      "bordure-controle": {
+        "role": "neutral",
+        "displayName": "Bordure controle",
+        "canonical": "#6f7b8f",
+        "tonalRamp": [
+          "oklch(15% 0.019 260.7)",
+          "oklch(26% 0.025 260.7)",
+          "oklch(37% 0.032 260.7)",
+          "oklch(48% 0.034 260.7)",
+          "oklch(60% 0.034 260.7)",
+          "oklch(72% 0.029 260.7)",
+          "oklch(84% 0.020 260.7)",
+          "oklch(95% 0.010 260.7)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Nom du produit et titre de la fenêtre d’information."
+      },
+      "title": {
+        "displayName": "Titre",
+        "purpose": "Adresse d’une place et titre de la fiche."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Bouton principal."
+      },
+      "body": {
+        "displayName": "Texte",
+        "purpose": "Texte par défaut."
+      },
+      "body-compact": {
+        "displayName": "Texte compact",
+        "purpose": "Fenêtre d’information."
+      },
+      "label": {
+        "displayName": "Libellé",
+        "purpose": "Badges, filtres, métadonnées."
+      },
+      "label-caps": {
+        "displayName": "Libellé en capitales",
+        "purpose": "Intitulés de groupes."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-xs",
+        "value": "0 1px 2px rgb(15 23 42 / 5%)",
+        "purpose": "Variable --shadow-xs."
+      },
+      {
+        "name": "shadow-sm",
+        "value": "0 2px 6px rgb(15 23 42 / 7%), 0 1px 2px rgb(15 23 42 / 4%)",
+        "purpose": "Variable --shadow-sm."
+      },
+      {
+        "name": "shadow-md",
+        "value": "0 8px 24px rgb(15 23 42 / 12%), 0 2px 6px rgb(15 23 42 / 6%)",
+        "purpose": "Variable --shadow-md."
+      },
+      {
+        "name": "shadow-lg",
+        "value": "0 16px 40px rgb(15 23 42 / 18%), 0 4px 12px rgb(15 23 42 / 8%)",
+        "purpose": "Variable --shadow-lg."
+      },
+      {
+        "name": "shadow-sidebar",
+        "value": "4px 0 20px rgb(15 23 42 / 6%)",
+        "purpose": "Variable --shadow-sidebar."
+      },
+      {
+        "name": "shadow-brand",
+        "value": "0 3px 10px rgb(12 84 184 / 28%)",
+        "purpose": "Variable --shadow-brand."
+      },
+      {
+        "name": "shadow-locate",
+        "value": "0 2px 8px rgb(12 84 184 / 28%)",
+        "purpose": "Variable --shadow-locate."
+      },
+      {
+        "name": "shadow-locate-hover",
+        "value": "0 4px 12px rgb(12 84 184 / 34%)",
+        "purpose": "Variable --shadow-locate-hover."
+      },
+      {
+        "name": "shadow-radius",
+        "value": "0 1px 3px rgb(12 84 184 / 30%)",
+        "purpose": "Variable --shadow-radius."
+      },
+      {
+        "name": "shadow-dot",
+        "value": "0 0 0 1px rgb(15 23 42 / 20%)",
+        "purpose": "Variable --shadow-dot."
+      },
+      {
+        "name": "shadow-origin",
+        "value": "0 2px 8px rgb(15 23 42 / 35%)",
+        "purpose": "Variable --shadow-origin."
+      },
+      {
+        "name": "shadow-pin",
+        "value": "0 4px 10px rgb(15 23 42 / 32%)",
+        "purpose": "Variable --shadow-pin."
+      },
+      {
+        "name": "shadow-pin-selected",
+        "value": "0 6px 16px rgb(15 23 42 / 42%)",
+        "purpose": "Variable --shadow-pin-selected."
+      },
+      {
+        "name": "shadow-card-selected",
+        "value": "0 0 0 2px hsl(214deg 88% 95%), 0 2px 6px rgb(15 23 42 / 7%), 0 1px 2px rgb(15 23 42 / 4%)",
+        "purpose": "Variable --shadow-card-selected."
+      },
+      {
+        "name": "halo-standard",
+        "value": "0 0 0 5px rgb(12 84 184 / 25%)",
+        "purpose": "Variable --halo-standard."
+      },
+      {
+        "name": "halo-wide",
+        "value": "0 0 0 5px rgb(15 117 105 / 26%)",
+        "purpose": "Variable --halo-wide."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition-fast",
+        "value": "150ms cubic-bezier(0.2, 0, 0, 1)",
+        "purpose": "Survol, appui et changement d’état."
+      },
+      {
+        "name": "transition-smooth",
+        "value": "240ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Apparition du toast."
+      },
+      {
+        "name": "shimmer",
+        "value": "1.2s infinite",
+        "purpose": "Squelettes de chargement."
+      },
+      {
+        "name": "pulse-ring",
+        "value": "2.2s ease-out infinite",
+        "purpose": "Halo du point de recherche."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "(max-width: 899px)"
+      },
+      {
+        "name": "desktop",
+        "value": "(min-width: 900px)"
+      },
+      {
+        "name": "mobile-court",
+        "value": "(max-width: 899px) and (max-height: 30em)"
+      },
+      {
+        "name": "tres-etroit",
+        "value": "(max-width: 12em)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Bouton principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Lancer la géolocalisation.",
+      "html": "<button type=\"button\" class=\"ds-locate\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.3\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M2 12h3M19 12h3M12 2v3M12 19v3\"/><circle cx=\"12\" cy=\"12\" r=\"7\"/></svg><span>Me localiser</span></button>",
+      "css": ".ds-locate{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:10px 14px;border:none;border-radius:var(--radius-md, 12px);background:var(--color-primary, rgb(12 84 184));color:var(--text-inverse, rgb(255 255 255));font:700 0.93rem var(--font-display, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);letter-spacing:-0.01em;box-shadow:var(--shadow-locate, 0 2px 8px rgb(12 84 184 / 28%));cursor:pointer;transition:background var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1)),border-color var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1)),transform var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1))}.ds-locate:hover{background:var(--color-primary-hover, hsl(214deg 88% 31%));box-shadow:var(--shadow-locate-hover, 0 4px 12px rgb(12 84 184 / 34%))}.ds-locate:active{transform:translateY(1px)}.ds-locate:focus-visible{outline:3px solid var(--color-primary, rgb(12 84 184));outline-offset:2px}"
+    },
+    {
+      "name": "Bouton secondaire",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Actions complémentaires : charger plus.",
+      "html": "<button type=\"button\" class=\"ds-secondary\">Charger plus d’emplacements</button>",
+      "css": ".ds-secondary{min-height:40px;padding:8px 16px;border-radius:var(--radius-sm, 8px);border:1px solid var(--border-strong, #6f7b8f);background:var(--bg-surface, rgb(255 255 255));color:var(--text-primary, rgb(15 23 42));font:600 0.86rem var(--font-body, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);cursor:pointer;transition:background var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1)),border-color var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1)),transform var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1))}.ds-secondary:hover,.ds-secondary:active{background:var(--bg-subtle, #eef2f7);border-color:var(--color-primary, rgb(12 84 184))}.ds-secondary:focus-visible{outline:3px solid var(--color-primary, rgb(12 84 184));outline-offset:2px}"
+    },
+    {
+      "name": "Champ de recherche",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Chercher une adresse ou un lieu à Paris.",
+      "html": "<label class=\"ds-search\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input class=\"ds-search-input\" type=\"search\" aria-label=\"Rechercher une adresse\" placeholder=\"Adresse, hôpital, gare, lieu à Paris…\"></label>",
+      "css": ".ds-search{position:relative;display:flex;align-items:center;color:var(--text-muted, #56657a)}.ds-search svg{position:absolute;left:12px}.ds-search-input{width:100%;min-height:44px;padding:10px 38px;border:1px solid var(--border-strong, #6f7b8f);border-radius:var(--radius-md, 12px);background:var(--bg-surface, rgb(255 255 255));color:var(--text-primary, rgb(15 23 42));font:400 0.92rem var(--font-body, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);box-shadow:var(--shadow-xs, 0 1px 2px rgb(15 23 42 / 5%))}.ds-search-input:hover{border-color:var(--border-strong, #6f7b8f)}.ds-search-input:focus,.ds-search-input:active{border-color:var(--color-primary, rgb(12 84 184))}.ds-search-input:focus-visible{outline:3px solid var(--color-primary, rgb(12 84 184));outline-offset:2px}"
+    },
+    {
+      "name": "Filtre rapide",
+      "kind": "chip",
+      "refersTo": "chip-filter",
+      "description": "Filtrer les places ; état actif exposé par aria-pressed.",
+      "html": "<button type=\"button\" class=\"ds-chip\" aria-pressed=\"false\">2+ places</button>",
+      "css": ".ds-chip{min-height:32px;padding:5px 11px;border:1px solid var(--border-strong, #6f7b8f);border-radius:var(--radius-pill, 9999px);background:var(--bg-surface, rgb(255 255 255));color:var(--text-secondary, #475569);font:600 0.8rem var(--font-body, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);cursor:pointer;transition:background var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1)),border-color var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1)),transform var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1))}.ds-chip:hover{border-color:var(--color-primary, rgb(12 84 184));color:var(--color-primary, rgb(12 84 184))}.ds-chip:active,.ds-chip[aria-pressed=\"true\"]{background:var(--color-primary-soft, hsl(214deg 88% 95%));border-color:var(--color-primary, rgb(12 84 184));color:var(--color-primary, rgb(12 84 184))}.ds-chip:focus-visible{outline:3px solid var(--color-primary, rgb(12 84 184));outline-offset:2px}"
+    },
+    {
+      "name": "Sélecteur de rayon",
+      "kind": "custom",
+      "refersTo": "segment-radius-active",
+      "description": "Choisir le rayon de recherche.",
+      "html": "<div class=\"ds-radius\" role=\"group\" aria-label=\"Rayon de recherche\"><button type=\"button\" class=\"ds-radius-btn\" aria-pressed=\"false\">250 m</button><button type=\"button\" class=\"ds-radius-btn\" aria-pressed=\"true\">500 m</button><button type=\"button\" class=\"ds-radius-btn\" aria-pressed=\"false\">1 km</button></div>",
+      "css": ".ds-radius{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--border-strong, #6f7b8f);border-radius:var(--radius-sm, 8px);background:var(--bg-surface, rgb(255 255 255));box-shadow:var(--shadow-xs, 0 1px 2px rgb(15 23 42 / 5%))}.ds-radius-btn{min-height:30px;padding:5px 10px;border:none;border-radius:var(--radius-xs, 6px);background:transparent;color:var(--text-secondary, #475569);font:600 0.82rem var(--font-body, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);font-variant-numeric:tabular-nums;cursor:pointer}.ds-radius-btn:hover{background:var(--bg-subtle, #eef2f7);color:var(--text-primary, rgb(15 23 42))}.ds-radius-btn:active,.ds-radius-btn[aria-pressed=\"true\"]{background:var(--color-primary, rgb(12 84 184));color:var(--text-inverse, rgb(255 255 255));box-shadow:var(--shadow-radius, 0 1px 3px rgb(12 84 184 / 30%))}.ds-radius-btn:focus-visible{outline:3px solid var(--color-primary, rgb(12 84 184));outline-offset:2px}"
+    },
+    {
+      "name": "Carte de place",
+      "kind": "card",
+      "refersTo": "card-spot",
+      "description": "Une place dans la liste, avec distance et badges.",
+      "html": "<button type=\"button\" class=\"ds-card\"><span class=\"ds-card-top\"><span><span class=\"ds-card-address\">12 rue de Rivoli</span><span class=\"ds-card-sub\">Paris 4e</span></span><span class=\"ds-card-distance\">180 m</span></span><span class=\"ds-card-badges\"><span class=\"ds-card-wide\">Place élargie</span><span class=\"ds-card-ok\">Conforme</span></span></button>",
+      "css": ".ds-card{display:block;width:100%;text-align:left;padding:13px 14px;border:1px solid var(--border-subtle, #e2e8f0);border-radius:var(--radius-md, 12px);background:var(--bg-surface, rgb(255 255 255));color:var(--text-primary, rgb(15 23 42));font-family:var(--font-body, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);box-shadow:var(--shadow-xs, 0 1px 2px rgb(15 23 42 / 5%));cursor:pointer}.ds-card:hover{border-color:var(--color-primary-border, hsl(214deg 72% 82%));background:var(--bg-hover, #f8fafc);box-shadow:var(--shadow-sm, 0 2px 6px rgb(15 23 42 / 7%), 0 1px 2px rgb(15 23 42 / 4%))}.ds-card:active{border-color:var(--color-primary, rgb(12 84 184));background:var(--bg-selected, #f8fbff);box-shadow:var(--shadow-card-selected, 0 0 0 2px hsl(214deg 88% 95%), 0 2px 6px rgb(15 23 42 / 7%), 0 1px 2px rgb(15 23 42 / 4%))}.ds-card:focus-visible{outline:3px solid var(--color-primary, rgb(12 84 184));outline-offset:2px}.ds-card-top{display:flex;justify-content:space-between;gap:10px}.ds-card-address{display:block;font:700 0.96rem var(--font-display, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif)}.ds-card-sub{display:block;font-size:0.8rem;color:var(--text-secondary, #475569)}.ds-card-distance{align-self:flex-start;padding:3px 9px;border-radius:var(--radius-pill, 9999px);background:var(--color-primary-soft, hsl(214deg 88% 95%));color:var(--color-primary, rgb(12 84 184));font:800 0.92rem var(--font-display, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif)}.ds-card-badges{display:flex;gap:6px;margin-top:10px}.ds-card-wide,.ds-card-ok{padding:3px 8px;border-radius:var(--radius-xs, 6px);font-size:0.8rem;font-weight:600}.ds-card-wide{background:var(--color-wide-soft, hsl(172deg 62% 93%));color:var(--color-wide, rgb(15 117 105));border:1px solid var(--color-wide-border, hsl(172deg 52% 76%))}.ds-card-ok{background:var(--color-ok-soft, hsl(152deg 55% 94%));color:var(--color-ok, hsl(152deg 64% 30%))}"
+    },
+    {
+      "name": "Lien d’itinéraire",
+      "kind": "button",
+      "refersTo": "button-nav-waze",
+      "description": "Ouvrir l’itinéraire dans Waze.",
+      "html": "<a class=\"ds-waze\" href=\"#\">Ouvrir Waze</a>",
+      "css": ".ds-waze{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:7px 10px;border:1px solid var(--waze-border, #1c7fa4);border-radius:var(--radius-sm, 8px);background:var(--waze-bg, #e8f8fd);color:var(--waze-text, #09526c);font:600 0.82rem var(--font-body, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);text-decoration:none;transition:background var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1)),border-color var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1)),transform var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1))}.ds-waze:hover,.ds-waze:active{background:var(--waze-bg-hover, #d5f2fb);border-color:var(--waze-border-hover, #09526c)}.ds-waze:focus-visible{outline:3px solid var(--color-primary, rgb(12 84 184));outline-offset:2px}"
+    },
+    {
+      "name": "Bascule Carte / Liste",
+      "kind": "nav",
+      "refersTo": "view-toggle",
+      "description": "Changer de vue sur mobile.",
+      "html": "<nav class=\"ds-toggle\" aria-label=\"Changer de vue\"><button type=\"button\" class=\"ds-toggle-btn\" aria-pressed=\"true\">Carte</button><button type=\"button\" class=\"ds-toggle-btn\" aria-pressed=\"false\">Liste (12)</button></nav>",
+      "css": ".ds-toggle{display:inline-flex;gap:2px;padding:4px;border-radius:var(--radius-pill, 9999px);background:var(--bg-inverse, rgb(15 23 42));box-shadow:var(--shadow-lg, 0 16px 40px rgb(15 23 42 / 18%), 0 4px 12px rgb(15 23 42 / 8%))}.ds-toggle-btn{min-height:44px;padding:9px 16px;border:none;border-radius:var(--radius-pill, 9999px);background:transparent;color:var(--text-inverse-muted, #cbd5e1);font:700 0.85rem var(--font-display, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);cursor:pointer}.ds-toggle-btn:hover{color:var(--text-inverse, rgb(255 255 255))}.ds-toggle-btn:active,.ds-toggle-btn[aria-pressed=\"true\"]{background:var(--bg-surface, rgb(255 255 255));color:var(--text-primary, rgb(15 23 42))}.ds-toggle-btn:focus-visible{outline:3px solid var(--text-inverse, rgb(255 255 255));outline-offset:1px}"
+    },
+    {
+      "name": "Repère de place",
+      "kind": "custom",
+      "description": "Marqueur d’une place sur la carte.",
+      "html": "<button type=\"button\" class=\"ds-pin\" aria-label=\"Place, 2 places\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><circle cx=\"12.5\" cy=\"4.5\" r=\"2.2\"/><path d=\"M11 8.5h3.8a1.1 1.1 0 0 1 0 2.2h-2.3l.5 2.5h4.2a1.3 1.3 0 0 1 1.2.8l1.4 3.4a1.15 1.15 0 1 1-2.1.9l-1.1-2.7h-4.7a1.3 1.3 0 0 1-1.25-1.02L9.7 9.9a1.25 1.25 0 0 1 1.3-1.4Z\"/><path d=\"M9.1 11.9a5.4 5.4 0 1 0 6.7 6.8 1.15 1.15 0 1 0-2.16-.78 3.1 3.1 0 1 1-3.85-3.85 1.15 1.15 0 1 0-.69-2.17Z\"/></svg><span class=\"ds-pin-count\" aria-hidden=\"true\">2</span></button>",
+      "css": ".ds-pin{position:relative;display:grid;place-items:center;width:34px;height:34px;padding:0;border:2.5px solid var(--bg-surface, rgb(255 255 255));border-radius:50% 50% 50% var(--radius-xs, 6px);transform:rotate(-45deg);background:var(--color-primary, rgb(12 84 184));color:var(--text-inverse, rgb(255 255 255));box-shadow:var(--shadow-pin, 0 4px 10px rgb(15 23 42 / 32%));cursor:pointer;transition:background var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1)),border-color var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1)),transform var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1))}.ds-pin svg{transform:rotate(45deg)}.ds-pin:hover{box-shadow:var(--shadow-pin-selected, 0 6px 16px rgb(15 23 42 / 42%))}.ds-pin:active{transform:rotate(-45deg) scale(1.24);box-shadow:var(--halo-standard, 0 0 0 5px rgb(12 84 184 / 25%)),var(--shadow-pin-selected, 0 6px 16px rgb(15 23 42 / 42%))}.ds-pin:focus-visible{outline:3px solid var(--color-primary, rgb(12 84 184));outline-offset:2px}.ds-pin-count{position:absolute;top:-6px;right:-6px;transform:rotate(45deg);min-width:18px;min-height:18px;border-radius:var(--radius-pill, 9999px);background:var(--bg-inverse, rgb(15 23 42));border:1.5px solid var(--bg-surface, rgb(255 255 255));font:800 0.8rem/1 var(--font-display, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);display:grid;place-items:center}"
+    }
+  ],
+  "narrative": {
+    "northStar": "La signalétique de poche",
+    "overview": "L'interface actuelle se définit elle-même, en tête de `css/styles.css`, comme une interface civique de mobilité, accessible et à fort contraste, pour la CMI Stationnement. Elle se lit comme une signalétique tenue dans la main : un bleu franc pour l'action et la position, un turquoise réservé aux places élargies, des surfaces blanches, des textes encre et des bordures nettes autour de tout ce qui se manipule.\n\nLa carte et la liste portent le même contenu. Sur grand écran elles sont côte à côte ; sous 900 px, une pastille sombre bascule de l'une à l'autre. Le reste se tient en retrait : en-tête compact, contrôles groupés, profondeur discrète, mouvements courts qui signalent un état.\n\nCe document décrit le système visuel en place au 27 décembre 2026, retenu comme base de raffinement (issue #70).",
+    "keyCharacteristics": [
+      "Un bleu d'action, un turquoise de qualification, des neutres ardoise.",
+      "Contrôles bordés d'un gris à 3:1 ; séparateurs décoratifs plus pâles.",
+      "Deux polices : Plus Jakarta Sans pour repérer, Inter pour lire.",
+      "Coins arrondis, pastilles pour les filtres et les contrôles flottants.",
+      "Panneaux translucides et ombres teintées d'encre au-dessus de la carte."
+    ],
+    "rules": [
+      {
+        "name": "The Turquoise Rule",
+        "body": "Le turquoise signifie « place élargie » et rien d'autre.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Borders Rule",
+        "body": "Un contrôle prend la bordure à 3:1 ; le filet pâle ne sert qu'à séparer. Font exception les boutons pleins, les segments logés dans un groupe déjà bordé et les boutons d’effacement et de fermeture.",
+        "section": "colors"
+      },
+      {
+        "name": "The Declared Once Rule",
+        "body": "Une couleur se définit dans `:root` ; la carte la lit avec `readColor`.",
+        "section": "colors"
+      },
+      {
+        "name": "The Twelve Pixel Floor Rule",
+        "body": "Aucun texte sous 0.8rem, toujours en `rem`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Aligned Figures Rule",
+        "body": "Distances, temps à pied, rayons et compteur de résultats utilisent `tabular-nums`.",
+        "section": "typography"
+      },
+      {
+        "name": "The State Lifts Rule",
+        "body": "La profondeur monte avec l'état ou avec le recouvrement, jamais pour décorer une surface au repos.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** garder le texte à au moins 4,5:1 et les bordures de contrôles à au moins 3:1.",
+      "**Do** écrire les tailles de texte en `rem`, à partir de `0.8rem`.",
+      "**Do** donner au moins 44 × 44px aux cibles tactiles sous 900 px.",
+      "**Do** doubler la couleur d'un libellé ou d'une forme : badge écrit, aiguille pleine au nord et creuse au sud.",
+      "**Do** définir couleurs, ombres et empilement dans `:root` et réutiliser la variable qui a déjà le rôle.",
+      "**Do** prévoir le mouvement réduit et les couleurs forcées pour tout nouvel état."
+    ],
+    "donts": [
+      "**Don't** employer le turquoise pour autre chose qu'une place élargie.",
+      "**Don't** utiliser `filet-leger` comme seul bord d'un champ ou d'un bouton.",
+      "**Don't** retirer l'anneau de focus visible.",
+      "**Don't** utiliser d'identifiant CSS ni `!important`.",
+      "**Don't** rendre translucide un fond qui porte des liens au-dessus des tuiles."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "0c689009401578bace971a3736c0e174a957104e33ec3d1ece91847b68894b07"
+  }
+}
