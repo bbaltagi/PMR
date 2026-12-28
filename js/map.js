@@ -221,6 +221,15 @@ class PmrMapController {
     this.sizeTimer = setTimeout(() => this.applyNewSize(), LAYOUT_DELAY_MS);
   }
 
+  /**
+   * For a layout changed under an open popup, without waiting. Leaflet ignores a popup to bring
+   * into view while it still pans for the former size: that pan is ended first.
+   */
+  fitNewLayout() {
+    this.stopMoving();
+    this.applyNewSize();
+  }
+
   applyNewSize() {
     // Leaflet would keep the size of a hidden map, 0 by 0, and compute its next views from it.
     if (!this.isDisplayed()) return;

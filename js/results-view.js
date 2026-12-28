@@ -163,9 +163,14 @@ export function scrollToSpot(spotId) {
   card?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
 }
 
-/** Folds the radius and filters of a phone; wider screens always show them. */
+/**
+ * Folds the radius and filters of a phone; wider screens always show them. Returns whether they
+ * were unfolded: the map has then grown.
+ */
 export function foldControls() {
+  const wasUnfolded = btnControls.getAttribute('aria-expanded') === 'true';
   btnControls.setAttribute('aria-expanded', 'false');
+  return wasUnfolded;
 }
 
 /** Keeps the folded radius and filters of a phone readable. */

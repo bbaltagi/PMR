@@ -44,6 +44,11 @@ describe('the radius and filters of a phone', () => {
 });
 
 describe('the header of a phone', () => {
+  test('keeps the colon of the origin with its word', async (t) => {
+    const page = await openPage(t);
+    assert.match(page.find('.search-origin').textContent, /Origine\u00a0:/);
+  });
+
   test('has the GPS button and the radius and filters on one row', async (t) => {
     const page = await openPage(t);
     assert.ok(page.find('.locate-row #btn-locate'));
@@ -57,6 +62,28 @@ describe('a popup opened on the map', () => {
     await page.click(TOGGLE);
     page.map.spotMarkers()[0].openPopup();
     assert.equal(page.find(TOGGLE).getAttribute('aria-expanded'), 'false');
+  });
+
+  test('is fitted at once to the taller map, over the pan made for the shorter one', async (t) => {
+    const page = await openWithSpots(t);
+    const isFolded = () => page.find(TOGGLE).getAttribute('aria-expanded') === 'false';
+    page.map.L.map('map', {}).getContainer().getBoundingClientRect = () => {
+      const height = isFolded() ? 600 : 470;
+      return { top: 0, bottom: height, height, left: 0, right: 320, width: 320 };
+    };
+    await page.click(TOGGLE);
+    const marker = page.map.spotMarkers()[0];
+    const { popup } = marker;
+    const redraw = popup.update;
+    const refits = [];
+    popup.update = () => {
+      refits.push({ whilePanning: page.map.isPanning() });
+      redraw();
+    };
+    page.map.startPan(); // Leaflet brings the popup into view as it opens
+    marker.openPopup();
+    assert.deepEqual(refits, [{ whilePanning: false }]);
+    assert.ok(popup.options.maxHeight > 0);
   });
 });
 

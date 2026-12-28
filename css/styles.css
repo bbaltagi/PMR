@@ -1337,7 +1337,7 @@ button {
 
 /* On a short map, an open popup takes the room of the controls and of the map credits: they come
    back once it is closed. In em, as they grow with the text. */
-@container (max-height: 26em) {
+@container (max-height: 30em) {
   .map-stage:has(.leaflet-popup) .map-floating-top,
   .map-stage:has(.leaflet-popup) .leaflet-control-zoom,
   .map-stage:has(.leaflet-popup) .leaflet-control-attribution {
@@ -1885,9 +1885,14 @@ button {
     min-width: 0;
   }
 
-  .app-shell[data-mobile-view='map'] .btn-closest:where(:not([hidden])) {
+  .app-shell:where([data-mobile-view='map']) .btn-closest:where(:not([hidden])) {
     display: block;
-    flex: 1 1 11rem;
+    flex: 1 0 100%;
+  }
+
+  /* While the radius and filters are being set, their height comes first. */
+  .sidebar:has(:where(.controls-toggle[aria-expanded='true'])) .btn-closest {
+    display: none;
   }
 
   .app-shell[data-mobile-view='map'] .map-stage {
@@ -1933,7 +1938,7 @@ button {
 
   /* On a very short map, as with the filters unfolded at 320 by 568, the zoom buttons would
      reach the compass: pinching still zooms. */
-  @container (max-height: 16em) {
+  @container (max-height: 17em) {
     .leaflet-control-zoom {
       visibility: hidden;
     }

@@ -347,6 +347,7 @@ export function createLeaflet({ withoutRotatePlugin = false } = {}) {
     startPan: () => {
       isPanning = true;
     },
+    isPanning: () => isPanning,
     zoomButtons: () => zoomButtons,
     attribution: () => attribution,
     zoomOptions: () => zoomOptions,

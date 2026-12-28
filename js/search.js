@@ -61,8 +61,9 @@ export const mapController = createMapController('map', {
     ],
   },
   onSelectSpot: (spotId) => {
-    if (spotId) foldControls(); // its itineraries need the height of the map
+    const hasGrown = spotId && foldControls(); // its itineraries need the height of the map
     selectSpot(spotId, { panToSpot: false, openPopup: false });
+    if (hasGrown) mapController.fitNewLayout();
     if (spotId) scrollToSpot(spotId);
   },
   onMapMovedAway: offerAreaSearch,
@@ -154,7 +155,7 @@ function selectSpot(spotId, { panToSpot, openPopup }) {
 export function selectClosestSpot() {
   const [closest] = getFilteredSpots();
   if (!closest) return;
-  foldControls();
+  if (foldControls()) mapController.fitNewLayout(); // before the map measures where to go
   selectSpot(closest.id, { panToSpot: true, openPopup: true });
   scrollToSpot(closest.id);
 }

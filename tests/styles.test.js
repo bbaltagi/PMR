@@ -304,8 +304,23 @@ describe('style sheet', () => {
     assert.match(declarationsOf('.app-shell[data-mobile-view] .btn-closest', sideways), /display: none;/);
   });
 
+  test('the closest spot takes its own line, and leaves it to the unfolded filters', () => {
+    const phone = blockOf('@media (max-width: 899px)');
+    const shown = ".app-shell:where([data-mobile-view='map']) .btn-closest:where(:not([hidden]))";
+    assert.match(declarationsOf(shown, phone), /flex: 1 0 100%;/);
+    const unfolded = ".sidebar:has(:where(.controls-toggle[aria-expanded='true'])) .btn-closest";
+    assert.match(declarationsOf(unfolded, phone), /display: none;/);
+    assert.ok(phone.indexOf(unfolded) > phone.indexOf(shown)); // same weight: the last one wins
+  });
+
+  test('the popup of a small phone gets the room of the controls', () => {
+    // Its map is up to 429px high (375 by 667); 30em is 450px with the 15px text of the page.
+    const short = blockOf('@container (max-height: 30em)');
+    assert.match(declarationsOf('.map-stage:has(.leaflet-popup) .map-floating-top', short), /visibility: hidden;/);
+  });
+
   test('a very short map drops its zoom buttons before they reach the compass', () => {
-    assert.match(declarationsOf('.leaflet-control-zoom', blockOf('@container (max-height: 16em)')), /visibility: hidden;/);
+    assert.match(declarationsOf('.leaflet-control-zoom', blockOf('@container (max-height: 17em)')), /visibility: hidden;/);
   });
 
   test('only what tells spots apart is colored among the badges', () => {
