@@ -17,6 +17,8 @@ export function describeGpsFailure(error) {
   return 'Impossible d’obtenir votre position GPS.';
 }
 
+export const NO_ADDRESS_MESSAGE = 'Aucune adresse trouvée à Paris';
+
 export function describeClosestSpot(spot) {
   return `La place PMR parisienne la plus proche se situe à ${formatDistance(spot.distanceMeters)} (${spot.addressLine}).`;
 }

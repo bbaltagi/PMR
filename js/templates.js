@@ -102,6 +102,7 @@ function spotDetailsHtml(spot) {
 function spotTraits(spot) {
   const traits = [formatPlaces(spot.places)];
   if (spot.isWide) traits.push('place élargie');
+  if (!spot.isCompliant) traits.push('signalisation non conforme');
   return traits.join(', ');
 }
 

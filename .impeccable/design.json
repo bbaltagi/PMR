@@ -755,6 +755,10 @@
       {
         "name": "tres-etroit",
         "value": "(max-width: 12em)"
+      },
+      {
+        "name": "tactile",
+        "value": "(max-width: 899px), (pointer: coarse)"
       }
     ]
   },
@@ -826,9 +830,16 @@
     {
       "name": "Repère de place",
       "kind": "custom",
-      "description": "Marqueur d’une place sur la carte.",
+      "description": "Marqueur d’une place standard : une goutte. Zone tactile de 44px sur écran tactile, sans grossir le dessin.",
       "html": "<button type=\"button\" class=\"ds-pin\" aria-label=\"Place, 2 places\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><circle cx=\"12.5\" cy=\"4.5\" r=\"2.2\"/><path d=\"M11 8.5h3.8a1.1 1.1 0 0 1 0 2.2h-2.3l.5 2.5h4.2a1.3 1.3 0 0 1 1.2.8l1.4 3.4a1.15 1.15 0 1 1-2.1.9l-1.1-2.7h-4.7a1.3 1.3 0 0 1-1.25-1.02L9.7 9.9a1.25 1.25 0 0 1 1.3-1.4Z\"/><path d=\"M9.1 11.9a5.4 5.4 0 1 0 6.7 6.8 1.15 1.15 0 1 0-2.16-.78 3.1 3.1 0 1 1-3.85-3.85 1.15 1.15 0 1 0-.69-2.17Z\"/></svg><span class=\"ds-pin-count\" aria-hidden=\"true\">2</span></button>",
-      "css": ".ds-pin{position:relative;display:grid;place-items:center;width:34px;height:34px;padding:0;border:2.5px solid var(--bg-surface, rgb(255 255 255));border-radius:50% 50% 50% var(--radius-xs, 6px);transform:rotate(-45deg);background:var(--color-primary, rgb(12 84 184));color:var(--text-inverse, rgb(255 255 255));box-shadow:var(--shadow-pin, 0 4px 10px rgb(15 23 42 / 32%));cursor:pointer;transition:background var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1)),border-color var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1)),transform var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1))}.ds-pin svg{transform:rotate(45deg)}.ds-pin:hover{box-shadow:var(--shadow-pin-selected, 0 6px 16px rgb(15 23 42 / 42%))}.ds-pin:active{transform:rotate(-45deg) scale(1.24);box-shadow:var(--halo-standard, 0 0 0 5px rgb(12 84 184 / 25%)),var(--shadow-pin-selected, 0 6px 16px rgb(15 23 42 / 42%))}.ds-pin:focus-visible{outline:3px solid var(--color-primary, rgb(12 84 184));outline-offset:2px}.ds-pin-count{position:absolute;top:-6px;right:-6px;transform:rotate(45deg);min-width:18px;min-height:18px;border-radius:var(--radius-pill, 9999px);background:var(--bg-inverse, rgb(15 23 42));border:1.5px solid var(--bg-surface, rgb(255 255 255));font:800 0.8rem/1 var(--font-display, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);display:grid;place-items:center}"
+      "css": ".ds-pin{position:relative;display:grid;place-items:center;width:34px;height:34px;padding:0;border:2.5px solid var(--bg-surface, rgb(255 255 255));border-radius:50% 50% 50% var(--radius-xs, 6px);transform:rotate(-45deg);background:var(--color-primary, rgb(12 84 184));color:var(--text-inverse, rgb(255 255 255));box-shadow:var(--shadow-pin, 0 4px 10px rgb(15 23 42 / 32%));cursor:pointer;transition:background var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1)),border-color var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1)),transform var(--transition-fast, 150ms cubic-bezier(0.2, 0, 0, 1))}.ds-pin svg{transform:rotate(45deg)}.ds-pin:hover{box-shadow:var(--shadow-pin-selected, 0 6px 16px rgb(15 23 42 / 42%))}.ds-pin:active{transform:rotate(-45deg) scale(1.24);box-shadow:var(--halo-standard, 0 0 0 5px rgb(12 84 184 / 25%)),var(--shadow-pin-selected, 0 6px 16px rgb(15 23 42 / 42%))}.ds-pin:focus-visible{outline:3px solid var(--color-primary, rgb(12 84 184));outline-offset:2px}.ds-pin-count{position:absolute;top:-6px;right:-6px;transform:rotate(45deg);min-width:18px;min-height:18px;border-radius:var(--radius-pill, 9999px);background:var(--bg-inverse, rgb(15 23 42));border:1.5px solid var(--bg-surface, rgb(255 255 255));font:800 0.8rem/1 var(--font-display, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);display:grid;place-items:center}@media (max-width: 899px),(pointer: coarse){.ds-pin::before{content:\"\";position:absolute;top:50%;left:50%;width:44px;height:44px;transform:translate(-50%,-50%) rotate(45deg)}}"
+    },
+    {
+      "name": "Repère de place élargie",
+      "kind": "custom",
+      "description": "Marqueur d’une place élargie : cartouche droit à double liseré et pointe, reconnaissable sans la couleur.",
+      "html": "<button type=\"button\" class=\"ds-pin-wide\" aria-label=\"Place élargie\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><circle cx=\"12.5\" cy=\"4.5\" r=\"2.2\"/><path d=\"M11 8.5h3.8a1.1 1.1 0 0 1 0 2.2h-2.3l.5 2.5h4.2a1.3 1.3 0 0 1 1.2.8l1.4 3.4a1.15 1.15 0 1 1-2.1.9l-1.1-2.7h-4.7a1.3 1.3 0 0 1-1.25-1.02L9.7 9.9a1.25 1.25 0 0 1 1.3-1.4Z\"/><path d=\"M9.1 11.9a5.4 5.4 0 1 0 6.7 6.8 1.15 1.15 0 1 0-2.16-.78 3.1 3.1 0 1 1-3.85-3.85 1.15 1.15 0 1 0-.69-2.17Z\"/></svg></button>",
+      "css": ".ds-pin-wide{position:relative;display:grid;place-items:center;width:38px;height:29px;padding:0;border:5px double var(--bg-surface, rgb(255 255 255));border-radius:var(--radius-xs, 6px);background:var(--color-wide, rgb(15 117 105));color:var(--text-inverse, rgb(255 255 255));box-shadow:var(--shadow-pin, 0 4px 10px rgb(15 23 42 / 32%));cursor:pointer}.ds-pin-wide::after{content:\"\";position:absolute;top:calc(100% + 4px);left:50%;width:12px;height:6px;transform:translateX(-50%);background:var(--color-wide, rgb(15 117 105));clip-path:polygon(0 0,100% 0,50% 100%)}.ds-pin-wide:active{transform:scale(1.24);box-shadow:var(--halo-wide, 0 0 0 5px rgb(15 117 105 / 26%)),var(--shadow-pin-selected, 0 6px 16px rgb(15 23 42 / 42%))}.ds-pin-wide:focus-visible{outline:3px solid var(--color-primary, rgb(12 84 184));outline-offset:2px}@media (max-width: 899px),(pointer: coarse){.ds-pin-wide::before{content:\"\";position:absolute;top:50%;left:50%;width:44px;height:44px;transform:translate(-50%,-50%)}}"
     }
   ],
   "narrative": {
@@ -876,7 +887,7 @@
     "dos": [
       "**Do** garder le texte à au moins 4,5:1 et les bordures de contrôles à au moins 3:1.",
       "**Do** écrire les tailles de texte en `rem`, à partir de `0.8rem`.",
-      "**Do** donner au moins 44 × 44px aux cibles tactiles sous 900 px.",
+      "**Do** donner au moins 44 × 44px aux cibles tactiles sous 900 px et avec un pointeur grossier.",
       "**Do** doubler la couleur d'un libellé ou d'une forme : badge écrit, aiguille pleine au nord et creuse au sud.",
       "**Do** définir couleurs, ombres et empilement dans `:root` et réutiliser la variable qui a déjà le rôle.",
       "**Do** prévoir le mouvement réduit et les couleurs forcées pour tout nouvel état."
@@ -892,6 +903,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "0c689009401578bace971a3736c0e174a957104e33ec3d1ece91847b68894b07"
+    "digest": "41659d27590ec1350643f1bbbb0dd9f1b3e8740263f01907f081ad2dc5079d1b"
   }
 }

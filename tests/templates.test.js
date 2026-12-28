@@ -5,6 +5,7 @@ import {
   emptyStateHtml,
   originPinHtml,
   spotCardHtml,
+  spotMarkerTitle,
   spotPinHtml,
   spotPopupHtml,
   statusBannerHtml,
@@ -75,13 +76,24 @@ describe('spotCardHtml', () => {
     assert.match(trigger(spotCardHtml(SPOT, false)), /aria-expanded="false"/);
   });
 
+  const label = (spot) => trigger(spotCardHtml(spot, false)).match(/aria-label="([^"]*)"/)[1];
+
   test('names its button with what is needed to choose while tabbing', () => {
-    const label = (spot) => trigger(spotCardHtml(spot, false)).match(/aria-label="([^"]*)"/)[1];
     assert.equal(label(SPOT), '12 b Rue d&#39;Anjou, à 130 m, 2 places, place élargie');
     assert.equal(
       label({ ...SPOT, isWide: false, places: 1, distanceMeters: 1250 }),
       '12 b Rue d&#39;Anjou, à 1,3 km, 1 place'
     );
+  });
+
+  test('warns about non-compliant signage in the names read by assistive technologies', () => {
+    const spot = { ...SPOT, isCompliant: false, confsign: 'Non conforme' };
+    assert.equal(
+      label(spot),
+      '12 b Rue d&#39;Anjou, à 130 m, 2 places, place élargie, signalisation non conforme'
+    );
+    assert.equal(spotMarkerTitle(spot), "12 b Rue d'Anjou (2 places, place élargie, signalisation non conforme)");
+    assert.doesNotMatch(spotMarkerTitle(SPOT), /signalisation/);
   });
 
   test('selects through a native button that holds neither links nor headings', () => {
