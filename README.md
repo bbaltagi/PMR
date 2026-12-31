@@ -60,3 +60,14 @@ Le projet est 100 % statique (HTML / CSS / JS natifs) et prêt pour **GitHub Pag
 1. Dans les paramètres du dépôt GitHub : **Settings → Pages**.
 2. Sous **Build and deployment**, sélectionnez **Deploy from a branch**, branche `main`, dossier `/ (root)`.
 3. Enregistrez : votre site est en ligne en HTTPS (requis pour la géolocalisation GPS sur smartphone).
+
+## Licence
+
+Le code de ce dépôt est publié sous licence [MIT](LICENSE).
+
+Les données et les services tiers gardent leurs propres licences. Aucune donnée n’est recopiée dans le dépôt : l’application les interroge en direct.
+
+- **Emplacements** : jeu de données [Stationnement sur voie publique — Emprises](https://opendata.paris.fr/explore/datasets/stationnement-sur-voie-publique-emprises/) de la Ville de Paris, sous [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/).
+- **Adresses et lieux** : [IGN Géoplateforme](https://geoservices.ign.fr/documentation/services/services-geoplateforme/autocompletion), en [Licence Ouverte Etalab 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
+- **Fonds de carte** : tuiles [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) et Plan IGN © IGN (Licence Ouverte Etalab 2.0).
+- **Bibliothèques chargées par CDN, non recopiées dans le dépôt** : Leaflet (BSD-2-Clause), leaflet-rotate (GPL-3.0), polices Inter et Plus Jakarta Sans via Google Fonts (SIL Open Font License).
