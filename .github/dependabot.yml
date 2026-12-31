@@ -14,6 +14,9 @@ updates:
     groups:
       developpement:
         dependency-type: development
+        # Les versions majeures restent des pull requests séparées : jsdom 27→31 ou
+        # Stylelint 16→18 cassent des tests et se traitent à la main.
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: github-actions
     directory: /
