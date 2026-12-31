@@ -64,6 +64,7 @@ Si un contrôle échoue, corriger le code : ne pas relever un seuil, ajouter une
 - Le titre d'une pull request (et le sujet du commit s'il est unique) suit les Conventional Commits, sans espace avant `:` : `<type>[(portée)][!]: <description en français>` (exemple : `fix(carte): corriger la boussole sur Chrome mobile`).
 - Types qui publient une version : `feat` (mineure), `fix`, `perf`, `revert` (correctif), et `!` ou `BREAKING CHANGE:` (majeure).
 - Types sans nouvelle version : `docs`, `style`, `refactor`, `test`, `build`, `ci`, `chore`, `deps`.
+- La PR de release ouverte par release-please n'obtient ses contrôles qu'une fois le secret de dépôt `RELEASE_PLEASE_TOKEN` posé (jeton personnel fine-grained : Contents, Pull requests et Issues en écriture) ; sans lui, GitHub attend le clic « Approve workflows to run » avant de lancer la CI de cette PR.
 
 ## Livraison
 
