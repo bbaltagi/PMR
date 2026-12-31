@@ -14,7 +14,7 @@ export const TILE_LAYERS = {
       maxNativeZoom: 19,
       updateWhenIdle,
       attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Données <a href="https://opendata.paris.fr/explore/datasets/stationnement-sur-voie-publique-emprises/" target="_blank" rel="noopener">Open Data Paris</a>',
+        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · Données <a href="https://opendata.paris.fr/explore/datasets/stationnement-sur-voie-publique-emprises/" target="_blank" rel="noopener">Ville de Paris — Open Data Paris</a> (ODbL)',
     },
   },
   ign: {
@@ -24,7 +24,7 @@ export const TILE_LAYERS = {
       maxNativeZoom: 19,
       updateWhenIdle,
       attribution:
-        '&copy; <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN — Plan IGN</a> · Données <a href="https://opendata.paris.fr/explore/datasets/stationnement-sur-voie-publique-emprises/" target="_blank" rel="noopener">Open Data Paris</a>',
+        '&copy; <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN — Plan IGN</a> (Licence Ouverte 2.0) · Données <a href="https://opendata.paris.fr/explore/datasets/stationnement-sur-voie-publique-emprises/" target="_blank" rel="noopener">Ville de Paris — Open Data Paris</a> (ODbL)',
     },
   },
 };
