@@ -16,5 +16,10 @@ jobs:
     steps:
       - uses: googleapis/release-please-action@v5
         with:
+          # A pull request opened with the default GITHUB_TOKEN keeps its checks in
+          # "approval-required" until someone clicks "Approve workflows to run".
+          # A dedicated token (secret RELEASE_PLEASE_TOKEN) makes them start on their
+          # own; the fallback keeps releases working until that secret is set.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
