@@ -380,7 +380,9 @@ describe('style sheet', () => {
 
   test('every class is used by the page', () => {
     const used = usedClasses([html, ...scripts].join('\n'));
-    const classes = new Set([...css.matchAll(/\.([a-z][\w-]*)/g)].map((match) => match[1]));
+    // `url(...)` paths are not class selectors, even when they contain a dot.
+    const declarations = css.replace(/url\([^)]*\)/g, '');
+    const classes = new Set([...declarations.matchAll(/\.([a-z][\w-]*)/g)].map((match) => match[1]));
     const unused = [...classes].filter((name) => !name.startsWith('leaflet-') && !used.has(name));
     assert.deepEqual(unused, []);
   });

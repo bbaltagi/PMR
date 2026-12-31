@@ -72,4 +72,5 @@ Les données et les services tiers gardent leurs propres licences. Aucune donné
 - **Emplacements** : jeu de données [Stationnement sur voie publique — Emprises](https://opendata.paris.fr/explore/datasets/stationnement-sur-voie-publique-emprises/) de la Ville de Paris, sous [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/).
 - **Adresses et lieux** : [IGN Géoplateforme](https://geoservices.ign.fr/documentation/services/services-geoplateforme/autocompletion), en [Licence Ouverte Etalab 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
 - **Fonds de carte** : tuiles [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) et Plan IGN © IGN (Licence Ouverte Etalab 2.0).
-- **Bibliothèques chargées par CDN, non recopiées dans le dépôt** : Leaflet (BSD-2-Clause), leaflet-rotate (GPL-3.0), polices Inter et Plus Jakarta Sans via Google Fonts (SIL Open Font License).
+- **Bibliothèques chargées par CDN, non recopiées dans le dépôt** : Leaflet (BSD-2-Clause), leaflet-rotate (GPL-3.0).
+- **Polices** : Inter et Plus Jakarta Sans auto-hébergées dans `fonts/` (sous-ensemble latin variable), sous SIL Open Font License ; licences dans `fonts/OFL-Inter.txt` et `fonts/OFL-PlusJakartaSans.txt`.
