@@ -21,7 +21,7 @@ Le produit réussit quand la personne choisit une place et lance son itinéraire
 
 ## Positioning
 
-Un service civique indépendant, consacré aux places GIG/GIC de Paris. Il interroge en direct les données ouvertes de la Ville et donne pour chaque place sa distance, ses caractéristiques et un itinéraire vers ses coordonnées.
+Un projet citoyen indépendant, consacré aux places GIG/GIC de Paris. Il interroge en direct les données ouvertes de la Ville et donne pour chaque place sa distance, ses caractéristiques et un itinéraire vers ses coordonnées.
 
 ## Operating Context
 
@@ -61,7 +61,7 @@ Un service civique indépendant, consacré aux places GIG/GIC de Paris. Il inter
 - Interface en français.
 - Les choix visuels (palette, typographie, composants) ne sont pas arrêtés ici.
 
-La fenêtre « À propos » porte la mention approuvée : « PMR Paris est un service civique indépendant, non affilié à la Ville de Paris. »
+La fenêtre « À propos » porte la mention approuvée : « PMR Paris est un projet citoyen indépendant, non affilié à la Ville de Paris. »
 
 ## Evidence on Hand
 

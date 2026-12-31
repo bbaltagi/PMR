@@ -162,7 +162,7 @@ describe('the information window', () => {
   test('says that the service is independent and how a wide spot is drawn', async (t) => {
     const page = await openPage(t);
     const text = page.text('#info-modal');
-    assert.match(text, /service civique indépendant, non affilié à la Ville de Paris/);
+    assert.match(text, /projet citoyen indépendant, non affilié à la Ville de Paris/);
     assert.match(text, /cartouche rectangulaire à double bordure/);
     assert.match(text, /interrogés en direct/);
     assert.doesNotMatch(text, /interrogés en temps réel/);

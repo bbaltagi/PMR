@@ -2,6 +2,8 @@
 
 Application web légère et accessible permettant aux détenteurs d’une **Carte Mobilité Inclusion (CMI) — mention Stationnement** de trouver instantanément les places réservées **PMR (GIG/GIC)** les plus proches à Paris et de les afficher sur **OpenStreetMap**.
 
+Projet citoyen indépendant, non affilié à la Ville de Paris.
+
 ## Fonctionnalités
 
 - **Géolocalisation en 1 clic** (« Me localiser ») pour afficher immédiatement les places PMR autour de votre position.
