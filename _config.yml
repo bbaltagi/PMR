@@ -1,0 +1,20 @@
+# Réglages du site publié par GitHub Pages (Jekyll).
+# Seuls l'application, son README et sa licence doivent être servis ;
+# la documentation de travail et les fichiers de développement restent
+# sur GitHub mais ne sortent pas dans le site.
+
+exclude:
+  - AGENTS.md
+  - CHANGELOG.md
+  - DESIGN.md
+  - PRODUCT.md
+  - eslint.config.js
+  - stylelint.config.js
+  - package.json
+  - package-lock.json
+  - release-please-config.json
+  - docs
+  - scripts
+  - tests
+  - node_modules
+  - vendor
