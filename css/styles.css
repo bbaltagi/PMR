@@ -3,6 +3,23 @@
    Accessible, high-contrast civic mobility interface for CMI Stationnement
    ========================================================================== */
 
+/* Self-hosted fonts (latin subset, variable): no third-party request at load time. */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../fonts/inter-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url('../fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+}
+
 :root {
   /* Base colors: channels, so that the shadows can reuse them with an opacity.
      The primary one is also in index.html, manifest.webmanifest and favicon.svg. */
